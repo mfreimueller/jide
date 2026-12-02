@@ -112,6 +112,8 @@ Aufgaben in Gruppen stehen unter dem Namen der Gruppe. Alle ohne Gruppe stehen u
 
 Aufgaben mit `objectBench: true` (siehe [Aufgaben](/aufgaben#objektbank-aufgaben)) haben vor den Dateireitern einen Reiter **„▦ Klassen“**. Er zeigt die Klassen der Aufgabe als Diagramm und darunter die **Objektbank**. Hier probiert man Klassen aus, ohne ein Hauptprogramm zu schreiben: Objekt erzeugen, Methode aufrufen, Ergebnis ansehen. Das ist so ähnlich wie in BlueJ.
 
+![Klassendiagramm mit dem Menü einer Klasse und der Objektbank](/images/objektbank-klassenmenue.png)
+
 ### Das Diagramm lesen
 
 - Jede Klasse ist ein Kasten mit dem Namen. Mit der Maus lassen sich die Kästen verschieben. Die Anordnung merkt sich die App pro Aufgabe **nur auf diesem Laptop**. In der Abgabe ist sie nicht enthalten.
@@ -130,7 +132,9 @@ Unten rechts steht eine Legende.
 4. **Rechtsklick auf ein Objekt** öffnet sein Menü: „Methoden von &lt;Klasse&gt;“, darunter „Geerbt von &lt;Oberklasse&gt; ›“ (eine Gruppe je Oberklasse aus der Aufgabe) und „Geerbt von Object ›“ mit `equals`, `hashCode` und `toString`. Dann folgen „Inspizieren“ und „Entfernen“. Hat eine Methode Parameter, öffnet sich wieder das Fenster mit den Feldern. Ohne Parameter wird sie sofort aufgerufen.
 5. Statische Methoden ruft man im Klassenmenü unter „Statische Methoden“ auf, zum Beispiel `Konto.getAnzahlKonten()`.
 
-Das Ergebnis erscheint in der **Konsole**. Jede Aktion steht dort als grauen Zeile mit ▶, dahinter in Grün das Ergebnis:
+![Fenster „Neues Konto-Objekt“ mit einem Hinweis beim Feld](/images/objektbank-dialog.png)
+
+Das Ergebnis erscheint in der **Konsole**. Jede Aktion steht dort als graue Zeile mit ▶, dahinter in Grün das Ergebnis:
 
 ```
 ▶ new Konto("Anna", 100) → konto1
@@ -161,6 +165,8 @@ Passt eine Eingabe nicht, steht unter dem Feld ein Hinweis, zum Beispiel „Text
 - **Inspizieren** (Menü des Objekts oder Doppelklick auf den roten Kasten) öffnet ein Fenster mit den **Attributen** des Objekts (Typ, Name, Wert) und den statischen Attributen der Klasse. Ist ein Attribut selbst ein Objekt, steht es als Kasten da. Ein Klick öffnet es im selben Fenster, mit „‹“ geht man zurück. Der Inspektor aktualisiert sich nach jedem Aufruf.
 - **Gibt ein Aufruf ein Objekt zurück**, das noch nicht auf der Objektbank liegt, erscheint ein kleines Fenster mit „Inspizieren“ und **„Auf Objektbank legen“**. Beim Ablegen vergibt man einen Namen. Danach kann man damit weiterarbeiten, auch als Argument.
 - **Entfernen** nimmt ein Objekt von der Objektbank.
+
+![Inspektor eines Kontos und das Fenster für ein zurückgegebenes Objekt](/images/objektbank-inspektor.png)
 
 ### Wann die Objektbank geleert wird
 
