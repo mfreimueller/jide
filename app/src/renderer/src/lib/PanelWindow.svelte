@@ -24,7 +24,7 @@
       e.preventDefault();
       e.stopPropagation();
       if (e.repeat || !current) return;
-      const action = runShortcut(e, { runnable: current.runnable, runState: current.runState, testsState: current.tests?.state });
+      const action = runShortcut(e, { runnable: current.runnable, hasMain: init?.exercise.mainFile !== undefined, runState: current.runState, testsState: current.tests?.state });
       if (action) window.jide.panels.toOwner({ kind: action });
       return;
     }

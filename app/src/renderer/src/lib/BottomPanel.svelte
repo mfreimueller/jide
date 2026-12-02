@@ -95,7 +95,7 @@
       <Console term={run.console} visible={current === "Konsole" && !collapsed && tabs.length > 0} />
     </div>
     {#if current === "Tests" && tests}
-      <TestsBody {last} onopenat={(line) => session.openAt(tests.mainFile, line)} />
+      <TestsBody {last} onopenat={(line) => tests.mainFile !== undefined && session.openAt(tests.mainFile, line)} />
     {/if}
     {#if current === "Probleme"}
       <ProblemsBody

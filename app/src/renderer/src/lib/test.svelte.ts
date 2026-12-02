@@ -30,7 +30,7 @@ export class TestController {
     private readonly problems: LiveCompiler,
     private readonly run: RunController,
     private readonly exerciseId: string,
-    readonly mainFile: string,
+    readonly mainFile: string | undefined,
     private readonly showTab: (tab: "Konsole" | "Probleme" | "Tests") => void
   ) {
     this.last = getLastTest(exerciseId);

@@ -19,6 +19,7 @@ export const TIMEOUT_MESSAGE = "Dein Programm hat zu lange gebraucht (Endlosschl
 export const OUTPUT_LIMIT_MESSAGE = "Dein Programm hat sehr viel ausgegeben und wurde gestoppt (Endlosschleife?).";
 export const EARLY_EXIT_MESSAGE = "Das Programm wurde vorzeitig beendet.";
 export const MAIN_CLASH_MESSAGE = "Für die Tests darf deine Datei keine Methode main(String[] args) haben.";
+export const NO_MAIN_IO_MESSAGE = "io-Tests brauchen eine mainFile.";
 const HARNESS_PREFIX = "Fehler im vorgegebenen Code";
 
 export interface TestRunDeps {
@@ -35,8 +36,8 @@ export type TestOutcome =
 // ---- generated check code -------------------------------------------------------------------
 
 /** Fixed part of the generated code; the per-test calls are added by generateCheckCode. */
-const CHECK_RUNTIME = String.raw`
-String __jideText(Object o) {
+const checkRuntime = (st: string, frameSearch: string): string => String.raw`
+${st}String __jideText(Object o) {
     if (o == null) return "null";
     if (o instanceof Object[] a) return java.util.Arrays.deepToString(a);
     if (o instanceof int[] a) return java.util.Arrays.toString(a);
@@ -50,11 +51,11 @@ String __jideText(Object o) {
     return String.valueOf(o);
 }
 
-String __jideEsc(String s) {
+${st}String __jideEsc(String s) {
     return s.replace("\\", "\\\\").replace("\t", "\\t").replace("\n", "\\n").replace("\r", "\\r");
 }
 
-void __jideRun(java.io.Writer w, int idx, boolean isCode, long timeoutMs,
+${st}void __jideRun(java.io.Writer w, int idx, boolean isCode, long timeoutMs,
                java.util.concurrent.Callable<Object> c) throws Exception {
     Object[] box = new Object[2];
     Thread t = new Thread(() -> {
@@ -72,13 +73,7 @@ void __jideRun(java.io.Writer w, int idx, boolean isCode, long timeoutMs,
         Throwable e = (Throwable) box[1];
         kind = "err";
         payload = e.toString();
-        for (StackTraceElement f : e.getStackTrace()) {
-            if (__jideFile.equals(f.getFileName()) && f.getLineNumber() > 0 && f.getLineNumber() <= __jideLines) {
-                line = String.valueOf(f.getLineNumber());
-                break;
-            }
-        }
-    } else if (isCode) {
+${frameSearch}    } else if (isCode) {
         kind = Boolean.TRUE.equals(box[0]) ? "ok" : "no";
     } else {
         kind = "val";
@@ -95,6 +90,37 @@ function lineCount(s: string): number {
   return parts[parts.length - 1] === "" ? parts.length - 1 : parts.length;
 }
 
+const MAIN_FRAME_SEARCH = `        for (StackTraceElement f : e.getStackTrace()) {
+            if (__jideFile.equals(f.getFileName()) && f.getLineNumber() > 0 && f.getLineNumber() <= __jideLines) {
+                line = String.valueOf(f.getLineNumber());
+                break;
+            }
+        }
+`;
+
+/** Standalone: the first frame in any of the student's files; the line is reported as `File.java:N`. */
+const STANDALONE_FRAME_SEARCH = `        for (StackTraceElement f : e.getStackTrace()) {
+            Integer max = __jideFiles.get(f.getFileName());
+            if (max != null && f.getLineNumber() > 0 && f.getLineNumber() <= max) {
+                line = f.getFileName() + ":" + f.getLineNumber();
+                break;
+            }
+        }
+`;
+
+function testCalls(tests: { index: number; test: CheckTestCase }[]): string[] {
+  return tests.map(({ index, test }) => {
+    const isCode = "code" in test;
+    const body = isCode ? `() -> {\n${test.code}\n}` : `() -> (Object) (\n${test.call}\n)`;
+    return `    __jideRun(__jideW, ${index}, ${isCode}, ${test.timeoutMs}L, ${body});`;
+  });
+}
+
+const MAIN_BODY = [
+  "    java.io.Writer __jideW = new java.io.OutputStreamWriter(",
+  "        new java.io.FileOutputStream(__jideArgs[0]), java.nio.charset.StandardCharsets.UTF_8);"
+];
+
 /**
  * Java code appended to the student's main file. It is an instance method `main(String[])`, which the
  * Java launcher prefers over a `void main()`. `tests` are the check tests, numbered by position.
@@ -104,24 +130,48 @@ export function generateCheckCode(
   mainFileName: string,
   studentLines: number
 ): string {
-  const calls = tests.map(({ index, test }) => {
-    const isCode = "code" in test;
-    const body = isCode ? `() -> {\n${test.code}\n}` : `() -> (Object) (\n${test.call}\n)`;
-    return `    __jideRun(__jideW, ${index}, ${isCode}, ${test.timeoutMs}L, ${body});`;
-  });
   return [
     `final String __jideFile = ${JSON.stringify(mainFileName)};`,
     `final int __jideLines = ${studentLines};`,
-    CHECK_RUNTIME,
+    checkRuntime("", MAIN_FRAME_SEARCH),
     "void main(String[] __jideArgs) throws Exception {",
-    "    java.io.Writer __jideW = new java.io.OutputStreamWriter(",
-    "        new java.io.FileOutputStream(__jideArgs[0]), java.nio.charset.StandardCharsets.UTF_8);",
-    ...calls,
+    ...MAIN_BODY,
+    ...testCalls(tests),
     "    __jideW.close();",
     "    System.exit(0);",
     "}",
     ""
   ].join("\n");
+}
+
+/** Name of the generated, hidden test class of exercises without a main file (objectBench). */
+export const CHECK_CLASS = "JideChecks";
+export const CHECK_FILE = `${CHECK_CLASS}.java`;
+
+/**
+ * Check code as a standalone class `JideChecks` with `public static void main(String[])` (exercises without
+ * a main file). `call` and `code` of the tests then see the student's classes like any other code. The
+ * static declarations are emitted directly; the bodies of the tests are never rewritten. `studentFiles`
+ * (base name, line count) let a runtime exception point to the first frame in a student file.
+ */
+export function generateStandaloneCheckCode(
+  tests: { index: number; test: CheckTestCase }[],
+  studentFiles: { name: string; lines: number }[] = []
+): string {
+  const byName = new Map(studentFiles.map((f) => [f.name, f.lines]));
+  const entries = [...byName].map(([name, lines]) => `java.util.Map.entry(${JSON.stringify(name)}, ${lines})`).join(", ");
+  const body = [
+    `static final java.util.Map<String, Integer> __jideFiles = java.util.Map.ofEntries(${entries});`,
+    checkRuntime("static ", STANDALONE_FRAME_SEARCH),
+    "public static void main(String[] __jideArgs) throws Exception {",
+    ...MAIN_BODY,
+    ...testCalls(tests),
+    "    __jideW.close();",
+    "    System.exit(0);",
+    "}",
+    ""
+  ].join("\n");
+  return `public class ${CHECK_CLASS} {\n${body}}\n`;
 }
 
 /** True if the (comment-stripped) source declares a `main` taking a String array. */
@@ -139,6 +189,8 @@ export interface CheckLine {
   kind: string;
   payload: string;
   line?: number;
+  /** Standalone check class: the student file of the line. */
+  file?: string;
 }
 
 export function parseCheckResults(text: string): Map<number, CheckLine> {
@@ -148,8 +200,10 @@ export function parseCheckResults(text: string): Map<number, CheckLine> {
     if (f.length < 4) continue;
     const index = Number(f[0]);
     if (!Number.isInteger(index)) continue;
-    const line = f[3] ? Number(f[3]) : undefined;
-    out.set(index, { index, kind: f[1]!, payload: unescapeField(f[2]!), ...(line ? { line } : {}) });
+    const m = /^(.+):(\d+)$/.exec(f[3] ?? "");
+    const file = m ? m[1] : undefined;
+    const line = m ? Number(m[2]) : f[3] ? Number(f[3]) : undefined;
+    out.set(index, { index, kind: f[1]!, payload: unescapeField(f[2]!), ...(line ? { line } : {}), ...(file ? { file } : {}) });
   }
   return out;
 }
@@ -298,6 +352,8 @@ export function checkResult(test: CheckTestCase, r: CheckLine | undefined): Test
     case "timeout":
       return { name, status: "error", message: TIMEOUT_MESSAGE };
     case "err":
+      // Standalone (no main file): the line is in `r.file`; the message names it, there is no jump target
+      if (r.file) return { name, status: "error", message: r.line ? `${r.payload} (${r.file}, Zeile ${r.line})` : r.payload };
       return { name, status: "error", message: withLine(r.payload, r.line), ...(r.line ? { line: r.line } : {}) };
     case "ok":
       return { name, status: "passed" };
@@ -328,6 +384,8 @@ async function compileInto(
 ): Promise<CompileOutcome> {
   const r = await deps.compile({ files, ...(harness ? { harness } : {}), outDir });
   if (r.success) return { kind: "ok" };
+  // The hidden test class is an ordinary file for the helper; its errors are harness errors.
+  r.diagnostics = r.diagnostics.map((d) => (d.file === CHECK_FILE ? { ...d, origin: "harness" as const } : d));
   const errors = r.diagnostics.filter((d) => d.severity === "error");
   if (errors.some((d) => d.origin === "student")) return { kind: "student", diagnostics: r.diagnostics };
   const h = errors.find((d) => d.origin === "harness");
@@ -357,8 +415,8 @@ function removeDir(dir: string): Promise<void> {
  */
 export async function runTests(ex: Exercise, files: { path: string; content: string }[], deps: TestRunDeps): Promise<TestOutcome> {
   const tests = ex.tests ?? [];
-  const mainContent = files.find((f) => f.path === ex.mainFile)?.content ?? "";
-  const mainFileName = basename(ex.mainFile);
+  const mainContent = ex.mainFile === undefined ? "" : (files.find((f) => f.path === ex.mainFile)?.content ?? "");
+  const mainFileName = ex.mainFile === undefined ? "" : basename(ex.mainFile);
   const mainClass = mainFileName.replace(/\.java$/, "");
   const studentLines = lineCount(mainContent);
 
@@ -373,7 +431,9 @@ export async function runTests(ex: Exercise, files: { path: string; content: str
   try {
     // 1. io tests: compiled like "Ausführen", with the exercise's own harness.
     let ioDir: string | undefined;
-    if (io.length > 0) {
+    if (io.length > 0 && ex.mainFile === undefined) {
+      fail(io, NO_MAIN_IO_MESSAGE);
+    } else if (io.length > 0) {
       ioDir = await freshDir(ex, "test-io");
       dirs.push(ioDir);
       const harness =
@@ -389,7 +449,20 @@ export async function runTests(ex: Exercise, files: { path: string; content: str
     // 2. check tests: the generated code is appended instead of the harness.
     let checkDir: string | undefined;
     if (checks.length > 0) {
-      if (declaresMainWithArgs(mainContent)) {
+      if (ex.mainFile === undefined) {
+        checkDir = await freshDir(ex, "test-check");
+        dirs.push(checkDir);
+        const code = generateStandaloneCheckCode(
+          checks as { index: number; test: CheckTestCase }[],
+          files.map((f) => ({ name: basename(f.path), lines: lineCount(f.content) }))
+        );
+        const c = await compileInto(deps, [...files, { path: CHECK_FILE, content: code }], undefined, checkDir);
+        if (c.kind === "student") return { started: false, diagnostics: c.diagnostics.filter((d) => d.file !== CHECK_FILE) };
+        if (c.kind === "harness") {
+          fail(checks, c.message);
+          checkDir = undefined;
+        }
+      } else if (declaresMainWithArgs(mainContent)) {
         fail(checks, MAIN_CLASH_MESSAGE);
       } else {
         checkDir = await freshDir(ex, "test-check");
@@ -415,7 +488,7 @@ export async function runTests(ex: Exercise, files: { path: string; content: str
     if (checkDir) {
       const resultsPath = join(checkDir, RESULTS_FILE);
       const limit = checks.reduce((sum, c) => sum + c.test.timeoutMs, 0) + CHECK_SLACK_MS;
-      await runCheckProcess(deps, checkDir, mainClass, resultsPath, limit);
+      await runCheckProcess(deps, checkDir, ex.mainFile === undefined ? CHECK_CLASS : mainClass, resultsPath, limit);
       let text = "";
       try {
         text = await readFile(resultsPath, "utf8");

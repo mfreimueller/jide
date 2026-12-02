@@ -367,7 +367,7 @@
       e.preventDefault();
       e.stopPropagation();
       if (e.repeat || confirming || copying || classDialog) return;
-      const action = runShortcut(e, { runnable: !graded, runState: run.state, testsState: tests?.state });
+      const action = runShortcut(e, { runnable: !graded, hasMain: exercise.mainFile !== undefined, runState: run.state, testsState: tests?.state });
       if (action === "run") void run.start();
       else if (action === "test") void tests?.start();
       return;
@@ -482,6 +482,7 @@
       <Toolbar
         {run}
         {tests}
+        canRun={exercise.mainFile !== undefined}
         handIn={canHandIn
           ? { label: submittedAt ? "Erneut abgeben" : "Abgeben", busy: handInBusy, onClick: () => void handIn() }
           : undefined}

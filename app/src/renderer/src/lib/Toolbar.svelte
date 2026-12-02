@@ -21,8 +21,11 @@
   let {
     run,
     tests,
-    handIn
+    handIn,
+    canRun = true
   }: {
+    /** False without a main file (objectBench exercise): no Ausführen / Stopp. */
+    canRun?: boolean;
     run: RunLike;
     /** Only for exercises that have tests. */
     tests?: TestsLike;
@@ -32,12 +35,14 @@
 </script>
 
 <div class="toolbar">
+  {#if canRun}
   <button class="btn run" disabled={run.state !== "idle" || tests?.state === "running"} onclick={() => void run.start()} data-testid="run">
     ▶ Ausführen
   </button>
   <button class="btn stop" disabled={run.state !== "running"} onclick={() => run.stop()} data-testid="stop">
     ■ Stopp
   </button>
+  {/if}
   {#if tests}
     <!-- A disabled button gets no mouse events: the wrapper carries the tooltip (dark tooltip as in PanelButton). -->
     <span class="tipwrap" data-tip={run.state !== "idle" ? MSG_TEST_BLOCKED : undefined} data-testid="test-wrap">

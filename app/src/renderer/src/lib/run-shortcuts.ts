@@ -3,6 +3,8 @@
 export interface RunShortcutState {
   /** False in the graded read-only view (no toolbar there). */
   runnable: boolean;
+  /** False for exercises without a main file (objectBench): F5 does nothing, Shift+F5 (Testen) still works. */
+  hasMain?: boolean;
   runState: "idle" | "starting" | "running";
   /** Undefined: the exercise has no (allowed) tests, so there is no Testen button. */
   testsState: "idle" | "running" | undefined;
@@ -27,5 +29,5 @@ export function runShortcut(e: KeyLike, s: RunShortcutState): "run" | "test" | u
   // the buttons: both are disabled while a program runs or the tests run
   if (!s.runnable || s.runState !== "idle" || s.testsState === "running") return undefined;
   if (e.shiftKey) return s.testsState === undefined ? undefined : "test";
-  return "run";
+  return s.hasMain === false ? undefined : "run";
 }

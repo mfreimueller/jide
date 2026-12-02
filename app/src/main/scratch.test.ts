@@ -406,6 +406,32 @@ describe("import", () => {
     expect((await store.list()).exercises).toEqual([]);
   });
 
+  it("imports an objectBench exercise without main file and keeps the flag", async () => {
+    const pkg = {
+      ...PACKAGE,
+      "exercise.yaml": "id: konto\ntitle: Konto\nfiles:\n  - path: Konto.java\nobjectBench: true\n",
+      "tests.yaml": 'tests:\n  - {name: a, type: check, call: "new Konto().x()", expected: "1"}\n',
+      "files/Konto.java": "class Konto {}"
+    };
+    const id = await imported("folder", await folder(pkg, "konto"));
+    const ex = (await store.find(id))!;
+    expect(ex.mainFile).toBeUndefined();
+    expect(ex.objectBench).toBe(true);
+    const yaml = await readFile(join(tmp, "scratch", id, "exercise.yaml"), "utf8");
+    expect(yaml).toContain("objectBench: true");
+    expect(yaml).not.toContain("mainFile");
+  });
+
+  it("refuses io tests and a harness without main file, and a missing mainFile without the flag", async () => {
+    const base = "id: konto\ntitle: Konto\nfiles:\n  - path: Konto.java\n";
+    const pkg = { ...PACKAGE, "files/Konto.java": "class Konto {}" };
+    const io = await store.importExercise("folder", await folder({ ...pkg, "exercise.yaml": base + "objectBench: true\n" }, "a"));
+    expect(!io.ok && io.message).toContain("io-Tests brauchen eine mainFile.");
+    const noFlag = await store.importExercise("folder", await folder({ ...pkg, "exercise.yaml": base, "tests.yaml": "tests: []\n" }, "b"));
+    expect(!noFlag.ok && noFlag.message).toContain("mainFile fehlt");
+    expect((await store.list()).exercises).toEqual([]);
+  });
+
   it("a card shows the yaml kind of an import (default Pflicht); own programs show none", async () => {
     const { "exercise.yaml": y, ...rest } = PACKAGE;
     const plain = await imported("folder", await folder({ ...rest, "exercise.yaml": y!.replace("kind: bonus\n", "") }, "plain"));

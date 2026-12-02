@@ -48,9 +48,10 @@ kind: uebung
 - `id`: nur Kleinbuchstaben, Ziffern und Bindestriche (`a-z`, `0-9`, `-`). Keine Umlaute, kein `ß`, keine Leerzeichen. Darf **nicht** mit `scratch-` beginnen.
 - `title`: kurzer deutscher Titel, nicht leer.
 - `files`: Liste der Java-Dateien, die in `files/` liegen. `path` endet auf `.java`, ist relativ und enthält kein `..`. `editable: false` macht eine Datei schreibgeschützt (z. B. eine vorgegebene Klasse). Jeder Pfad nur einmal.
-- `mainFile`: die Datei, die gestartet wird. Sie muss in `files` stehen.
+- `mainFile`: die Datei, die gestartet wird. Sie muss in `files` stehen. Sie darf **nur** fehlen, wenn `objectBench: true` gesetzt ist (siehe „Objekt-Übungen“). Für normale Übungen ist sie Pflicht.
 - `kind: uebung`: immer so setzen.
-- `harness` (optional, siehe unten): `appendTo` (eine Datei aus `files`) und `file` (z. B. `harness/Summe.main.java`).
+- `objectBench` (optional, `true` oder `false`): nur für Objekt-Übungen, siehe „Objekt-Übungen“. Normale Übungen lassen den Schlüssel weg.
+- `harness` (optional, siehe unten): `appendTo` (eine Datei aus `files`) und `file` (z. B. `harness/Summe.main.java`). Ein `harness` braucht eine `mainFile`.
 - Andere Schlüssel gibt es nicht. Insbesondere **kein** `difficulty` (wird abgelehnt).
 
 ### aufgabe.md
@@ -129,7 +130,7 @@ Zwei Arten von Tests:
   - Mit `call` + `expected`: `call` ist ein Java-Ausdruck. Sein Ergebnis wird als Text mit `expected` verglichen, also `String.valueOf(ergebnis)`. Arrays werden als `[1, 2, 3]` verglichen, Strings ohne Anführungszeichen (`expected: "Hallo"`), boolean als `"true"`/`"false"`, `double` genau so, wie Java ihn ausgibt (`"2.5"`, `"3.0"`).
   - Mit `code`: ein Codeblock, der `true` (bestanden) oder `false` zurückgibt. **Kein** `expected`. Verwende das für Objekte, mehrere Schritte oder Kommazahlen mit Toleranz, z. B. `return Math.abs(mittelwert(new double[]{1, 2}) - 1.5) < 1e-9;`.
   - Nie `call` und `code` zusammen. Kein `match` bei `check`.
-- **`io`** (nur, wenn die Ausgabe selbst geübt wird): das Programm bekommt `input` als Eingabe, die Ausgabe wird mit `expected` verglichen.
+- **`io`** (nur, wenn die Ausgabe selbst geübt wird; braucht eine `mainFile`): das Programm bekommt `input` als Eingabe, die Ausgabe wird mit `expected` verglichen.
   - `match`: `lines` (empfohlen: jede erwartete Zeile muss als ganze Zeile in dieser Reihenfolge vorkommen, Prompts und Leerzeilen werden ignoriert), `contains` (Teiltext), `trimmed` (Standard: ganze Ausgabe gleich, Leerraum egal), `exact`.
   - Bei `contains` und `lines` darf `expected` nicht leer sein.
   - Komma und Punkt zwischen zwei Ziffern gelten als gleich (`3,14` = `3.14`), außer bei `exact`.
@@ -143,10 +144,32 @@ Für alle Tests:
 - 3 bis 6 Tests: ein normaler Fall, Randfälle (0, negative Zahlen, leerer String, leeres Array, gleiche Werte), und einer, der eine typische falsche Lösung erkennt.
 - Die Tests sind für die Person sichtbar. Sie sollen helfen, nicht in die Irre führen.
 
+## Objekt-Übungen (`objectBench: true`)
+
+Manche Übungen sind **objekt-zuerst**: Es gibt mehrere Klassen, die Schüler:innen erzeugen Objekte und rufen Methoden auf (J;DE zeigt dafür ein Klassendiagramm und eine Objektbank, ähnlich wie BlueJ). Ein Hauptprogramm ist dabei nicht nötig. Solche Übungen schaltest du mit `objectBench: true` in `exercise.yaml` ein.
+
+Wann verwenden:
+
+- Das Thema sind Klassen und Objekte: Konstruktoren, Attribute, Methoden, Vererbung, `static`, Zusammenspiel mehrerer Klassen.
+- Die Person soll Objekte erzeugen und Methoden ausprobieren, nicht ein Programm mit Ein- und Ausgabe schreiben.
+- Für Übungen mit einer einzelnen Methode oder mit Ein- und Ausgabe (Schleifen, Arrays, Strings, Scanner) verwendest du **kein** `objectBench`. Dort bleibt alles wie oben.
+
+Regeln:
+
+- `mainFile` darf bei `objectBench: true` weggelassen werden, und nur dann. Ohne `objectBench: true` bleibt eine fehlende `mainFile` ein Fehler. Es gibt dann keinen Knopf „Ausführen“, nur „Testen“.
+- Alle Dateien in `files` sind **normale Klassen** (`public class Konto { ... }`, Dateiname = Klassenname), keine kompakten Dateien. Vorgegebene Klassen setzt du auf `editable: false`, die Klasse(n), an denen die Person arbeitet, auf `editable: true`.
+- Der Startcode muss kompilieren. Eine Methode, die die Person schreiben soll, bekommt einen Rumpf mit Platzhalter (leer oder `return 0;`) und den Kommentar `// Dein Code kommt hierher`.
+- **Nur `check`-Tests.** `io`-Tests und ein `harness` brauchen eine `mainFile` und werden ohne sie beim Import abgelehnt (`io-Tests brauchen eine mainFile.` bzw. `harness braucht eine mainFile.`).
+- Die `check`-Tests laufen aus einer **eigenen, versteckten Klasse** neben den Klassen der Person. Schreibe `call` und `code` deshalb **vollständig**: `new Konto("A", 100).getStand()`, `Konto.getAnzahlKonten()`. Die Tests sehen nur den nicht privaten Teil der Klassen (`public`, oder Paket-sichtbar). Auf `private` Attribute greifen sie nicht zu, teste über Methoden wie `getStand()`.
+- Ein `call`-Ergebnis wird als Text verglichen: ein `double` ist `"100.0"`, nicht `"100"`. Für Objekte, Ausnahmen und mehrere Schritte nimmst du `code` und gibst `true` oder `false` zurück.
+- Die Angabe sagt, was die Person ausprobieren soll (Objekte erzeugen, Methoden aufrufen) und was sie ergänzen muss. Sie soll **nicht** `main` erwähnen.
+- Auch hier: keine Lösung in den Dateien. Der Startcode besteht die Tests zur gesuchten Methode nicht.
+
 ## Checkliste vor dem Erzeugen
 
 - [ ] `id` passt zu `^[a-z0-9-]+$`, beginnt nicht mit `scratch-`. Der Ordner in der ZIP-Datei heißt wie die `id`.
 - [ ] Jede Datei aus `files` liegt unter `files/<path>`. `mainFile` und `harness.appendTo` stehen in `files`. Die harness-Datei existiert.
+- [ ] `mainFile` fehlt nur bei `objectBench: true`. Ohne `mainFile`: kein `harness`, keine `io`-Tests, alle Dateien sind normale Klassen, die `check`-Ausdrücke sind vollständig (`new Konto(...)`) und benutzen nur nicht private Teile.
 - [ ] `aufgabe.md` existiert und beginnt mit `# Titel`.
 - [ ] Startcode kompiliert mit Java 25 (Platzhalter-Returns, keine fehlenden Klammern, Imports vorhanden).
 - [ ] Mit harness: keine `main()` im Startcode. Ohne harness: `main()` vorhanden oder in der Angabe verlangt.
@@ -271,4 +294,86 @@ tests:
     type: check
     call: "maximum(7, 3)"
     expected: "7"
+```
+
+## Beispiel einer Objekt-Übung (verkürzt)
+
+`konto-demo/exercise.yaml`
+
+```yaml
+id: konto-demo
+title: "Konto ausprobieren"
+files:
+  - path: Konto.java
+    editable: true
+  - path: Girokonto.java
+    editable: false
+objectBench: true
+kind: uebung
+```
+
+`konto-demo/aufgabe.md`
+
+````markdown
+# Konto ausprobieren
+
+Erzeuge ein `Konto` und ein `Girokonto` und rufe ihre Methoden auf. Ergänze dann in `Konto` die Methode `abheben(double betrag)`. Der Stand darf nicht unter 0 fallen, sonst wirfst du eine `IllegalArgumentException` mit dem Text `Der Stand darf nicht negativ werden.`
+````
+
+`konto-demo/files/Konto.java`
+
+```java
+public class Konto {
+
+    private double stand;
+
+    public Konto(double stand) {
+        this.stand = stand;
+    }
+
+    public void abheben(double betrag) {
+        // Dein Code kommt hierher
+    }
+
+    public double getStand() {
+        return stand;
+    }
+}
+```
+
+`konto-demo/files/Girokonto.java`
+
+```java
+public class Girokonto extends Konto {
+
+    public Girokonto(double stand) {
+        super(stand);
+    }
+}
+```
+
+`konto-demo/tests.yaml`
+
+```yaml
+tests:
+  - name: "Konto mit Anfangsstand"
+    type: check
+    call: "new Konto(100).getStand()"
+    expected: "100.0"
+  - name: "abheben verringert den Stand"
+    type: check
+    code: |
+      Konto k = new Girokonto(100);
+      k.abheben(30);
+      return k.getStand() == 70;
+  - name: "abheben nicht unter 0"
+    type: check
+    code: |
+      Konto k = new Konto(50);
+      try {
+          k.abheben(80);
+          return false;
+      } catch (IllegalArgumentException e) {
+          return "Der Stand darf nicht negativ werden.".equals(e.getMessage()) && k.getStand() == 50;
+      }
 ```

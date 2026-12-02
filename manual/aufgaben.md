@@ -32,7 +32,7 @@ kind: pflicht
 - `id`: eindeutiger Kurzname. Er ist auch der Ordnername bei der Abgabe. Die ID darf nicht mit `scratch-` beginnen.
 - `title`: Titel in der Aufgabenliste.
 - `files`: Dateien der Aufgabe. `editable: false` macht eine Datei schreibgeschützt, zum Beispiel eine vorgegebene Klasse.
-- `mainFile`: Datei, die gestartet wird.
+- `mainFile`: Datei, die gestartet wird. Er darf nur fehlen, wenn `objectBench: true` gesetzt ist (siehe unten).
 - `kind` (optional): die Kategorie der Aufgabe. Die Aufgabenkarte zeigt sie als kleines Schild. Ohne Angabe gilt `pflicht`. Jeder andere Wert wird beim Hochladen abgelehnt.
 
   | `kind` | Schild | Bedeutung |
@@ -46,6 +46,7 @@ kind: pflicht
 Optional gibt es außerdem:
 
 - **`harness`**: ein versteckter `main()`, der ans Ende der Datei gehängt wird. So müssen Schüler:innen nur eine Methode schreiben.
+- **`objectBench: true`**: schaltet für die Aufgabe das Klassendiagramm und die Objektbank (BlueJ-ähnlich) ein. Das ist für Aufgaben gedacht, in denen die Schüler:innen mehrere Klassen kennenlernen, Objekte erzeugen und Methoden aufrufen. Nur dann darf `mainFile` fehlen. Ohne `mainFile` gibt es keinen Knopf „Ausführen“ (und F5 tut nichts), „Testen“ funktioniert aber. In so einer Aufgabe sind nur `check`-Tests möglich: `io`-Tests und `harness` brauchen eine `mainFile` und werden beim Hochladen abgelehnt. Die Ausdrücke der `check`-Tests schreiben Sie vollständig, zum Beispiel `new Konto("A", 100).getStand()`. Sie laufen in einer eigenen, versteckten Klasse und sehen nur die nicht privaten Teile der Klassen. Ein Beispiel ist `examples/bankkonto`.
 - **`images`**: SVG-Bilder in `files/`, zum Beispiel ein Klassendiagramm.
 - **`resources/`**: Eingabedateien, etwa für Dateioperationen.
 

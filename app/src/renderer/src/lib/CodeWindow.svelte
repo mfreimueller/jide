@@ -21,7 +21,7 @@
     id: e.id,
     title: e.title,
     assignment: "",
-    mainFile: e.mainFile,
+    ...(e.mainFile !== undefined ? { mainFile: e.mainFile } : {}),
     files: e.files,
     images: e.images,
     deadline: null,
@@ -78,7 +78,7 @@
       <span class="status" data-testid="save-status">Gespeichert</span>
     {/if}
     <span class="spacer"></span>
-    <Toolbar {run} {tests} />
+    <Toolbar {run} {tests} canRun={exercise.mainFile !== undefined} />
     <button class="btn back" onclick={() => window.jide.panels.dock("code")} data-testid="panel-back">{BACK_LABEL}</button>
   </div>
   <div class="tabs" data-testid="tabs">

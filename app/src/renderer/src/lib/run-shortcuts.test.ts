@@ -24,6 +24,11 @@ describe("runShortcut", () => {
     expect(runShortcut(key("F5", { shiftKey: true }), s)).toBeUndefined();
     expect(runShortcut(key("F5"), s)).toBe("run");
   });
+  it("without a main file F5 does nothing, Shift+F5 still tests", () => {
+    const s = { ...idle, hasMain: false };
+    expect(runShortcut(key("F5"), s)).toBeUndefined();
+    expect(runShortcut(key("F5", { shiftKey: true }), s)).toBe("test");
+  });
   it("does nothing in the graded view", () => {
     expect(runShortcut(key("F5"), { ...idle, runnable: false })).toBeUndefined();
   });

@@ -109,6 +109,7 @@ export function registerRunIpc(): void {
     try {
       const ex = await findExercise(id);
       if (!ex) return { ok: false, message: "Diese Aufgabe gibt es nicht." };
+      if (ex.mainFile === undefined) return { ok: false, message: "Diese Aufgabe hat keine Hauptdatei und kann nicht ausgeführt werden." };
       // A fresh directory per run, so nothing of an earlier run is ever on the class path.
       runDir = await mkdtemp(join(tmpdir(), "jide-run-"));
       const req = buildRequest(ex, files, runDir);

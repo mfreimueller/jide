@@ -114,7 +114,8 @@ export function registerExerciseIpc(): void {
         id: ex.id,
         title: ex.title,
         assignment: ex.assignment,
-        mainFile: ex.mainFile,
+        ...(ex.mainFile !== undefined ? { mainFile: ex.mainFile } : {}),
+        ...(ex.objectBench ? { objectBench: true } : {}),
         files: ws.files,
         // Images come from the exercise package, not from the student's workspace.
         images: ex.images.map((i) => ({ path: i.path, title: i.title, svg: ex.imageContents[i.path] ?? "" })),
