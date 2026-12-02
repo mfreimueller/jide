@@ -52,12 +52,19 @@ describe("generated check code", () => {
     expect(code).toContain("__jideRun(__jideW, 5, true, 900L, () -> {\nreturn true;\n});");
     expect(code).toContain('__jideFile = "A.java"');
   });
+  it("standalone mode never rewrites the body of a test", () => {
+    const t: CheckTestCase = { type: "check", name: "a", code: "final int x = 5;\nString s = \"a\";\nreturn x == 5;", timeoutMs: 700 };
+    const code = generateStandaloneCheckCode([{ index: 0, test: t }]);
+    expect(code).toContain("() -> {\nfinal int x = 5;\nString s = \"a\";\nreturn x == 5;\n}");
+    expect(code).not.toContain("static final int x");
+  });
   it("standalone class for exercises without a main file", () => {
     const t1: CheckTestCase = { type: "check", name: "a", call: 'new Konto("A").getStand()', expected: "0", timeoutMs: 700 };
-    const code = generateStandaloneCheckCode([{ index: 0, test: t1 }]);
+    const code = generateStandaloneCheckCode([{ index: 0, test: t1 }], [{ name: "Konto.java", lines: 12 }]);
     expect(code.startsWith("public class JideChecks {")).toBe(true);
     expect(code).toContain("public static void main(String[] __jideArgs)");
-    expect(code).toContain("static final int __jideLines = 0;");
+    expect(code).toContain('java.util.Map.entry("Konto.java", 12)');
+    expect(code).not.toContain("__jideLines");
     expect(code).toContain("static void __jideRun(");
     expect(code).toContain("static String __jideText(");
     expect(code).toContain('new Konto("A").getStand()');
@@ -332,6 +339,29 @@ describe.skipIf(!integration)("runTests without a main file (objectBench, real h
     if (!o.started) throw new Error(JSON.stringify(o.diagnostics));
     expect(o.results[0]!.status).toBe("error");
     expect(o.results[0]!.message).toContain("Fehler im vorgegebenen Code");
+  });
+
+  it("a code test with unindented final / String lines compiles and passes in standalone mode", async () => {
+    const { ex, list } = await files();
+    const tricky: Exercise = {
+      ...ex,
+      tests: [{ type: "check", name: "roh", code: "final int x = 5;\nString s = \"a\";\nreturn x == 5 && s.equals(\"a\");", timeoutMs: 3000 }]
+    };
+    const o = await runTests(tricky, list, deps);
+    if (!o.started) throw new Error(JSON.stringify(o.diagnostics));
+    expect(o.results).toEqual([{ name: "roh", status: "passed" }]);
+  });
+
+  it("an exception in a student class names the student file and line", async () => {
+    const { ex, list } = await files((s) => s.replace("stand = stand + betrag;", 'throw new IllegalStateException("kaputt");'));
+    const konto = list.find((f) => f.path === "Konto.java")!.content.split("\n");
+    const line = konto.findIndex((l) => l.includes('"kaputt"')) + 1;
+    const einzahlen: Exercise = { ...ex, tests: [{ type: "check", name: "e", code: 'new Konto("A").einzahlen(1);\nreturn true;', timeoutMs: 3000 }] };
+    const o = await runTests(einzahlen, list, deps);
+    if (!o.started) throw new Error(JSON.stringify(o.diagnostics));
+    expect(o.results[0]).toMatchObject({ status: "error" });
+    expect(o.results[0]!.message).toContain(`(Konto.java, Zeile ${line})`);
+    expect(o.results[0]!.message).toContain("IllegalStateException: kaputt");
   });
 
   it("io tests report an error without a main file", async () => {
