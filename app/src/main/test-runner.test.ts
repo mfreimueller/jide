@@ -9,6 +9,8 @@ import { loadExercise, type CheckTestCase, type Exercise, type IoTestCase, type 
 import { HelperClient } from "./helper";
 import {
   EARLY_EXIT_MESSAGE,
+  MAX_OUTPUT_BYTES,
+  testSource,
   MAIN_CLASH_MESSAGE,
   OUTPUT_LIMIT_MESSAGE,
   TIMEOUT_MESSAGE,
@@ -111,6 +113,58 @@ describe("ioResult hint for reading too much input", () => {
   it("is absent for a NoSuchElementException that does not come from Scanner", () => {
     const iter = `Exception in thread "main" java.util.NoSuchElementException\n\tat java.base/java.util.ArrayList$Itr.next(ArrayList.java:1052)\n\tat Main.main(Main.java:5)\n`;
     expect(ioResult(test, run(iter), "Main.java", 10)).not.toHaveProperty("hint");
+  });
+});
+
+describe("what the Tests panel shows when a row is opened (M16)", () => {
+  const io: IoTestCase = { type: "io", name: "n", input: "3\n4\n", expected: "Summe: 7", match: "contains", timeoutMs: 1000 };
+  const run = (stdout: string, extra: Partial<{ stderr: string; timedOut: boolean; limitHit: boolean; spawnError: string }> = {}) => ({
+    stdout,
+    stderr: "",
+    timedOut: false,
+    limitHit: false,
+    ...extra
+  });
+  const call: CheckTestCase = { type: "check", name: "c", call: "new Konto(\"A\", 100).getStand()", expected: "100.0", timeoutMs: 1000 };
+  const code: CheckTestCase = { type: "check", name: "k", code: "int x = 1;\nreturn x == 1;", timeoutMs: 1000 };
+  const line = (kind: string, payload = "", n?: number) => ({ index: 0, kind, payload, ...(n ? { line: n } : {}) });
+
+  it("io results carry the input: passed (with the output), failed and every kind of error", () => {
+    expect(ioResult(io, run("Summe: 7\n"), "Main.java", 10)).toEqual({ name: "n", status: "passed", input: "3\n4\n", actual: "Summe: 7\n" });
+    expect(ioResult(io, run("Summe: 1\n"), "Main.java", 10)).toMatchObject({ status: "failed", input: "3\n4\n", actual: "Summe: 1\n", expected: "Summe: 7" });
+    expect(ioResult(io, run("", { timedOut: true }), "Main.java", 10)).toMatchObject({ status: "error", input: "3\n4\n" });
+    expect(ioResult(io, run("", { limitHit: true }), "Main.java", 10)).toMatchObject({ status: "error", input: "3\n4\n" });
+    expect(ioResult(io, run("", { spawnError: "x" }), "Main.java", 10)).toMatchObject({ status: "error", input: "3\n4\n" });
+    const ex = `Exception in thread "main" java.lang.IllegalStateException: x\n\tat Main.main(Main.java:5)\n`;
+    expect(ioResult(io, run("", { stderr: ex }), "Main.java", 10)).toMatchObject({ status: "error", line: 5, input: "3\n4\n" });
+  });
+  it("an io test without input still carries an empty input", () => {
+    expect(ioResult({ ...io, input: "" }, run("Summe: 7"), "Main.java", 10)).toMatchObject({ status: "passed", input: "" });
+  });
+  it("the output of a passed io test stays within the output limit", () => {
+    const big = "x".repeat(MAX_OUTPUT_BYTES + 100);
+    const r = ioResult({ ...io, match: "contains", expected: "x" }, run(big), "Main.java", 10);
+    expect(r.status).toBe("passed");
+    expect(r.actual!.length).toBe(MAX_OUTPUT_BYTES);
+  });
+  it("call tests carry the call; passed ones the returned value", () => {
+    expect(checkResult(call, line("val", "100.0"))).toEqual({ name: "c", status: "passed", call: call.call, actual: "100.0" });
+    expect(checkResult(call, line("val", "90.0"))).toMatchObject({ status: "failed", call: call.call, match: "value", actual: "90.0", expected: "100.0" });
+    expect(checkResult(call, line("err", "java.lang.X", 3))).toMatchObject({ status: "error", call: call.call, line: 3 });
+    expect(checkResult(call, line("timeout"))).toMatchObject({ status: "error", call: call.call });
+    expect(checkResult(call, undefined)).toMatchObject({ status: "error", call: call.call });
+  });
+  it("code tests carry the code as written, in every state", () => {
+    expect(checkResult(code, line("ok"))).toEqual({ name: "k", status: "passed", code: code.code });
+    expect(checkResult(code, line("no"))).toMatchObject({ status: "failed", code: code.code });
+    expect(checkResult(code, line("err", "java.lang.X"))).toMatchObject({ status: "error", code: code.code });
+    expect(checkResult(code, undefined)).toMatchObject({ status: "error", code: code.code });
+    expect(checkResult(code, line("ok"))).not.toHaveProperty("call");
+  });
+  it("testSource picks the right field", () => {
+    expect(testSource(io)).toEqual({ input: "3\n4\n" });
+    expect(testSource(call)).toEqual({ call: call.call });
+    expect(testSource(code)).toEqual({ code: code.code });
   });
 });
 

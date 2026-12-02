@@ -206,7 +206,10 @@ export type RunEvent =
 export interface TestResult {
   name: string;
   status: "passed" | "failed" | "error";
-  /** Failed tests: what the test expected and what the program produced. */
+  /**
+   * Failed tests: what the test expected and what the program produced.
+   * Passed io tests: `actual` is the program's output; passed `call` tests: the returned value (no comparison to draw).
+   */
   expected?: string;
   actual?: string;
   /**
@@ -214,7 +217,12 @@ export interface TestResult {
    * Failed check tests that compare a return value use "value".
    */
   match?: "exact" | "contains" | "trimmed" | "lines" | "value";
+  /** All io results (also passed and errors): what the test typed into the program (stdin); may be empty. */
   input?: string;
+  /** Check results of `call:` tests (also passed and errors): the teacher's call expression, as written. */
+  call?: string;
+  /** Check results of `code:` tests (also passed and errors): the teacher's check code, as written (may span lines). */
+  code?: string;
   /** Errors (and failed `code` tests): German explanation, e.g. exception with line number. */
   message?: string;
   /** Errors: an additional German hint for the student, shown below the message as a secondary note. */

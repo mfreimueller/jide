@@ -320,15 +320,27 @@ function readsTooMuch(firstLine: string, stderr: string): boolean {
   return /^Exception in thread "[^"]*" java\.util\.NoSuchElementException\b/.test(firstLine) && /\bat java\.base\/java\.util\.Scanner\.|\bat java\.util\.Scanner\./.test(stderr);
 }
 
+/** Passed tests carry the whole output; it stays within the same bound as the run itself. */
+function clip(text: string): string {
+  return text.length > MAX_OUTPUT_BYTES ? text.slice(0, MAX_OUTPUT_BYTES) : text;
+}
+
+/** What the Tests panel shows when a row is opened: the input of an io test, the call or code of a check test. */
+export function testSource(test: IoTestCase | CheckTestCase): Pick<TestResult, "input" | "call" | "code"> {
+  if (test.type === "io") return { input: test.input };
+  return "call" in test ? { call: test.call } : { code: test.code };
+}
+
 function withLine(message: string, line: number | undefined): string {
   return line ? `${message} (Zeile ${line})` : message;
 }
 
 export function ioResult(test: IoTestCase, run: IoRun, mainFileName: string, studentLines: number): TestResult {
   const name = test.name;
-  if (run.spawnError) return { name, status: "error", message: run.spawnError };
-  if (run.limitHit) return { name, status: "error", message: OUTPUT_LIMIT_MESSAGE };
-  if (run.timedOut) return { name, status: "error", message: TIMEOUT_MESSAGE };
+  const src = testSource(test);
+  if (run.spawnError) return { name, status: "error", message: run.spawnError, ...src };
+  if (run.limitHit) return { name, status: "error", message: OUTPUT_LIMIT_MESSAGE, ...src };
+  if (run.timedOut) return { name, status: "error", message: TIMEOUT_MESSAGE, ...src };
   const first = run.stderr.split(/\r?\n/).find((l) => l.startsWith("Exception in thread "));
   if (first !== undefined) {
     const line = studentLineFromTrace(run.stderr, mainFileName, studentLines);
@@ -336,36 +348,40 @@ export function ioResult(test: IoTestCase, run: IoRun, mainFileName: string, stu
     return {
       name,
       status: "error",
+      ...src,
       message: withLine(message, line),
       ...(readsTooMuch(first, run.stderr) ? { hint: READ_TOO_MUCH_HINT } : {}),
       ...(line ? { line } : {})
     };
   }
-  if (matchOutput(run.stdout, test.expected, test.match)) return { name, status: "passed" };
-  return { name, status: "failed", expected: test.expected, actual: run.stdout, match: test.match, input: test.input };
+  if (matchOutput(run.stdout, test.expected, test.match)) return { name, status: "passed", ...src, actual: clip(run.stdout) };
+  return { name, status: "failed", expected: test.expected, actual: run.stdout, match: test.match, ...src };
 }
 
 export function checkResult(test: CheckTestCase, r: CheckLine | undefined): TestResult {
   const name = test.name;
-  if (!r) return { name, status: "error", message: EARLY_EXIT_MESSAGE };
+  const src = testSource(test);
+  if (!r) return { name, status: "error", message: EARLY_EXIT_MESSAGE, ...src };
   switch (r.kind) {
     case "timeout":
-      return { name, status: "error", message: TIMEOUT_MESSAGE };
+      return { name, status: "error", message: TIMEOUT_MESSAGE, ...src };
     case "err":
       // Standalone (no main file): the line is in `r.file`; the message names it, there is no jump target
-      if (r.file) return { name, status: "error", message: r.line ? `${r.payload} (${r.file}, Zeile ${r.line})` : r.payload };
-      return { name, status: "error", message: withLine(r.payload, r.line), ...(r.line ? { line: r.line } : {}) };
+      if (r.file) return { name, status: "error", message: r.line ? `${r.payload} (${r.file}, Zeile ${r.line})` : r.payload, ...src };
+      return { name, status: "error", ...src, message: withLine(r.payload, r.line), ...(r.line ? { line: r.line } : {}) };
     case "ok":
-      return { name, status: "passed" };
+      return { name, status: "passed", ...src };
     case "no":
-      return { name, status: "failed", message: "Die Prüfung war nicht erfüllt." };
+      return { name, status: "failed", message: "Die Prüfung war nicht erfüllt.", ...src };
     case "val": {
-      if ("call" in test && normaliseDecimal(r.payload.trim()) === normaliseDecimal(test.expected.trim())) return { name, status: "passed" };
-      if ("call" in test) return { name, status: "failed", expected: test.expected, actual: r.payload, match: "value" };
-      return { name, status: "failed", expected: "", actual: r.payload };
+      if ("call" in test && normaliseDecimal(r.payload.trim()) === normaliseDecimal(test.expected.trim())) {
+        return { name, status: "passed", ...src, actual: clip(r.payload) };
+      }
+      if ("call" in test) return { name, status: "failed", expected: test.expected, actual: r.payload, match: "value", ...src };
+      return { name, status: "failed", expected: "", actual: r.payload, ...src };
     }
     default:
-      return { name, status: "error", message: EARLY_EXIT_MESSAGE };
+      return { name, status: "error", message: EARLY_EXIT_MESSAGE, ...src };
   }
 }
 
@@ -425,7 +441,7 @@ export async function runTests(ex: Exercise, files: { path: string; content: str
   const results: (TestResult | undefined)[] = new Array<TestResult | undefined>(tests.length).fill(undefined);
   const dirs: string[] = [];
   const fail = (list: { index: number; test: { name: string } }[], message: string): void => {
-    for (const { index, test } of list) results[index] = { name: test.name, status: "error", message };
+    for (const { index, test } of list) results[index] = { name: test.name, status: "error", message, ...testSource(test as IoTestCase | CheckTestCase) };
   };
 
   try {
@@ -502,6 +518,8 @@ export async function runTests(ex: Exercise, files: { path: string; content: str
     await Promise.all(dirs.map(removeDir));
   }
 
-  const final = results.map((r, i) => r ?? { name: tests[i]!.name, status: "error" as const, message: "Der Test wurde nicht ausgeführt." });
+  const final = results.map(
+    (r, i) => r ?? { name: tests[i]!.name, status: "error" as const, message: "Der Test wurde nicht ausgeführt.", ...testSource(tests[i]!) }
+  );
   return { started: true, results: final, summary: { passed: final.filter((r) => r.status === "passed").length, total: final.length } };
 }

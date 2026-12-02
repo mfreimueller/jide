@@ -1,7 +1,18 @@
 <script lang="ts">
   import type { TestResult } from "../../../shared-types/api";
+  import ContainsView from "./ContainsView.svelte";
+  import TestBox from "./TestBox.svelte";
   import TestDiff from "./TestDiff.svelte";
-  import { failSummary, firstDiffIndex, hasLineDiff, MSG_NOTE_CONTAINS, visibleBreaks } from "./diff-view";
+  import {
+    containsSummary,
+    failSummary,
+    firstDiffIndex,
+    hasLineDiff,
+    isContainsFail,
+    passedSummary,
+    splitAtLine,
+    textLines
+  } from "./diff-view";
   import { allPassed, countLabel, MSG_TESTS_FAILED, MSG_TESTS_OK } from "./test-state";
 
   /** The result list of the Tests panel; the same in the bottom panel and in the Tests window. */
@@ -10,19 +21,28 @@
     onopenat
   }: {
     last: { results: TestResult[]; summary: { passed: number; total: number } } | undefined;
-    /** A row with a line number was clicked. */
+    /** The "Zeile N" link of an error message was clicked. */
     onopenat: (line: number) => void;
   } = $props();
 
   const ok = $derived(last ? allPassed(last.summary) : false);
 
-  // T34: the first failed io test shows its line diff open; clicks override that per row, a new run resets it.
+  // T34/M16: every row can be opened. Passed rows start closed, the first failed row with a comparison open;
+  // clicks override that per row, a new run resets it.
   const firstDiff = $derived(last ? firstDiffIndex(last.results) : -1);
-  let diffOpen = $state<Record<number, boolean>>({});
+  let isOpen = $state<Record<number, boolean>>({});
   $effect(() => {
     last;
-    diffOpen = {};
+    isOpen = {};
   });
+
+  /** The grey text after the test name. */
+  function summary(r: TestResult): string {
+    if (r.status === "passed") return r.input !== undefined ? passedSummary(r.input) : "";
+    if (r.status !== "failed") return "";
+    if (r.match === "contains") return containsSummary(r.input);
+    return hasLineDiff(r) ? failSummary(r.input, r.match) : "";
+  }
 </script>
 
 <div class="tests" data-testid="tests">
@@ -33,63 +53,53 @@
       <span class="count">{countLabel(last.summary)}</span>
     </div>
     {#each last.results as r, i}
-      {@const line = r.line}
-      {#if hasLineDiff(r)}
-        {@const open = diffOpen[i] ?? i === firstDiff}
-        <div class="trow diffrow" data-testid="test-row" data-status={r.status}>
-          <span class="fail">✗</span>
-          <div class="tbody">
-            <button
-              class="thead"
-              aria-expanded={open}
-              data-testid="test-head"
-              onclick={() => (diffOpen = { ...diffOpen, [i]: !open })}
-            >
-              <span class="chev">{open ? "⌄" : "›"}</span>
-              <span class="tname">{r.name}</span>
-              <span class="tsum">{failSummary(r.input, r.match)}</span>
-            </button>
-            {#if open}
-              <TestDiff actual={r.actual ?? ""} expected={r.expected ?? ""} match={r.match} />
-            {/if}
-          </div>
-        </div>
-      {:else}
-        <!-- svelte-ignore a11y_no_static_element_interactions, a11y_no_noninteractive_tabindex -->
-        <div
-          class="trow"
-          class:link={line !== undefined}
-          data-testid="test-row"
-          data-status={r.status}
-          role={line !== undefined ? "button" : undefined}
-          tabindex={line !== undefined ? 0 : undefined}
-          onclick={() => line !== undefined && onopenat(line)}
-          onkeydown={(e) => e.key === "Enter" && line !== undefined && onopenat(line)}
-        >
-          <span class={r.status === "passed" ? "pass" : "fail"}>{r.status === "passed" ? "✓" : "✗"}</span>
-          <div class="tbody">
-            <div class="tname">
-              {r.name}
+      {@const open = isOpen[i] ?? i === firstDiff}
+      {@const parts = r.message ? splitAtLine(r.message, r.line) : undefined}
+      {@const hasInput = r.input !== undefined && r.input !== ""}
+      <div class="trow" data-testid="test-row" data-status={r.status}>
+        <span class={r.status === "passed" ? "pass" : "fail"}>{r.status === "passed" ? "✓" : "✗"}</span>
+        <div class="tbody">
+          <button
+            class="thead"
+            aria-expanded={open}
+            data-testid="test-head"
+            onclick={() => (isOpen = { ...isOpen, [i]: !open })}
+          >
+            <span class="chev">{open ? "⌄" : "›"}</span>
+            <span class="tname">{r.name}</span>
+            {#if summary(r)}<span class="tsum">{summary(r)}</span>{/if}
+          </button>
+          {#if r.message}
+            <div class="msgline" data-testid="test-message">
+              {#if parts}{parts.before}<button class="lineref" data-testid="test-line-link" onclick={() => onopenat(r.line!)}>Zeile {r.line}</button>{parts.after}{:else}{r.message}{/if}
             </div>
-            {#if r.status === "failed" && (r.expected !== undefined || r.actual !== undefined)}
-              <div class="tdetail" data-testid="test-detail">
-                {#if r.match === "contains"}
-                  <div><span class="lbl">erwartet:</span> <span class="val">{#each visibleBreaks(r.expected ?? "") as s}<span class={s.kind}>{s.text}</span>{/each}</span></div>
-                  <div><span class="lbl">dein Ergebnis:</span> <span class="val">{#each visibleBreaks(r.actual ?? "") as s}<span class={s.kind}>{s.text}</span>{/each}</span></div>
-                {:else}
-                  <div><span class="lbl">erwartet:</span> <span class="val">{r.expected ?? ""}</span></div>
-                  <div><span class="lbl">dein Ergebnis:</span> <span class="val">{r.actual ?? ""}</span></div>
+          {/if}
+          {#if r.hint}<div class="tnote" data-testid="test-hint">{r.hint}</div>{/if}
+          {#if open}
+            <div class="more" data-testid="test-more">
+              {#if r.input !== undefined}
+                {#if hasInput}<TestBox label="EINGABE" lines={textLines(r.input ?? "")} />{/if}
+                {#if hasLineDiff(r)}
+                  <TestDiff actual={r.actual ?? ""} expected={r.expected ?? ""} match={r.match} />
+                {:else if isContainsFail(r)}
+                  <ContainsView expected={r.expected ?? ""} actual={r.actual ?? ""} />
+                {:else if r.status === "passed"}
+                  <TestBox label="DEINE AUSGABE" variant="head" lines={textLines(r.actual ?? "")} />
                 {/if}
-              </div>
-              {#if r.match === "contains"}
-                <div class="tnote" data-testid="test-note">{MSG_NOTE_CONTAINS}</div>
+              {:else if r.call !== undefined}
+                <TestBox label="AUFRUF" lines={textLines(r.call)} />
+                {#if hasLineDiff(r)}
+                  <TestDiff actual={r.actual ?? ""} expected={r.expected ?? ""} match={r.match} />
+                {:else if r.status === "passed"}
+                  <TestBox label="DEIN ERGEBNIS" variant="head" lines={textLines(r.actual ?? "")} />
+                {/if}
+              {:else if r.code !== undefined}
+                <TestBox label="PRÜFUNG" lines={textLines(r.code)} />
               {/if}
-            {/if}
-            {#if r.message}<div class="tdetail msgline" data-testid="test-message">{r.message}</div>{/if}
-            {#if r.hint}<div class="tnote" data-testid="test-hint">{r.hint}</div>{/if}
-          </div>
+            </div>
+          {/if}
         </div>
-      {/if}
+      </div>
     {/each}
   {:else}
     <p class="empty">Noch nicht getestet.</p>
@@ -150,25 +160,11 @@
     min-width: 0;
     flex: 1;
   }
-  .tdetail {
-    font-family: var(--jide-code-font);
-    font-size: 12px;
-    color: var(--text-muted);
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    max-height: 5.5em;
-    overflow-y: auto;
-  }
-  .tdetail .ws {
-    color: var(--text-faint);
-  }
-  .tdetail .lbl {
-    color: var(--text-faint);
-  }
   .tnote {
     font-size: 12px;
     color: var(--text-faint);
     margin-top: 2px;
+    margin-left: 18px;
   }
   .thead {
     font: inherit;
@@ -198,15 +194,25 @@
     white-space: nowrap;
   }
   .msgline {
-    font-family: inherit;
     font-size: 12.5px;
+    color: var(--text-muted);
+    margin-left: 18px;
+    overflow-wrap: anywhere;
   }
-  .trow.link {
+  .lineref {
+    font: inherit;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--text-link);
+    text-decoration: underline;
     cursor: pointer;
-    border-radius: 6px;
   }
-  .trow.link:hover {
-    background: var(--bg-subtle);
+  .more {
+    margin: 6px 0 4px 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
   }
   .empty {
     margin: 4px 10px;

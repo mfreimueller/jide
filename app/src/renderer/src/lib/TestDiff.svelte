@@ -41,7 +41,6 @@
     border-radius: 8px;
     background: var(--diff-bg);
     overflow: hidden;
-    margin: 4px 0 6px;
   }
   .head {
     background: var(--diff-head-bg);

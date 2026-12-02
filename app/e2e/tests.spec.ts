@@ -41,6 +41,32 @@ test("a correct solution shows the green summary and every row passed", async ()
   await screenshot(page, { path: join(screenshotDir, "tests-ok.png") });
 });
 
+test("a passed io test is closed; opening it shows the input and the output", async () => {
+  const { app, page } = await launch();
+  await openExercise(page, "Summe zweier Zahlen");
+  await setEditorText(app, page, SUMME_RIGHT);
+  await page.getByTestId("test").click();
+  await expect(page.getByTestId("tests-banner")).toContainText("3 von 3 Tests bestanden");
+  const row = page.getByTestId("test-row").filter({ hasText: "0 + 0" });
+  await expect(row.getByTestId("test-head")).toHaveAttribute("aria-expanded", "false");
+  await expect(row.getByTestId("test-head")).toContainText("Eingabe: 0 ⏎ 0 ⏎");
+  await expect(row.getByTestId("test-more")).toHaveCount(0);
+  await row.getByTestId("test-head").click();
+  await expect(row.getByTestId("test-head")).toHaveAttribute("aria-expanded", "true");
+  await expect(row.locator('[data-testid="test-box"][data-label="EINGABE"] .line')).toHaveText(["0", "0"]);
+  const out = row.locator('[data-testid="test-box"][data-label="DEINE AUSGABE"]');
+  await expect(out).toContainText("Summe: 0");
+  await expect(row.getByTestId("test-diff")).toHaveCount(0);
+  await screenshot(page, { path: join(screenshotDir, "tests-passed-open.png") });
+  await row.getByTestId("test-head").click();
+  await expect(row.getByTestId("test-more")).toHaveCount(0);
+  // a new run resets the open rows
+  await row.getByTestId("test-head").click();
+  await page.getByTestId("test").click();
+  await expect(page.getByTestId("test")).toBeEnabled();
+  await expect(row.getByTestId("test-head")).toHaveAttribute("aria-expanded", "false");
+});
+
 test("a wrong solution shows the warning and expected vs. actual", async () => {
   const { app, page } = await launch();
   await openExercise(page, "Summe zweier Zahlen");
@@ -51,12 +77,18 @@ test("a wrong solution shows the warning and expected vs. actual", async () => {
   await expect(page.getByTestId("tests-banner")).toContainText("1 von 3 Tests bestanden");
   const failed = page.getByTestId("test-row").filter({ hasText: "3 + 4" });
   await expect(failed).toHaveAttribute("data-status", "failed");
-  await expect(failed.getByTestId("test-detail")).toContainText("erwartet: Summe: 7");
-  await expect(failed.getByTestId("test-detail")).toContainText("dein Ergebnis: Summe: -1");
   await expect(page.getByTestId("tests-badge")).toHaveText("2");
-  // match: contains has no line diff: today's view plus a note
+  // match: contains has no line diff: own view (expected text | whole output) plus a note; it is open by default
+  await expect(failed.getByTestId("test-head")).toHaveAttribute("aria-expanded", "true");
+  await expect(failed.getByTestId("test-head")).toContainText("Eingabe: 3 ⏎ 4 ⏎ · Text kommt nicht vor");
   await expect(failed.getByTestId("test-diff")).toHaveCount(0);
+  await expect(failed.getByTestId("contains-expected")).toHaveText("Summe: 7");
+  await expect(failed.getByTestId("contains-actual")).toContainText("Summe: -1");
+  await expect(failed.getByTestId("test-contains")).toContainText("ERWARTET (KOMMT VOR)");
+  await expect(failed.getByTestId("test-contains")).toContainText("DEINE AUSGABE");
   await expect(failed.getByTestId("test-note")).toHaveText("Dieser Text kommt in deiner Ausgabe nicht vor.");
+  const eingabe = failed.locator('[data-testid="test-box"][data-label="EINGABE"]');
+  await expect(eingabe.locator(".line")).toHaveText(["3", "4"]);
   await screenshot(page, { path: join(screenshotDir, "tests-failed.png") });
 });
 
@@ -111,6 +143,7 @@ test("a failed io test shows the line diff; the first one is open, rows toggle",
   const second = page.getByTestId("test-row").nth(1);
   await expect(first.getByTestId("test-head")).toContainText("Eingabe: 3 ⏎ 4 ⏎ · Ausgabe stimmt nicht");
   await expect(first.getByTestId("test-head")).toHaveAttribute("aria-expanded", "true");
+  await expect(first.locator('[data-testid="test-box"][data-label="EINGABE"] .line')).toHaveText(["3", "4"]);
   await expect(first.getByTestId("diff-row")).toHaveCount(3);
   expect(await first.getByTestId("diff-row").evaluateAll((els) => els.map((e) => e.getAttribute("data-kind")))).toEqual([
     "extra",
@@ -153,9 +186,70 @@ test("an exception is an error row with a link to the line", async () => {
   await expect(row.getByTestId("test-message")).toContainText("kaputt");
   await page.locator(".monaco-editor .view-line", { hasText: "throw" }).click();
   await page.keyboard.press("Control+End"); // cursor away from the throw line
-  await row.click();
+  // the head only opens/closes; the "Zeile N" link in the message jumps
+  await expect(row.getByTestId("test-head")).toHaveAttribute("aria-expanded", "false");
+  await expect(row.getByTestId("test-line-link")).toHaveText(/Zeile \d+/);
+  await row.getByTestId("test-line-link").click();
   await page.keyboard.type("Z");
   await expect(page.locator(".monaco-editor .view-lines")).toContainText(/Z\s+throw/);
+});
+
+test("an error row can be opened to show the call; the message stays visible", async () => {
+  const { app, page } = await launch();
+  await openExercise(page, "Größere Zahl");
+  await setEditorText(app, page, MAXIMUM_THROWS);
+  await page.getByTestId("test").click();
+  const row = page.getByTestId("test-row").first();
+  await expect(row).toHaveAttribute("data-status", "error");
+  await expect(row.getByTestId("test-message")).toContainText("kaputt");
+  await expect(row.getByTestId("test-more")).toHaveCount(0);
+  await row.getByTestId("test-head").click();
+  await expect(row.getByTestId("test-message")).toContainText("kaputt");
+  await expect(row.locator('[data-testid="test-box"][data-label="AUFRUF"]')).toContainText("maximum(3, 7)");
+});
+
+test("check tests with a call: AUFRUF, the value diff when failed, DEIN ERGEBNIS when passed", async () => {
+  const { app, page } = await launch();
+  await openExercise(page, "Größere Zahl");
+  await setEditorText(app, page, MAXIMUM_WRONG);
+  await page.getByTestId("test").click();
+  await expect(page.getByTestId("tests-banner")).toContainText("Da sind noch Fehler");
+  const failed = page.getByTestId("test-row").filter({ hasText: "maximum(3, 7)" });
+  await expect(failed).toHaveAttribute("data-status", "failed");
+  await expect(failed.getByTestId("test-head")).toHaveAttribute("aria-expanded", "true");
+  await expect(failed.getByTestId("test-head")).toContainText("Ergebnis stimmt nicht");
+  await expect(failed.locator('[data-testid="test-box"][data-label="AUFRUF"]')).toContainText("maximum(3, 7)");
+  await expect(failed.getByTestId("test-diff")).toContainText("DEIN ERGEBNIS");
+  await expect(failed.locator('[data-testid="test-box"][data-label="EINGABE"]')).toHaveCount(0);
+
+  const passed = page.getByTestId("test-row").filter({ hasText: "maximum(7, 3)" });
+  await expect(passed).toHaveAttribute("data-status", "passed");
+  await expect(passed.getByTestId("test-head")).toHaveAttribute("aria-expanded", "false");
+  await passed.getByTestId("test-head").click();
+  await expect(passed.locator('[data-testid="test-box"][data-label="AUFRUF"]')).toContainText("maximum(7, 3)");
+  await expect(passed.locator('[data-testid="test-box"][data-label="DEIN ERGEBNIS"]')).toContainText("7");
+  await expect(passed.getByTestId("test-diff")).toHaveCount(0);
+});
+
+test("check tests with code show the teacher's code in a PRÜFUNG box", async () => {
+  const { page } = await launch();
+  await openExercise(page, "Bankkonto");
+  await page.getByTestId("test").click();
+  await expect(page.getByTestId("tests-banner")).toContainText("4 von 8 Tests bestanden");
+  const passed = page.getByTestId("test-row").filter({ hasText: "einzahlen erhöht den Stand" });
+  await expect(passed).toHaveAttribute("data-status", "passed");
+  await passed.getByTestId("test-head").click();
+  const box = passed.locator('[data-testid="test-box"][data-label="PRÜFUNG"]');
+  await expect(box.locator(".line")).toHaveText([
+    'Konto k = new Konto("Anna");',
+    "k.einzahlen(50);",
+    "return k.getStand() == 50;"
+  ]);
+  const failed = page.getByTestId("test-row").filter({ hasText: "abheben bis genau 0" });
+  await expect(failed).toHaveAttribute("data-status", "failed");
+  await failed.getByTestId("test-head").click();
+  await expect(failed.locator('[data-testid="test-box"][data-label="PRÜFUNG"]')).toContainText("k.abheben(100);");
+  await expect(failed.getByTestId("test-message")).toContainText("Die Prüfung war nicht erfüllt.");
 });
 
 test("compile errors run no tests and open Probleme", async () => {

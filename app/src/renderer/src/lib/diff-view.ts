@@ -38,9 +38,49 @@ export function failSummary(input: string | undefined, match?: string): string {
   return label === "" ? "Ausgabe stimmt nicht" : `Eingabe: ${label} · Ausgabe stimmt nicht`;
 }
 
-/** Index of the first failed io test that gets a line diff (it is open by default), or -1. */
+/** Summary of a failed `contains` test (M16). */
+export function containsSummary(input: string | undefined): string {
+  const label = inputLabel(input ?? "");
+  return label === "" ? "Text kommt nicht vor" : `Eingabe: ${label} · Text kommt nicht vor`;
+}
+
+/** Summary of a passed io test (M16): the input, nothing without input. */
+export function passedSummary(input: string | undefined): string {
+  const label = inputLabel(input ?? "");
+  return label === "" ? "" : `Eingabe: ${label}`;
+}
+
+/** A failed io test with `match: contains` (own view: expected text next to the whole output). */
+export function isContainsFail(r: { status: string; match?: string }): boolean {
+  return r.status === "failed" && r.match === "contains";
+}
+
+/** Failed results with a comparison to show (line diff, value diff or contains view). */
+export function hasComparison(r: { status: string; match?: string }): boolean {
+  return hasLineDiff(r) || isContainsFail(r);
+}
+
+/** Index of the first failed test with a comparison (it is open by default), or -1. */
 export function firstDiffIndex(results: { status: string; match?: string; input?: string }[]): number {
-  return results.findIndex((r) => hasLineDiff(r));
+  return results.findIndex((r) => hasComparison(r));
+}
+
+/** Lines of a text for a box (one row per line, no empty row for the final line break). */
+export function textLines(text: string): string[] {
+  const lines = text.replace(/\r\n?/g, "\n").split("\n");
+  if (lines.length > 1 && lines[lines.length - 1] === "") lines.pop();
+  return lines;
+}
+
+/**
+ * Cuts an error message at its "Zeile N" so the number can become a link. Undefined without a line number
+ * or if the message does not contain "Zeile N".
+ */
+export function splitAtLine(message: string, line: number | undefined): { before: string; after: string } | undefined {
+  if (line === undefined) return undefined;
+  const needle = `Zeile ${line}`;
+  const i = message.lastIndexOf(needle);
+  return i < 0 ? undefined : { before: message.slice(0, i), after: message.slice(i + needle.length) };
 }
 
 /** True for failed io results of a new run with a mode that has a line diff (not `contains`, not old results). */

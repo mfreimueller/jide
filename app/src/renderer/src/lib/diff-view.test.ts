@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cellSegments, diffNote, diffViewRows, failSummary, firstDiffIndex, hasLineDiff, inputLabel, visibleBreaks } from "./diff-view";
+import { cellSegments, containsSummary, hasComparison, isContainsFail, passedSummary, splitAtLine, textLines, diffNote, diffViewRows, failSummary, firstDiffIndex, hasLineDiff, inputLabel, visibleBreaks } from "./diff-view";
 
 describe("inputLabel / failSummary", () => {
   it("shows line breaks as ⏎", () => {
@@ -28,6 +28,9 @@ describe("hasLineDiff / firstDiffIndex", () => {
     expect(hasLineDiff({ status: "error", match: "trimmed" })).toBe(false);
     expect(
       firstDiffIndex([{ status: "passed" }, { status: "failed", match: "contains" }, { status: "failed", match: "trimmed" }])
+    ).toBe(1); // M16: a failed contains test has a comparison too
+    expect(
+      firstDiffIndex([{ status: "passed" }, { status: "failed" }, { status: "failed", match: "trimmed" }])
     ).toBe(2);
     expect(firstDiffIndex([{ status: "passed" }])).toBe(-1);
   });
@@ -133,5 +136,37 @@ describe("diffViewRows value mode", () => {
     expect(diffViewRows("3", "7", "value")).toEqual(diffViewRows("3", "7", "trimmed"));
     expect(diffViewRows("3", "7", "value").map((r) => r.kind)).toEqual(["different"]);
     expect(diffViewRows(" 7 ", "7", "value").map((r) => r.kind)).toEqual(["equal"]);
+  });
+});
+
+describe("M16 helpers", () => {
+  it("summaries", () => {
+    expect(containsSummary("3\n4\n")).toBe("Eingabe: 3 ⏎ 4 ⏎ · Text kommt nicht vor");
+    expect(containsSummary("")).toBe("Text kommt nicht vor");
+    expect(containsSummary(undefined)).toBe("Text kommt nicht vor");
+    expect(passedSummary("0\n0\n")).toBe("Eingabe: 0 ⏎ 0 ⏎");
+    expect(passedSummary("")).toBe("");
+  });
+  it("contains and comparison", () => {
+    expect(isContainsFail({ status: "failed", match: "contains" })).toBe(true);
+    expect(isContainsFail({ status: "passed", match: "contains" })).toBe(false);
+    expect(hasComparison({ status: "failed", match: "contains" })).toBe(true);
+    expect(hasComparison({ status: "failed", match: "value" })).toBe(true);
+    expect(hasComparison({ status: "error", match: "contains" })).toBe(false);
+  });
+  it("textLines gives one row per line without a trailing empty one", () => {
+    expect(textLines("3\n4\n")).toEqual(["3", "4"]);
+    expect(textLines("a\r\nb")).toEqual(["a", "b"]);
+    expect(textLines("a\n\nb")).toEqual(["a", "", "b"]);
+    expect(textLines("")).toEqual([""]);
+    expect(textLines("x\n\n")).toEqual(["x", ""]);
+  });
+  it("splitAtLine cuts the message at Zeile N", () => {
+    expect(splitAtLine("java.lang.IllegalStateException: kaputt (Zeile 3)", 3)).toEqual({
+      before: "java.lang.IllegalStateException: kaputt (",
+      after: ")"
+    });
+    expect(splitAtLine("x (Zeile 3)", undefined)).toBeUndefined();
+    expect(splitAtLine("x (Zeile 4)", 3)).toBeUndefined();
   });
 });
