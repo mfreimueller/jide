@@ -316,3 +316,20 @@ Decisions (user, 2026-12-02):
 - [x] **T75 Main process: bench lifecycle** – protocol in bench-agent/README.md (T74); stdout/stderr and the socket are separate pipes: drain the program output before writing the `→ result` line; note: T71 hides Ausführen AND Stopp without a main file (`Toolbar canRun`); bring Stopp back for objectBench exercises (it ends the bench) – compile into a fresh dir (as in `run.ts`) and start the bench JVM on the first bench action; one Konsole user at a time (Ausführen ends the bench, Testen does not); Stopp / recompile after a change / leaving the exercise / quitting the app end it and remove the dir; Konsole echo lines `▶ call → result`, stdin goes to the bench JVM; IPC + shared types; works with a detached Konsole (M10) and in exam mode. Unit + e2e.
 - [x] **T76 Bench UI** – OBJEKTE strip + chips, object context menu (non-private methods, Geerbt von Object ›, Inspizieren, Entfernen), constructor/method dialog with inline validation, inspector (fields, static fields, nested objects), return-object popup with "Auf Objektbank legen", exception display; light + dark (37–40, 37d–40d). Unit + e2e (create, call, inspect, exception, Stopp clears, Ausführen clears, Testen keeps).
 - [ ] **T77 Docs + release** – SPEC (bench, agent protocol), manual (aufgaben.md `objectBench`; app.md Klassen tab + Objektbank), README feature list; version bump, user releases.
+
+## M16 – Tests panel: input, passed tests, check tests (GitHub #12, 2026-12-02)
+
+Decisions (user, 2026-12-02):
+- #14 done separately (d3db67f): students may hide any exercise, also open ones; hidden open exercises only come back via "Wieder anzeigen".
+- Every test row in the Tests panel can be opened (chevron ⌄/›), also passed ones. Default: passed rows closed; failed rows as today (the first failed row with a comparison is open, the rest closed); a new run resets.
+- Opened io test: the full input in an **EINGABE** box (grey label on the left, one input line per row). Failed: the line comparison below it (as today). Passed: the program's output in a single-column **DEINE AUSGABE** box (no comparison). No input (empty stdin): no EINGABE box.
+- `match: contains` tests use the new view: columns **ERWARTET (KOMMT VOR)** | **DEINE AUSGABE** (whole output), no per-line tags, note "Dieser Text kommt in deiner Ausgabe nicht vor." Summary after the name: "Eingabe: … · Text kommt nicht vor". The old small scrolling layout (max 5.5em) goes.
+- Check tests with `call`: **AUFRUF** box with the call; failed = value comparison ERWARTET | DEIN ERGEBNIS (as today); passed = single-column **DEIN ERGEBNIS** box with the returned value.
+- Check tests with `code`: **PRÜFUNG** box with the teacher's code (read-only, as written).
+- Error rows (exception, timeout, too much output, early exit): also openable; the message and hint stay visible under the name as today; opening adds the EINGABE / AUFRUF / PRÜFUNG box. Jumping to the line moves from the row click to a small "Zeile N" link in the message (the head click now opens/closes).
+- Passed io rows show "Eingabe: 0 ⏎ 0 ⏎" after the name; passed check rows show no summary.
+- Same in exam mode and in the Tests window (M10).
+- Figma (Schüler-App, approved 2026-12-02): 41 (95:180), 42 (96:180), 43 (96:384); dark 41d (98:180), 42d (98:375), 43d (98:524). Error rows have no screen: same boxes.
+
+- [ ] **T78 Tests panel (#12)** – `TestResult` carries input (all io results), output of passed io tests, `call` / `code` of check tests, returned value of passed call tests; `TestsBody` / `TestDiff` per the decisions above; light + dark; unit + e2e.
+- [ ] **T79 Docs + release** – manual app.md (Tests panel), GitHub comment on #12 / #14, version bump, user releases.
