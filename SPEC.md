@@ -109,6 +109,55 @@ tests:
   - otherwise → **"Da sind noch Fehler in deinem Programm."**
 - Tests are not secret: students run them locally and could read them. They are feedback, not grading.
 
+### 3.4a Class diagram and object bench (M15)
+Optional per exercise (`objectBench: true`, §4), for object-first exercises in the style of BlueJ: several classes, students create objects and call methods without writing a `main`.
+
+**Where it is shown**
+- Only for exercises with `objectBench: true`. A tab "▦ Klassen" sits in front of the file tabs; the diagram fills the editor area. The strip "OBJEKTE" (the bench) sits between the diagram and the bottom panel and is visible only while the Klassen tab is in front.
+- Not shown in the graded read-only view (neither diagram nor bench). Allowed in exam mode.
+- The detached Code window (M10) shows the diagram only. There the class-menu entries for constructors and static methods are disabled with the tooltip "Die Objektbank gibt es nur im Hauptfenster, nicht im eigenen Code-Fenster."
+
+**Diagram**
+- Data: the java-helper op `outline` (`Outliner`) parses the files of the exercise (syntax only, so it also works for code with errors) and returns per class: name, kind (class, abstract, interface, enum, record), `extends`, `implements`, "uses" links (field, parameter, return and local types, `new X()` of other project classes), non-private constructors and methods (parameter names and types, static flag) and file and line. The app updates the diagram after each live compile and keeps the last complete outline while the code has syntax errors.
+- A class box shows only the name. Arrows as in BlueJ: dashed line with an open head = "benutzt"; solid line with a hollow triangle = "erbt von" (also "implementiert"). Legend at the bottom right.
+- A class whose file changed since the last successful compile has a dashed border and the note "nicht übersetzt".
+- The layout is automatic and layered (superclasses above). Students can drag boxes; positions are stored per exercise **only on this laptop** (`class-positions.json` in userData, keyed by account and exercise id), never in the hand-in. Positions of classes that no longer exist are dropped.
+- Double click (or Enter) on a box opens the class's file at its line.
+
+**Menus** (only non-private members are listed: public, protected, package-private, as in BlueJ)
+- Right-click on a class: "Objekt erzeugen" (one entry per constructor; not for abstract classes, interfaces and enums), "Statische Methoden", "Im Editor öffnen".
+- Right-click (or Enter/menu key) on an object chip: "Methoden von <Klasse>" (instance methods of its class), "Geerbt von <Oberklasse> ›" (one submenu per project superclass, nearest first; a method that a subclass overrides is listed once, at the subclass), "Geerbt von Object ›" (`equals`, `hashCode`, `toString`; left out where a project class overrides them), then "Inspizieren" and "Entfernen". Double click on a chip inspects the object.
+- A method without parameters runs at once. Otherwise a dialog opens (a constructor always opens one): the constructor dialog has "Name des Objekts" (default: class name with a lower-case first letter plus the smallest free number, `konto1`, `konto2` …; must be a Java identifier, not a reserved word, and unique on the bench) and one typed field per parameter. Errors are shown inline at the field and the dialog stays open.
+
+**Arguments** (parsed in the renderer, `bench-args.ts`; literals only, no Java expressions)
+
+| Parameter type | Input |
+|---|---|
+| `int`, `long` (also `short`, `byte`, wrappers) | whole number, range checked |
+| `double`, `float` | decimal number, comma or dot (`100,5` = `100.5`) |
+| `boolean` | `true` or `false` |
+| `char` | one character in apostrophes, `'a'` (escapes `\n \t \' \\ \uXXXX`) |
+| `String` | text in double quotes, `"Ben"` (escapes `\" \\ \n \t`) |
+| any other (project) class | the name of an object on the bench |
+| any non-primitive type | `null` |
+| `Object` | any of the above (a whole number is an `int`, or a `long` if too big; a decimal a `double`) |
+| arrays, varargs | cannot be entered yet (the dialog says so) |
+
+The renderer sends typed arguments (`{"kind":"int","value":…}`, …) to the agent. The agent converts them by Java's method-invocation rules (widening, boxing, `null`, a bench object must be an instance of the parameter type) and finds the method by its exact parameter types. A type error comes back as a German message at the dialog. Protocol: `bench-agent/README.md`.
+
+**Konsole echo.** Every bench action is echoed in the Konsole: a grey `▶` line and a green result, e.g. `▶ new Konto("Anna") → konto1`, `▶ konto1.getStand() → 150.0`. Arguments are shown as typed. Results are printed as Java prints them (`150.0`, `"Anna"`, `'a'`, `null`); a returned object prints `→ Konto (Objekt)`; `void` prints no result. If the call printed nothing, the result stays on the `▶` line; output of the call starts on a new line and the result follows it. An exception is shown in red (`✕ IllegalArgumentException: Text`) with the student's location (`bei Konto.abheben (Konto.java, Zeile 18)`). While a call runs longer than a moment, the Konsole accepts input (stdin goes to the bench JVM).
+
+**Returned objects.** If a call returns an object that is not on the bench, a popup shows the call and the class with "Inspizieren" and "Auf Objektbank legen" (asks for a name, same rules as for new objects).
+
+**Inspector.** A floating panel with the fields of the object (type, name, value; including private ones) and the static fields of its class. A field that holds an object is shown as a chip that opens a nested inspector (back button); `null` is plain text. The inspector reads the object again after every bench action.
+
+**Bench JVM lifecycle.** Objects live in a separate JVM (the bench agent); student code never runs inside the java-helper.
+- Lazy start: the first bench action compiles the exercise files into a fresh temp directory (without the harness; `resources/` copied in) and starts the JVM. With compile errors nothing starts ("Dein Programm enthält noch Fehler – schau unter Probleme.").
+- The JVM ends and the bench is cleared by: **Stopp** (Konsole: "■ Objektbank beendet."; Stopp is shown for objectBench exercises even without a `mainFile`), **Ausführen** (one program uses the Konsole at a time; no note, since the Konsole is cleared anyway), **a successful live compile after an edit** (Konsole: "Code geändert – Objektbank geleert."), leaving the exercise, closing the window and quitting the app. The temp directory is removed.
+- **Testen keeps the bench** (tests run in their own JVM).
+- While a program started with Ausführen runs, the bench entries are disabled with the tooltip "Während ein Programm läuft, kann die Objektbank nicht verwendet werden."; while a call is running, with "Die Objektbank arbeitet noch. Warte kurz, bis der Aufruf fertig ist."
+- The JVM can also end by itself: `System.exit` in student code, a crash, or output over the limit (as for a normal run). The Konsole then says "■ Programm beendet (System.exit?) – Objektbank geleert." (output limit: "Dein Code hat sehr viel ausgegeben und wurde gestoppt (Endlosschleife?) – Objektbank geleert."), and the bench is empty.
+
 ### 3.5 Hand-in ("Abgeben")
 - If the last test run failed, tests were not run yet, or the code changed since the last run: confirmation dialog "Wirklich abgeben?" with a text per reason: code changed since the last test → "Du hast deinen Code seit dem letzten Testen geändert. Teste noch einmal, bevor du abgibst."; never tested → "Du hast deinen Code noch nicht getestet."; last run failed → "Da sind noch Fehler in deinem Programm. Möchtest du wirklich abgeben?" Exercises without tests never ask.
 - "Code changed" compares the editable files after normalising line endings (CRLF/CR → LF), trailing spaces/tabs on each line and blank lines at the end of the file. Blank lines in the middle and leading indentation count as changes. The same rule drives the "Code geändert – bitte neu testen" hint.
@@ -185,7 +234,7 @@ kind: pflicht         # optional: pflicht | uebung | bonus (default pflicht)
 objectBench: false    # optional: class diagram and object bench (BlueJ-like); with true, mainFile may be left out
 ```
 
-`objectBench: true` switches on the class diagram and object bench for the exercise (object-first exercises: several classes, students create objects and call methods; the diagram and bench UI itself comes with a later task). `mainFile` is required unless `objectBench: true`; without `objectBench: true` a missing `mainFile` is a German validation error (`mainFile fehlt oder ist kein Text`). In an exercise without `mainFile` there is no Ausführen button and F5 does nothing; Testen still works for `check` tests. Because there is no main file, such an exercise must not have `io` tests (`io-Tests brauchen eine mainFile.`) and no `harness` (`harness braucht eine mainFile.`); both are rejected at teacher upload and Scratch import. `check` tests without a main file are compiled into a hidden generated class `JideChecks` (with `public static void main(String[])`) next to the student's classes, so `call` expressions are written fully qualified, e.g. `new Konto("A", 100).getStand()`, and see only non-private members. Errors in the generated class are reported as errors in the given code, not in the student's code. Example: `examples/bankkonto`.
+`objectBench: true` switches on the class diagram and object bench for the exercise (object-first exercises: several classes, students create objects and call methods; see §3.4a for the class diagram and object bench). `mainFile` is required unless `objectBench: true`; without `objectBench: true` a missing `mainFile` is a German validation error (`mainFile fehlt oder ist kein Text`). In an exercise without `mainFile` there is no Ausführen button and F5 does nothing; Testen still works for `check` tests. Because there is no main file, such an exercise must not have `io` tests (`io-Tests brauchen eine mainFile.`) and no `harness` (`harness braucht eine mainFile.`); both are rejected at teacher upload and Scratch import. `check` tests without a main file are compiled into a hidden generated class `JideChecks` (with `public static void main(String[])`) next to the student's classes, so `call` expressions are written fully qualified, e.g. `new Konto("A", 100).getStand()`, and see only non-private members. Errors in the generated class are reported as errors in the given code, not in the student's code. Exercises with a `mainFile` (with or without `objectBench`) keep the behaviour of §3.4: `check` code is appended to the main file, unqualified calls work, `io` tests and `harness` are allowed. Example: `examples/bankkonto`.
 
 `kind` is the category of the exercise: Pflicht (needed for the grade), Bonus (counts as Mitarbeit) or Übung (voluntary). It is shown on the student's exercise card as a small outlined text pill ("Pflicht", "Übung", "Bonus"; green, orange, violet) and never in exam mode. Without `kind` a course exercise is Pflicht (pill shown). Any other value is rejected with a German error (`kind muss pflicht, uebung oder bonus sein`). The backend stores it at upload (`exercises.kind`, NULL = Pflicht, so packages uploaded before it existed show Pflicht until uploaded again) and returns it as `kind` (`pflicht` | `uebung` | `bonus`) in `GET /api/exercises`. Scratch: exercises made by "Aufgabe importieren …" or "In Scratch kopieren" show their yaml `kind` (default Pflicht); an exercise from a practice link (`jide://practice`) is always shown as Übung, whatever the yaml says (the rule is derived from the stored import `source`, so copies imported by older versions, whose yaml has no `kind`, show Übung too); own programs have no pill.
 

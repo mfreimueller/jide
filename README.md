@@ -17,6 +17,7 @@
 - Editor, der den Code nach kurzer Pause prüft; Fehlermeldungen des Compilers auf Deutsch
 - Programme starten, Eingaben (z. B. mit `Scanner`) direkt in der Konsole
 - „Testen“ führt die Tests der Lehrkraft aus und gibt Rückmeldung
+- Klassendiagramm und Objektbank für Aufgaben mit Objects-first (wie in BlueJ): Objekte erzeugen, Methoden aufrufen, Objekte inspizieren, ganz ohne `main`
 - Abgeben mit einem Klick, mehrmals möglich (es zählt die letzte Abgabe)
 - Einmalige Anmeldung mit persönlichem Code, kein Herumschieben von Dateien
 - Scratch-Bereich für eigene Programme und zum Üben; Übungs-Links von der Kursseite öffnen sich mit einem Klick in der App

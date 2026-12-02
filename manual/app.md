@@ -108,6 +108,78 @@ Aufgaben in Gruppen stehen unter dem Namen der Gruppe. Alle ohne Gruppe stehen u
 - „✓ Testen“ führt Ihre Tests aus. Das gibt es nur bei Aufgaben mit Tests. Die Tastenkombination ist Umschalt+F5. Bestehen alle Tests, steht dort „Dein Code sieht richtig aus!“.
 - Mit dem Symbol ⧉ in der Kopfzeile eines Bereichs öffnet man ihn in einem eigenen Fenster.
 
+## Klassendiagramm und Objektbank
+
+Aufgaben mit `objectBench: true` (siehe [Aufgaben](/aufgaben#objektbank-aufgaben)) haben vor den Dateireitern einen Reiter **„▦ Klassen“**. Er zeigt die Klassen der Aufgabe als Diagramm und darunter die **Objektbank**. Hier probiert man Klassen aus, ohne ein Hauptprogramm zu schreiben: Objekt erzeugen, Methode aufrufen, Ergebnis ansehen. Das ist so ähnlich wie in BlueJ.
+
+### Das Diagramm lesen
+
+- Jede Klasse ist ein Kasten mit dem Namen. Mit der Maus lassen sich die Kästen verschieben. Die Anordnung merkt sich die App pro Aufgabe **nur auf diesem Laptop**. In der Abgabe ist sie nicht enthalten.
+- Ein **gestrichelter Pfeil mit offener Spitze** heißt „benutzt“: Die Klasse verwendet die andere, zum Beispiel als Attribut, Parameter, Rückgabetyp oder mit `new`.
+- Ein **durchgezogener Pfeil mit hohlem Dreieck** heißt „erbt von“ (auch „implementiert“). Die Oberklasse steht oberhalb.
+- Eine Klasse mit **gestricheltem Rand** und dem Hinweis „nicht übersetzt“ wurde seit dem letzten erfolgreichen Übersetzen geändert. Bei Fehlern im Code bleibt das zuletzt gültige Diagramm stehen.
+- Ein Doppelklick auf eine Klasse öffnet ihre Datei im Editor. Dasselbe macht „Im Editor öffnen“ im Menü.
+
+Unten rechts steht eine Legende.
+
+### Objekt erzeugen und Methoden aufrufen
+
+1. **Rechtsklick auf eine Klasse.** Das Menü hat „Objekt erzeugen“ (ein Eintrag je Konstruktor), „Statische Methoden“ und „Im Editor öffnen“. Es zeigt alle Konstruktoren und Methoden, die nicht `private` sind. Für abstrakte Klassen, Interfaces und Enums gibt es kein „Objekt erzeugen“.
+2. Bei „Objekt erzeugen“ öffnet sich ein Fenster. Es hat den **Namen des Objekts** (vorgeschlagen wird zum Beispiel `konto1`, dann `konto2` …) und ein Feld je Parameter. Fehler stehen gleich beim Feld, das Fenster bleibt dann offen.
+3. Das neue Objekt erscheint in der Leiste **OBJEKTE** als roter Kasten „name : Klasse“.
+4. **Rechtsklick auf ein Objekt** öffnet sein Menü: „Methoden von &lt;Klasse&gt;“, darunter „Geerbt von &lt;Oberklasse&gt; ›“ (eine Gruppe je Oberklasse aus der Aufgabe) und „Geerbt von Object ›“ mit `equals`, `hashCode` und `toString`. Dann folgen „Inspizieren“ und „Entfernen“. Hat eine Methode Parameter, öffnet sich wieder das Fenster mit den Feldern. Ohne Parameter wird sie sofort aufgerufen.
+5. Statische Methoden ruft man im Klassenmenü unter „Statische Methoden“ auf, zum Beispiel `Konto.getAnzahlKonten()`.
+
+Das Ergebnis erscheint in der **Konsole**. Jede Aktion steht dort als grauen Zeile mit ▶, dahinter in Grün das Ergebnis:
+
+```
+▶ new Konto("Anna", 100) → konto1
+▶ konto1.einzahlen(50)
+▶ konto1.getStand() → 150.0
+```
+
+Zahlen und Texte werden so ausgegeben, wie Java sie ausgibt (`150.0`, `"Anna"`). Methoden ohne Rückgabe (`void`) zeigen kein Ergebnis. Gibt der Aufruf selbst etwas aus, steht das Ergebnis nach der Ausgabe. Wirft die Methode eine Exception, steht sie in Rot mit Meldung, Datei und Zeile, zum Beispiel `✕ IllegalArgumentException: Der Stand darf nicht negativ werden.` und darunter `bei Konto.abheben (Konto.java, Zeile 18)`. Braucht ein Aufruf eine Eingabe (`Scanner`), tippt man sie direkt in die Konsole.
+
+### Was man in die Felder schreibt
+
+Die Felder verstehen nur Werte, keine Java-Ausdrücke:
+
+| Typ | Schreibweise | Beispiel |
+|---|---|---|
+| Text (`String`) | in Anführungszeichen | `"Ben"` |
+| Ganze Zahl (`int`, `long`) | Ziffern | `42` |
+| Kommazahl (`double`, `float`) | mit Komma **oder** Punkt | `100,5` oder `100.5` |
+| Zeichen (`char`) | in Apostrophen | `'a'` |
+| Wahrheitswert (`boolean`) | klein geschrieben | `true`, `false` |
+| „kein Objekt“ | `null` | `null` |
+| Objekt der Objektbank | sein Name | `konto1` |
+
+Passt eine Eingabe nicht, steht unter dem Feld ein Hinweis, zum Beispiel „Text muss in Anführungszeichen stehen, z. B. "Ben".“ Für Arrays kann man hier noch nichts eingeben. `null` geht nicht für einfache Datentypen wie `int`.
+
+### Objekte ansehen
+
+- **Inspizieren** (Menü des Objekts oder Doppelklick auf den roten Kasten) öffnet ein Fenster mit den **Attributen** des Objekts (Typ, Name, Wert) und den statischen Attributen der Klasse. Ist ein Attribut selbst ein Objekt, steht es als Kasten da. Ein Klick öffnet es im selben Fenster, mit „‹“ geht man zurück. Der Inspektor aktualisiert sich nach jedem Aufruf.
+- **Gibt ein Aufruf ein Objekt zurück**, das noch nicht auf der Objektbank liegt, erscheint ein kleines Fenster mit „Inspizieren“ und **„Auf Objektbank legen“**. Beim Ablegen vergibt man einen Namen. Danach kann man damit weiterarbeiten, auch als Argument.
+- **Entfernen** nimmt ein Objekt von der Objektbank.
+
+### Wann die Objektbank geleert wird
+
+Die Objekte leben in einem eigenen Java-Prozess, der beim ersten Erzeugen oder Aufrufen startet. Die Objektbank ist leer, wenn:
+
+- man **„■ Stopp“** klickt (Konsole: „■ Objektbank beendet.“),
+- man **„▶ Ausführen“** klickt (nur bei Aufgaben mit `mainFile`; es läuft immer nur ein Programm in der Konsole),
+- sich der **Code ändert** und die Übersetzung wieder gelingt (Konsole: „Code geändert – Objektbank geleert.“),
+- das Programm sich beendet, zum Beispiel durch `System.exit` (Konsole: „■ Programm beendet (System.exit?) – Objektbank geleert.“),
+- man die Aufgabe verlässt oder die App schließt.
+
+„✓ Testen“ lässt die Objektbank dagegen unverändert, denn die Tests laufen in einem eigenen Prozess. Solange ein mit „Ausführen“ gestartetes Programm läuft, sind die Einträge der Objektbank ausgegraut. Dasselbe gilt kurz, während ein Aufruf noch arbeitet.
+
+### Gut zu wissen
+
+- In der **beurteilten, schreibgeschützten** Ansicht gibt es weder Diagramm noch Objektbank.
+- Im **Prüfungsmodus** stehen beide zur Verfügung (siehe [Prüfungsmodus](/pruefungsmodus)).
+- Löst man den Code-Bereich in ein **eigenes Fenster** (⧉) ab, zeigt dieses nur das Diagramm. Die Einträge für „Objekt erzeugen“ und „Statische Methoden“ sind dort ausgegraut („Die Objektbank gibt es nur im Hauptfenster, nicht im eigenen Code-Fenster.“).
+
 ## Abgeben
 
 1. Auf „Abgeben“ klicken.

@@ -46,11 +46,36 @@ kind: pflicht
 Optional gibt es außerdem:
 
 - **`harness`**: ein versteckter `main()`, der ans Ende der Datei gehängt wird. So müssen Schüler:innen nur eine Methode schreiben.
-- **`objectBench: true`**: schaltet für die Aufgabe das Klassendiagramm und die Objektbank (BlueJ-ähnlich) ein. Das ist für Aufgaben gedacht, in denen die Schüler:innen mehrere Klassen kennenlernen, Objekte erzeugen und Methoden aufrufen. Nur dann darf `mainFile` fehlen. Ohne `mainFile` gibt es keinen Knopf „Ausführen“ (und F5 tut nichts), „Testen“ funktioniert aber. In so einer Aufgabe sind nur `check`-Tests möglich: `io`-Tests und `harness` brauchen eine `mainFile` und werden beim Hochladen abgelehnt. Die Ausdrücke der `check`-Tests schreiben Sie vollständig, zum Beispiel `new Konto("A", 100).getStand()`. Sie laufen in einer eigenen, versteckten Klasse und sehen nur die nicht privaten Teile der Klassen. Ein Beispiel ist `examples/bankkonto`.
+- **`objectBench: true`**: schaltet für die Aufgabe das Klassendiagramm und die Objektbank ein. Mehr dazu im Abschnitt [Objektbank-Aufgaben](#objektbank-aufgaben).
 - **`images`**: SVG-Bilder in `files/`, zum Beispiel ein Klassendiagramm.
 - **`resources/`**: Eingabedateien, etwa für Dateioperationen.
 
 Alle Felder genau beschrieben stehen in der [Spezifikation, Abschnitt 4](https://github.com/mfreimueller/jide/blob/main/SPEC.md#4-exercise-format).
+
+### Objektbank-Aufgaben
+
+Mit `objectBench: true` in der `exercise.yaml` bekommt die Aufgabe in der App einen Reiter „▦ Klassen“ mit einem Klassendiagramm und einer Objektbank, ähnlich wie in BlueJ. Die Schüler:innen erzeugen Objekte und rufen Methoden auf, ohne ein Hauptprogramm zu schreiben. Wie das in der App aussieht, steht im Kapitel [Die App](/app#klassendiagramm-und-objektbank).
+
+**Wann sinnvoll?** Für Aufgaben, in denen die Schüler:innen mehrere Klassen kennenlernen: Objekte, Methoden, Vererbung, Zustand eines Objekts. Für einzelne Methoden und für Aufgaben mit Ein- und Ausgabe (Schleifen, Arrays, Strings, `Scanner`) lassen Sie `objectBench` weg.
+
+```yaml
+id: bankkonto
+title: "Bankkonto"
+files:
+  - path: Bank.java
+    editable: false
+  - path: Konto.java
+    editable: true
+objectBench: true      # keine mainFile nötig
+```
+
+- **`mainFile` ist optional**, aber nur mit `objectBench: true`. Ohne `objectBench` ist eine fehlende `mainFile` weiterhin ein Fehler. Sie dürfen eine `mainFile` auch bei einer Objektbank-Aufgabe angeben. Dann gibt es zusätzlich „Ausführen“.
+- **Ohne `mainFile`** gibt es keinen Knopf „Ausführen“, und F5 tut nichts. „Stopp“ bleibt sichtbar, er beendet die Objektbank. „Testen“ funktioniert.
+- Weil kein Hauptprogramm vorhanden ist, sind nur **`check`-Tests** möglich. **`io`-Tests und `harness` brauchen eine `mainFile`.** Ohne `mainFile` werden sie beim Hochladen und beim Import in Scratch abgelehnt (`io-Tests brauchen eine mainFile.` bzw. `harness braucht eine mainFile.`).
+- Die `check`-Tests schreiben Sie **mit vollständigen Ausdrücken**, zum Beispiel `new Konto("A", 100).getStand()`. Die Tests laufen in einer eigenen, versteckten Klasse und sehen nur die nicht privaten Teile der Klassen. Fehler in dieser Klasse werden als Fehler im vorgegebenen Code gemeldet, nicht als Fehler der Schüler:innen. Hat die Aufgabe eine `mainFile`, bleibt alles wie bei normalen Aufgaben: Die `check`-Tests dürfen die Methoden direkt aufrufen.
+- Klassendiagramm und Objektbank gibt es nicht in der beurteilten (schreibgeschützten) Ansicht. Im Prüfungsmodus funktionieren sie.
+
+Ein vollständiges Beispiel mit vier Klassen (`Bank`, `Konto`, `Girokonto`, `Sparkonto`), Angabe und `check`-Tests ist [`examples/bankkonto`](https://github.com/mfreimueller/jide/tree/main/examples/bankkonto).
 
 ### tests.yaml
 
