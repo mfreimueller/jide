@@ -108,6 +108,19 @@ Aufgaben in Gruppen stehen unter dem Namen der Gruppe. Alle ohne Gruppe stehen u
 - „✓ Testen“ führt Ihre Tests aus. Das gibt es nur bei Aufgaben mit Tests. Die Tastenkombination ist Umschalt+F5. Bestehen alle Tests, steht dort „Dein Code sieht richtig aus!“.
 - Mit dem Symbol ⧉ in der Kopfzeile eines Bereichs öffnet man ihn in einem eigenen Fenster.
 
+### Der Reiter „Tests“
+
+Jeder Test steht in einer eigenen Zeile mit ✓ oder ✗. Ein Klick auf die Zeile klappt sie auf oder zu. Bestandene Tests sind zugeklappt. Der erste fehlgeschlagene Test mit einem Vergleich ist schon aufgeklappt.
+
+- **Ausgabe-Tests** (`io`): Aufgeklappt zeigt der Test unter „EINGABE“ die Eingabe, die er ins Programm getippt hat. Ist er fehlgeschlagen, folgt der Vergleich Zeile für Zeile: links „ERWARTET“, rechts „DEINE AUSGABE“. Ist er bestanden, steht darunter die Ausgabe des Programms. Hat das Programm nichts ausgegeben, steht dort „(keine Ausgabe)“.
+- **„kommt vor“-Tests** (`match: contains`): Links steht der Text, der in der Ausgabe vorkommen muss, rechts die ganze Ausgabe.
+- **Prüfungen mit Aufruf** (`check` mit `call`): Unter „AUFRUF“ steht der Aufruf, z. B. `maximum(3, 7)`. Darunter steht das Ergebnis, bei einem Fehler neben dem erwarteten Wert.
+- **Prüfungen mit Code** (`check` mit `code`): Unter „PRÜFUNG“ steht der Prüfcode der Lehrkraft.
+
+Endet ein Test mit einem Fehler (Ausnahme, Zeitüberschreitung), steht die Meldung unter dem Testnamen. Ein Klick auf „Zeile N“ springt im Editor zu dieser Zeile.
+
+Eingaben, Aufrufe und Prüfcode der Tests sind damit für Schüler:innen sichtbar, auch im Prüfungsmodus.
+
 ## Klassendiagramm und Objektbank
 
 Aufgaben mit `objectBench: true` (siehe [Aufgaben](/aufgaben#objektbank-aufgaben)) haben vor den Dateireitern einen Reiter **„▦ Klassen“**. Er zeigt die Klassen der Aufgabe als Diagramm und darunter die **Objektbank**. Hier probiert man Klassen aus, ohne ein Hauptprogramm zu schreiben: Objekt erzeugen, Methode aufrufen, Ergebnis ansehen. Das ist so ähnlich wie in BlueJ.
