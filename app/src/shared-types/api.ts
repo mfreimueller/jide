@@ -1,4 +1,6 @@
 import type { GradeLineComment, GradeSymbol } from "./grade";
+import type { ClassPositions } from "./class-positions";
+import type { OutlineClass } from "./outline";
 import type { OwnerMessage, WindowMessage } from "./panel-messages";
 import type { DetachablePanel } from "./panel-windows";
 
@@ -172,6 +174,11 @@ export interface Diagnostic {
   /** "harness": the error is in the code appended by the exercise, not in the student's code. */
   origin: "student" | "harness";
 }
+
+/** The classes of an objectBench exercise (java-helper `outline`); `complete` false = syntax errors, only what parsed. */
+export type OutlineResult =
+  | { ok: true; complete: boolean; classes: OutlineClass[] }
+  | { ok: false; message: string };
 
 export type CompileResult =
   | { ok: true; success: boolean; diagnostics: Diagnostic[] }
@@ -354,6 +361,12 @@ export interface JideApi {
   handIn: (id: string, testSummary: { passed: number; total: number } | null) => Promise<HandInResult>;
   /** Compiles all files (current editor contents) without running. */
   compile: (id: string, files: SourceFileInput[]) => Promise<CompileResult>;
+  /** Class diagram (objectBench exercises): the classes of the given file contents; `complete` false = syntax errors, partial. */
+  outline: (id: string, files: SourceFileInput[]) => Promise<OutlineResult>;
+  /** Positions of the class boxes of one exercise (only on this laptop, per account; empty in exam mode). */
+  classPositionsGet: (id: string) => Promise<ClassPositions>;
+  /** Stores the positions of one exercise (replaces them); returns what was stored. */
+  classPositionsSet: (id: string, positions: ClassPositions) => Promise<ClassPositions>;
   /** Compiles into a fresh run directory and, if there are no errors, starts the program. */
   run: (id: string, files: SourceFileInput[]) => Promise<RunStartResult>;
   /** Runs all tests of the exercise (tests.yaml) against the given file contents. */

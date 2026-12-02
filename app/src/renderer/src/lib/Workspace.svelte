@@ -10,7 +10,9 @@
   import { handInToast } from "./exam-ui";
   import AssignmentPanel from "./AssignmentPanel.svelte";
   import BottomPanel from "./BottomPanel.svelte";
+  import ClassDiagram from "./ClassDiagram.svelte";
   import CodeEditor from "./CodeEditor.svelte";
+  import { CLASSES_TAB } from "./class-state";
   import ImageViewer from "./ImageViewer.svelte";
   import { layout, openBottom, SHORTCUT_PANEL, togglePanel } from "./layout.svelte";
   import {
@@ -78,7 +80,7 @@
   // svelte-ignore state_referenced_locally
   registerSession(session);
   // svelte-ignore state_referenced_locally
-  const problems = new LiveCompiler(session, exercise.id);
+  const problems = new LiveCompiler(session, exercise.id, session.hasClasses);
   // A graded hand-in is only read: nothing is compiled or run.
   // svelte-ignore state_referenced_locally
   const graded = exercise.graded;
@@ -570,7 +572,16 @@
         </div>
       {/if}
       <CodeEditor {session} hidden={!session.editorVisible} />
-      {#if !session.editorVisible}
+      {#if session.hasClasses}
+        <ClassDiagram
+          hidden={session.active !== CLASSES_TAB}
+          exerciseId={exercise.id}
+          classes={problems.outline}
+          uncompiled={problems.uncompiled}
+          onOpen={(file, line) => session.openAt(file, line)}
+        />
+      {/if}
+      {#if !session.editorVisible && session.active !== CLASSES_TAB}
         {#each session.images.filter((i) => i.path === session.active) as img (img.path)}
           <ImageViewer path={img.path} svg={img.svg} />
         {/each}

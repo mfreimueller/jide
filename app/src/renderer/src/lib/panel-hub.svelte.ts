@@ -82,6 +82,7 @@ export class PanelHub {
       active: session.active,
       diagnostics: $state.snapshot(problems.diagnostics),
       systemError: problems.systemError,
+      ...(session.hasClasses ? { classes: { classes: $state.snapshot(problems.outline) ?? null, uncompiled: [...problems.uncompiled] } } : {}),
       ...(tests
         ? {
             tests: {

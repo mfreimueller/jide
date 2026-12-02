@@ -1,4 +1,5 @@
 import type { Diagnostic, OpenedFile, OpenedImage, TestResult } from "./api";
+import type { OutlineClass } from "./outline";
 
 /**
  * Messages between the main window (the owner of all exercise state) and the windows of detached
@@ -43,6 +44,8 @@ export interface PanelState {
   active: string;
   diagnostics: Diagnostic[];
   systemError: string;
+  /** objectBench: what the "▦ Klassen" tab of the Code window shows. */
+  classes?: { classes: OutlineClass[] | null; uncompiled: string[] };
   /** Absent: this exercise has no tests. */
   tests?: PanelTestsState;
   assignment: {

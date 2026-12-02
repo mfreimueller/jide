@@ -63,5 +63,8 @@ export function registerScratchIpc(): void {
   );
   ipcMain.handle("jide:hidden-get", () => context().hidden?.get() ?? {});
   ipcMain.handle("jide:hidden-set", (_e, id: unknown, mode: unknown) => context().hidden?.set(id, mode) ?? {});
+  // Positions of the class boxes (T73): same scope as the hidden choices; in exam mode nothing is stored.
+  ipcMain.handle("jide:class-positions-get", (_e, id: unknown) => context().positions?.get(id) ?? {});
+  ipcMain.handle("jide:class-positions-set", (_e, id: unknown, positions: unknown) => context().positions?.set(id, positions) ?? {});
   ipcMain.handle("jide:scratch-pick-assignment", (_e, id: unknown, path: unknown) => h.pickAssignment(id, path));
 }

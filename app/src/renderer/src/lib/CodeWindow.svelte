@@ -3,7 +3,9 @@
   import type { OpenedExercise } from "../../../shared-types/api";
   import type { PanelInit, PanelState } from "../../../shared-types/panel-messages";
   import { BACK_LABEL } from "../../../shared-types/panel-windows";
+  import ClassDiagram from "./ClassDiagram.svelte";
   import CodeEditor from "./CodeEditor.svelte";
+  import { CLASSES_TAB } from "./class-state";
   import { markersByFile } from "./diagnostics";
   import ImageViewer from "./ImageViewer.svelte";
   import { MARKER_OWNER } from "./problems.svelte";
@@ -22,6 +24,7 @@
     title: e.title,
     assignment: "",
     ...(e.mainFile !== undefined ? { mainFile: e.mainFile } : {}),
+    ...(e.objectBench ? { objectBench: true } : {}),
     files: e.files,
     images: e.images,
     deadline: null,
@@ -87,7 +90,16 @@
     {/each}
   </div>
   <CodeEditor {session} hidden={!session.editorVisible} />
-  {#if !session.editorVisible}
+  {#if state.classes}
+    <ClassDiagram
+      hidden={session.active !== CLASSES_TAB}
+      exerciseId={exercise.id}
+      classes={state.classes.classes ?? undefined}
+      uncompiled={new Set(state.classes.uncompiled)}
+      onOpen={(path, line) => send({ kind: "open-at", path, line })}
+    />
+  {/if}
+  {#if !session.editorVisible && session.active !== CLASSES_TAB}
     {#each session.images.filter((i) => i.path === session.active) as img (img.path)}
       <ImageViewer path={img.path} svg={img.svg} />
     {/each}
