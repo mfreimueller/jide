@@ -209,7 +209,7 @@
     cursor: pointer;
   }
   .more {
-    margin: 6px 0 4px 30px;
+    margin: 6px 0 4px 0;
     display: flex;
     flex-direction: column;
     gap: 6px;
