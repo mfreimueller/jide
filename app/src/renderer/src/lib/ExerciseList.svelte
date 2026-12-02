@@ -8,13 +8,11 @@
   import GradeChip from "./GradeChip.svelte";
   import { gradeSubtitle } from "../../../shared-types/grade";
   import {
-    HIDE_DISABLED_REASON,
     hiddenCount,
     hiddenExercises,
     hiddenState,
     hiddenSubtitle,
     isHidden,
-    mayHide,
     type HideModes
   } from "../../../shared-types/hiding";
   import ScratchSection from "./ScratchSection.svelte";
@@ -158,11 +156,9 @@
             data-testid="exercise-copy"
           >In Scratch kopieren …</button>
           {#if !ex.scratch}
-            {@const can = mayHide(ex, now)}
             <button
               class="menu-item"
               role="menuitem"
-              disabled={!can}
               onclick={() => {
                 menuFor = undefined;
                 void setMode(ex.id, "hidden");
@@ -170,7 +166,6 @@
               data-testid="exercise-hide"
             >
               Ausblenden
-              {#if !can}<span class="menu-reason">{HIDE_DISABLED_REASON}</span>{/if}
             </button>
           {/if}
         </div>
@@ -455,12 +450,6 @@
   .menu-item:disabled {
     color: var(--text-faint);
     cursor: default;
-  }
-  .menu-reason {
-    display: block;
-    font-size: 11px;
-    line-height: 15px;
-    margin-top: 2px;
   }
   .hidden-box {
     border: 1px dashed var(--border-strong);

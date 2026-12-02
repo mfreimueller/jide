@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AUTO_HIDE_MS, cleanModes, hiddenCount, hiddenExercises, hiddenState, hiddenSubtitle, isHidden, mayHide } from "./hiding";
+import { AUTO_HIDE_MS, cleanModes, hiddenCount, hiddenExercises, hiddenState, hiddenSubtitle, isHidden } from "./hiding";
 import type { ExerciseSummary } from "./api";
 
 const NOW = new Date("2026-11-20T12:00:00Z");
@@ -9,16 +9,6 @@ function ex(over: Partial<ExerciseSummary> = {}): ExerciseSummary {
 const gradedAgo = (ms: number): Partial<ExerciseSummary> => ({
   status: "abgegeben",
   grade: { symbol: "PLUS", gradedAt: new Date(NOW.getTime() - ms).toISOString() }
-});
-
-describe("mayHide", () => {
-  it("open exercise: no", () => expect(mayHide(ex(), NOW)).toBe(false));
-  it("in progress with a future deadline: no", () => expect(mayHide(ex({ status: "in-arbeit", deadline: "2026-12-01T00:00:00Z" }), NOW)).toBe(false));
-  it("handed in: yes", () => expect(mayHide(ex({ status: "abgegeben", submittedAt: "2026-11-01T00:00:00Z" }), NOW)).toBe(true));
-  it("handed in once (submittedAt) even if status says otherwise: yes", () => expect(mayHide(ex({ submittedAt: "2026-11-01T00:00:00Z" }), NOW)).toBe(true));
-  it("graded: yes", () => expect(mayHide(ex(gradedAgo(1000)), NOW)).toBe(true));
-  it("deadline passed: yes", () => expect(mayHide(ex({ deadline: "2026-11-19T00:00:00Z" }), NOW)).toBe(true));
-  it("Scratch: never", () => expect(mayHide(ex({ scratch: true, status: "abgegeben" }), NOW)).toBe(false));
 });
 
 describe("isHidden", () => {

@@ -196,7 +196,7 @@ Man darf mehrmals abgeben. **Es zählt die letzte Abgabe.** Nach der Frist ist d
 
 ## Ausblenden
 
-Erledigte Aufgaben lassen sich aus der Liste ausblenden. Im Menü „⋯“ der Aufgabe steht „Ausblenden“. Das geht erst nach der Abgabe oder nach der Frist. Beurteilte Aufgaben wandern sieben Tage nach der Beurteilung von selbst in den Bereich „Ausgeblendet“. Mit „Wieder anzeigen“ holt man sie zurück. Das Ausblenden betrifft nur diesen Laptop.
+Aufgaben lassen sich aus der Liste ausblenden, auch solche, die noch offen sind. Im Menü „⋯“ der Aufgabe steht „Ausblenden“. Beurteilte Aufgaben wandern sieben Tage nach der Beurteilung von selbst in den Bereich „Ausgeblendet“. Mit „Wieder anzeigen“ holt man sie zurück. Das Ausblenden betrifft nur diesen Laptop.
 
 ## Scratch und Übungen
 

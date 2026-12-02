@@ -10,14 +10,6 @@ export type HideModes = Record<string, HideMode>;
 /** A graded exercise moves to "Ausgeblendet" this long after grading (unless the student chose "Wieder anzeigen"). */
 export const AUTO_HIDE_MS = 7 * 24 * 60 * 60 * 1000;
 
-export const HIDE_DISABLED_REASON = "Erst nach der Abgabe oder nach der Frist möglich";
-
-/** Manual "Ausblenden" is allowed once handed in (at least once), graded, or past the deadline. */
-export function mayHide(ex: ExerciseSummary, now: Date = new Date()): boolean {
-  if (ex.scratch) return false;
-  return !!ex.grade || ex.status === "abgegeben" || ex.submittedAt !== null || isPast(ex.deadline, now);
-}
-
 /** hidden || (not shown && graded && graded at least 7 days ago). */
 export function isHidden(ex: ExerciseSummary, mode: HideMode | undefined, now: Date = new Date()): boolean {
   if (ex.scratch) return false;

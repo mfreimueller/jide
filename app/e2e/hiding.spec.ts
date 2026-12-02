@@ -39,20 +39,16 @@ async function hide(page: Page, title: string): Promise<void> {
   await page.getByTestId("exercise-hide").click();
 }
 
-test("Ausblenden is disabled with a reason on an open exercise, allowed after the deadline", async () => {
+test("Ausblenden is possible on an open exercise too", async () => {
   const backend = await startBackend();
   const { page } = await loggedIn(backend);
   await expect(page.getByTestId("hidden-section")).toHaveCount(0);
 
   await card(page, SUMME).getByTestId("exercise-menu").click();
-  const item = page.getByTestId("exercise-hide");
-  await expect(item).toBeDisabled();
-  await expect(item).toContainText("Erst nach der Abgabe oder nach der Frist möglich");
-  await page.keyboard.press("Escape");
-
-  await card(page, GROESSER).getByTestId("exercise-menu").click();
   await expect(page.getByTestId("exercise-hide")).toBeEnabled();
-  await expect(page.getByTestId("exercise-hide")).not.toContainText("Erst nach");
+  await page.getByTestId("exercise-hide").click();
+  await expect(card(page, SUMME)).toHaveCount(0);
+  await expect(page.getByTestId("hidden-count")).toHaveText("1 Aufgabe");
 });
 
 test("hide, collapsed bar with count, expand, Wieder anzeigen brings the card back", async () => {
