@@ -36,4 +36,12 @@ describe("findStackLinks", () => {
       ["Summe.java", 3]
     ]);
   });
+
+  it("links the location of an object bench exception", () => {
+    const line = "    bei Summe.main (Summe.java, Zeile 7)";
+    const [link] = findStackLinks(line, files);
+    expect(link).toMatchObject({ path: "Summe.java", line: 7 });
+    expect(line.slice(link!.start, link!.start + link!.length)).toBe("Summe.java, Zeile 7");
+    expect(findStackLinks("bei Summe.main (Summe.java, Zeile 11)", files)).toEqual([]);
+  });
 });

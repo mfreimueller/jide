@@ -1,6 +1,7 @@
 import { app, ipcMain } from "electron";
 import type { Exercise } from "@jide/shared";
 import type { CompileResult, OutlineResult } from "../shared-types/api";
+import { benchCompileFinished, benchCompileStarted } from "./bench";
 import { examSession } from "./exam-state";
 import { findExercise } from "./exercises";
 import { HelperClient, HelperError, type HelperCompileRequest } from "./helper";
@@ -49,8 +50,11 @@ export function registerCompileIpc(): void {
     if (!ex) return { ok: false, message: "Diese Aufgabe gibt es nicht." };
     const req = buildRequest(ex, files);
     if (!req) return { ok: false, message: "Ungültige Anfrage." };
+    const seq = typeof id === "string" ? benchCompileStarted(id) : 0;
     try {
       const r = await helper.compile(req);
+      // A successful compile of changed code ends the object bench (only the newest compile counts there).
+      if (typeof id === "string") benchCompileFinished(id, seq, req.files, r.success);
       return { ok: true, success: r.success, diagnostics: r.diagnostics };
     } catch (e) {
       return { ok: false, message: helperMessage(e) };

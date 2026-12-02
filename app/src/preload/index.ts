@@ -106,6 +106,17 @@ const api: JideApi = {
     ipcRenderer.on("jide:run-event", listener);
     return () => ipcRenderer.removeListener("jide:run-event", listener);
   },
+  bench: {
+    new: (req) => ipcRenderer.invoke("jide:bench-new", req),
+    call: (req) => ipcRenderer.invoke("jide:bench-call", req),
+    inspect: (ref) => ipcRenderer.invoke("jide:bench-inspect", ref),
+    statics: (req) => ipcRenderer.invoke("jide:bench-statics", req),
+    keep: (ref, name) => ipcRenderer.invoke("jide:bench-keep", ref, name),
+    remove: (name) => ipcRenderer.invoke("jide:bench-remove", name),
+    stop: (silent) => ipcRenderer.send("jide:bench-stop", silent === true),
+    getState: () => ipcRenderer.invoke("jide:bench-state"),
+    onEvent: (handler) => subscribe("jide:bench-event", handler)
+  },
   onFlushRequest: (handler) => {
     ipcRenderer.on("jide:flush-request", () => {
       void handler()

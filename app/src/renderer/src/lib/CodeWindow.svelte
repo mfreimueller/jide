@@ -40,6 +40,9 @@
     get state() {
       return state.runState;
     },
+    get benchAlive() {
+      return state.benchAlive ?? false;
+    },
     start: () => send({ kind: "run" }),
     stop: () => send({ kind: "stop" })
   };
@@ -81,7 +84,7 @@
       <span class="status" data-testid="save-status">Gespeichert</span>
     {/if}
     <span class="spacer"></span>
-    <Toolbar {run} {tests} canRun={exercise.mainFile !== undefined} />
+    <Toolbar {run} {tests} canRun={exercise.mainFile !== undefined} hasBench={exercise.objectBench === true} />
     <button class="btn back" onclick={() => window.jide.panels.dock("code")} data-testid="panel-back">{BACK_LABEL}</button>
   </div>
   <div class="tabs" data-testid="tabs">

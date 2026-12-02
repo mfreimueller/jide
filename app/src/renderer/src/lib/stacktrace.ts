@@ -13,6 +13,9 @@ export interface StackLink {
 }
 
 const FRAME = /^\s*at\s/;
+/** Bench exceptions: "    bei Konto.abheben (Konto.java, Zeile 18)". */
+const BENCH_FRAME = /^\s*bei\s/;
+const BENCH_LOCATION = /([^()\s,]+\.java), Zeile (\d+)/g;
 const LOCATION = /\(([^():\s]+\.java):(\d+)\)/g;
 
 function baseName(p: string): string {
@@ -24,14 +27,16 @@ function baseName(p: string): string {
  * exercise and lines within the student's code become links (harness lines do not).
  */
 export function findStackLinks(text: string, files: KnownFile[]): StackLink[] {
-  if (!FRAME.test(text)) return [];
+  const bench = BENCH_FRAME.test(text);
+  if (!bench && !FRAME.test(text)) return [];
   const links: StackLink[] = [];
-  for (const m of text.matchAll(LOCATION)) {
+  for (const m of text.matchAll(bench ? BENCH_LOCATION : LOCATION)) {
     const name = m[1]!;
     const line = Number(m[2]);
     const file = files.find((f) => baseName(f.path) === name);
     if (!file || line < 1 || line > file.lineCount) continue;
-    links.push({ start: m.index + 1, length: name.length + 1 + m[2]!.length, path: file.path, line });
+    const length = bench ? m[0].length : name.length + 1 + m[2]!.length;
+    links.push({ start: bench ? m.index : m.index + 1, length, path: file.path, line });
   }
   return links;
 }

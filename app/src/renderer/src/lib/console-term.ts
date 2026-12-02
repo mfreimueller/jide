@@ -6,6 +6,7 @@ import { RESET, processInput } from "./console-input";
 import { findStackLinks, type KnownFile } from "./stacktrace";
 
 const SYSTEM_COLOR = "\x1b[38;2;139;141;152m"; // .console .sys
+const RESULT_COLOR = "\x1b[38;2;74;222;128m"; // green: result of an object bench action
 const ERROR_COLOR = "\x1b[38;2;255;99;105m";
 
 /** Console colours: #1c2024 in light, #0b0c0e in dark (the text stays the same). */
@@ -104,6 +105,15 @@ export class ConsoleTerm {
     this.do({ op: "error", text });
   }
 
+  writeResult(text: string): void {
+    this.do({ op: "result", text });
+  }
+
+  /** Several changes made elsewhere (the object bench in the main process): applied and mirrored like our own. */
+  writeOps(ops: ConsoleOp[]): void {
+    for (const op of ops) this.do(op);
+  }
+
   /** Program output; stderr in red. */
   writeOutput(stream: "stdout" | "stderr", text: string): void {
     if (text === "") return;
@@ -136,6 +146,9 @@ export class ConsoleTerm {
         break;
       case "error":
         this.line(ERROR_COLOR + op.text + RESET);
+        break;
+      case "result":
+        this.line(RESULT_COLOR + op.text + RESET);
         break;
       case "output":
         this.term.write(op.stream === "stderr" ? ERROR_COLOR + op.text + RESET : op.text);

@@ -485,6 +485,7 @@
         {run}
         {tests}
         canRun={exercise.mainFile !== undefined}
+        hasBench={exercise.objectBench === true}
         handIn={canHandIn
           ? { label: submittedAt ? "Erneut abgeben" : "Abgeben", busy: handInBusy, onClick: () => void handIn() }
           : undefined}

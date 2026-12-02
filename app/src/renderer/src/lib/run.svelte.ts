@@ -19,8 +19,11 @@ export function endMessage(reason: RunEndReason, code: number | null): string {
 export class RunController {
   state = $state<RunState>("idle");
   readonly console: ConsoleTerm;
+  /** objectBench: the bench JVM is running (Stopp ends it). */
+  benchAlive = $state(false);
 
   private unsubscribe: () => void;
+  private unsubscribeBench: () => void;
   private disposed = false;
 
   constructor(
@@ -36,6 +39,11 @@ export class RunController {
     );
     this.console.onInputLine((line) => window.jide.sendInput(line));
     this.unsubscribe = window.jide.onRunEvent((e) => this.onEvent(e));
+    // The object bench writes its echo and output into this Konsole (main sends the lines; detached Konsoles get them via onOp).
+    this.unsubscribeBench = window.jide.bench.onEvent((e) => {
+      if (e.kind === "console") this.console.writeOps(e.ops);
+      else if (e.state.exerciseId === this.exerciseId || !e.state.alive) this.benchAlive = e.state.alive && e.state.exerciseId === this.exerciseId;
+    });
   }
 
   async start(): Promise<void> {
@@ -69,8 +77,10 @@ export class RunController {
     }
   }
 
+  /** Ends the running program or, for an objectBench exercise, the bench JVM. */
   stop(): void {
     if (this.state === "running") window.jide.stopRun();
+    else if (this.benchAlive) window.jide.bench.stop();
   }
 
   clear(): void {
@@ -98,7 +108,9 @@ export class RunController {
   dispose(): void {
     this.disposed = true;
     this.unsubscribe();
+    this.unsubscribeBench();
     window.jide.stopRun();
+    window.jide.bench.stop(true);
     this.console.dispose();
   }
 }

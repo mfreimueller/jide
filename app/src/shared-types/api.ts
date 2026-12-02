@@ -1,3 +1,4 @@
+import type { BenchApi } from "./bench";
 import type { GradeLineComment, GradeSymbol } from "./grade";
 import type { ClassPositions } from "./class-positions";
 import type { OutlineClass } from "./outline";
@@ -383,6 +384,8 @@ export interface JideApi {
   sendInput: (text: string) => void;
   /** Subscribes to run events; returns the unsubscribe function. */
   onRunEvent: (handler: (e: RunEvent) => void) => () => void;
+  /** Object bench (M15): objects of the student's classes in a separate JVM. */
+  bench: BenchApi;
   /**
    * Registers the handler that main calls before the window closes.
    * The window stays open until the returned promise has settled.

@@ -10,6 +10,8 @@ import type { OutlineClass } from "./outline";
 export type ConsoleOp =
   | { op: "system"; text: string }
   | { op: "error"; text: string }
+  /** Green line: the result of an object bench action (` → 150.0`). */
+  | { op: "result"; text: string }
   | { op: "output"; stream: "stdout" | "stderr"; text: string }
   | { op: "echo"; text: string }
   | { op: "clear" }
@@ -37,6 +39,8 @@ export interface PanelState {
   saveState: "saved" | "saving" | "error";
   saveError: string;
   runState: RunStateName;
+  /** objectBench: the bench JVM runs, so Stopp is enabled. */
+  benchAlive?: boolean;
   /** False in the graded read-only view: nothing can be run or tested there. */
   runnable: boolean;
   files: PanelFileInfo[];

@@ -2,6 +2,7 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { app, BrowserWindow, ipcMain } from "electron";
 import { registerBugReportIpc } from "./bug-report";
+import { registerBenchIpc } from "./bench";
 import { registerCompileIpc } from "./compile";
 import { askToClose, examCloseNeedsConfirm, registerExamSaveIpc } from "./exam-session";
 import { examMode, initExam, redirectPathsForExamMode, registerExamIpc } from "./exam-state";
@@ -181,6 +182,7 @@ app.whenReady().then(async () => {
   registerScratchIpc();
   registerCompileIpc();
   registerRunIpc();
+  registerBenchIpc();
   registerTestIpc();
   registerEditorFontIpc();
   registerPanelWindowIpc();

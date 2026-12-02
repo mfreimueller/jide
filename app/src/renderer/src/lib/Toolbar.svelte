@@ -8,6 +8,8 @@
     state: "idle" | "starting" | "running";
     start: () => void | Promise<void>;
     stop: () => void;
+    /** objectBench: the bench JVM is running (Stopp ends it). */
+    benchAlive?: boolean;
   }
   export interface TestsLike {
     state: "idle" | "running";
@@ -22,10 +24,13 @@
     run,
     tests,
     handIn,
-    canRun = true
+    canRun = true,
+    hasBench = false
   }: {
     /** False without a main file (objectBench exercise): no Ausführen / Stopp. */
     canRun?: boolean;
+    /** objectBench exercise: Stopp stays visible without a main file (it ends the object bench). */
+    hasBench?: boolean;
     run: RunLike;
     /** Only for exercises that have tests. */
     tests?: TestsLike;
@@ -39,7 +44,14 @@
   <button class="btn run" disabled={run.state !== "idle" || tests?.state === "running"} onclick={() => void run.start()} data-testid="run">
     ▶ Ausführen
   </button>
-  <button class="btn stop" disabled={run.state !== "running"} onclick={() => run.stop()} data-testid="stop">
+  {/if}
+  {#if canRun || hasBench}
+  <button
+    class="btn stop"
+    disabled={run.state !== "running" && !(run.benchAlive ?? false)}
+    onclick={() => run.stop()}
+    data-testid="stop"
+  >
     ■ Stopp
   </button>
   {/if}

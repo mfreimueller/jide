@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { app, ipcMain, type WebContents } from "electron";
 import type { RunEndReason, RunEvent, RunStartResult } from "../shared-types/api";
+import { benchBeforeRun, benchProgramRunning, benchWriteInput } from "./bench";
 import { isTesting } from "./busy";
 import { buildRequest, helper, helperMessage } from "./compile";
 import { examAutosaveSoon } from "./exam-session";
@@ -27,6 +28,10 @@ let runCounter = 0;
 
 function removeDir(dir: string): Promise<void> {
   return rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }).catch(() => undefined);
+}
+
+function syncBench(): void {
+  benchProgramRunning(starting || active !== undefined);
 }
 
 /** True while a program is starting or running. */
@@ -60,6 +65,7 @@ function startProcess(sender: WebContents, runDir: string, mainClass: string): v
   );
   const run: ActiveRun = { id, proc, runDir, stopRequested: false };
   active = run;
+  syncBench();
   let limitHit = false;
   let ended = false;
 
@@ -79,6 +85,7 @@ function startProcess(sender: WebContents, runDir: string, mainClass: string): v
     sender.removeListener("destroyed", onDestroyed);
     batcher.finish();
     if (active === run) active = undefined;
+    syncBench();
     send({ runId: id, kind: "ended", reason, code, ...(message ? { message } : {}) });
     void removeDir(runDir);
   };
@@ -105,6 +112,7 @@ export function registerRunIpc(): void {
   ipcMain.handle("jide:run", async (e, id: unknown, files: unknown): Promise<RunStartResult> => {
     if (starting || active || isTesting()) return { ok: false, message: "Es läuft bereits ein Programm." };
     starting = true;
+    syncBench();
     let runDir: string | undefined;
     try {
       const ex = await findExercise(id);
@@ -126,11 +134,13 @@ export function registerRunIpc(): void {
       const resources = join(ex.dir, "resources");
       if (existsSync(resources)) await cp(resources, runDir, { recursive: true });
       const mainClass = basename(ex.mainFile).replace(/\.java$/, "");
+      benchBeforeRun(); // Ausführen clears the object bench: one program uses the Konsole at a time
       startProcess(e.sender, runDir, mainClass);
       runDir = undefined; // now owned by the running program, which removes it when it ends
       return { ok: true, started: true, runId: runCounter, diagnostics: result.diagnostics };
     } finally {
       starting = false;
+      syncBench();
       examAutosaveSoon(id);
       if (runDir) void removeDir(runDir);
     }
@@ -139,7 +149,8 @@ export function registerRunIpc(): void {
   ipcMain.on("jide:run-stop", () => killRun());
 
   ipcMain.on("jide:run-input", (_e, text: unknown) => {
-    if (typeof text !== "string" || text.length > MAX_INPUT_CHARS || !active) return;
-    active.proc.stdin.write(text);
+    if (typeof text !== "string" || text.length > MAX_INPUT_CHARS) return;
+    if (active) active.proc.stdin.write(text);
+    else benchWriteInput(text); // a bench call may be waiting for input
   });
 }
