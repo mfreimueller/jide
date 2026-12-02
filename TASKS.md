@@ -331,5 +331,5 @@ Decisions (user, 2026-12-02):
 - Same in exam mode and in the Tests window (M10).
 - Figma (Schüler-App, approved 2026-12-02): 41 (95:180), 42 (96:180), 43 (96:384); dark 41d (98:180), 42d (98:375), 43d (98:524). Error rows have no screen: same boxes.
 
-- [ ] **T78 Tests panel (#12)** – `TestResult` carries input (all io results), output of passed io tests, `call` / `code` of check tests, returned value of passed call tests; `TestsBody` / `TestDiff` per the decisions above; light + dark; unit + e2e.
+- [x] **T78 Tests panel (#12)** – `TestResult` carries input (all io results), output of passed io tests, `call` / `code` of check tests, returned value of passed call tests; `TestsBody` / `TestDiff` per the decisions above; light + dark; unit + e2e.
 - [ ] **T79 Docs + release** – manual app.md (Tests panel), GitHub comment on #12 / #14, version bump, user releases.
