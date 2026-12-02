@@ -10,6 +10,7 @@ Every release attaches `JDE-Exam-<version>.zip` next to the installer (GitHub Re
 
 - `JDE.exe` and the other files of the unpacked Electron app (no installer, no bundled JDK, no auto-update),
 - `resources\java-helper.jar` (compile/run/test helper),
+- `resources\bench-agent.jar` (agent of the object bench, M15),
 - `exam.json` (sample: `mode`, `title`, `handInPath`, `jdkPath`, `allowTests`; validated at start, a broken file shows an error screen),
 - `exercises\summe` and `exercises\maximum` (the sample exercises, same folder format as for upload).
 

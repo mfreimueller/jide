@@ -7,6 +7,7 @@
   "workspaces": [
     "shared",
     "java-helper",
+    "bench-agent",
     "app",
     "backend",
     "teacher",
@@ -19,6 +20,6 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "smoke": "npm run smoke -w app",
     "test:e2e": "npm run test:e2e -w app",
-    "dist:mac": "npm run build -w java-helper && npm run dist:mac -w app"
+    "dist:mac": "npm run build -w java-helper -w bench-agent && npm run dist:mac -w app"
   }
 }

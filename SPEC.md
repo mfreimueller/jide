@@ -209,6 +209,7 @@ The backend and teacher app follow **parsonxam** (`~/git/Personal/_work/parsonxa
 
 - **Electron + TypeScript + Svelte 5** (renderer), Monaco editor, xterm.js console (plain pipes, no native modules).
 - **Java helper**: a Maven project (Java 25, JUnit 5 tests, packaged as one runnable jar). A small Java program that stays running and compiles via `javax.tools.JavaCompiler` in memory. This avoids ~1 s JVM startup per keystroke pause. Programs are run in a separate `java` process so they can be killed.
+- **Bench agent** (M15, `bench-agent/`): a dependency-free Java 25 jar started as `java -cp <runDir><sep>bench-agent.jar at.jide.bench.Agent <port> <token> <studentFile>...` in its own JVM for the object bench; student objects never live in the java-helper. The app listens on 127.0.0.1, the agent connects and sends `hello` with the token, then single-line JSON requests (`new`, `call`, `inspect`, `statics`, `release`) with `id`, answered with the same `id`; calls run one at a time (`busy` otherwise); stdin/stdout/stderr remain the student program's. Protocol, errors and examples: `bench-agent/README.md`.
 - **JDK**: online mode bundles a jlink'd Temurin JDK 25 (including `jdk.compiler`). Exam mode uses the installed JDK: `jdkPath` from `exam.json` → `JAVA_HOME` → `PATH`. It shows a clear error if no JDK 25 is found.
 - **Backend**: Hono + TypeScript + MariaDB on Uberspace (Germany), as in parsonxam. No student code is ever executed on the server.
 - **Teacher app**: SvelteKit SPA, as in parsonxam's `teacher/`.
@@ -252,6 +253,7 @@ Auth: `Authorization: Bearer jide_<32 random chars>`, an API key created by a te
 jide/
   app/          Electron app
   java-helper/  Java compile/run helper
+  bench-agent/  Java agent of the object bench (student objects run in their own JVM, protocol: bench-agent/README.md)
   backend/      Hono API + MariaDB
   teacher/      SvelteKit teacher app
   shared/       types, exercise format, test format

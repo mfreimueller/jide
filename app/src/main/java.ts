@@ -29,3 +29,9 @@ export function helperJarPath(): string {
   if (app.isPackaged) return join(process.resourcesPath, "java-helper.jar");
   return resolve(app.getAppPath(), "..", "java-helper", "target", "java-helper.jar");
 }
+
+/** Packaged: the jar from extraResources. Dev: the jar built by bench-agent (object bench, M15). */
+export function benchAgentJarPath(): string {
+  if (app.isPackaged) return join(process.resourcesPath, "bench-agent.jar");
+  return resolve(app.getAppPath(), "..", "bench-agent", "target", "bench-agent.jar");
+}

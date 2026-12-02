@@ -48,7 +48,7 @@ jobs:
             echo "Repository variable JIDE_API_URL is empty. Set it under Settings > Secrets and variables > Actions > Variables."; exit 1
           fi
       - run: npm ci
-      - run: npm run build -w java-helper
+      - run: npm run build -w java-helper -w bench-agent
       - run: npm run runtime -w app
       - run: npm run verify-runtime -w app
       - name: Build installer (not published)
@@ -87,6 +87,7 @@ jobs:
           & $java -version
           if ($LASTEXITCODE -ne 0) { throw "bundled java failed" }
           if (-not (Test-Path (Join-Path (Split-Path $env:JDE_EXE) "resources\java-helper.jar"))) { throw "helper jar missing" }
+          if (-not (Test-Path (Join-Path (Split-Path $env:JDE_EXE) "resources\bench-agent.jar"))) { throw "bench agent jar missing" }
       - uses: actions/upload-artifact@v4
         with:
           name: installer
@@ -127,7 +128,7 @@ jobs:
             echo "Repository variable JIDE_API_URL is empty. Set it under Settings > Secrets and variables > Actions > Variables."; exit 1
           fi
       - run: npm ci
-      - run: npm run build -w java-helper
+      - run: npm run build -w java-helper -w bench-agent
       - run: npm run runtime -w app
       - run: npm run verify-runtime -w app
       - name: Build AppImage (not published)
@@ -165,6 +166,7 @@ jobs:
           "$appimage" --appimage-extract > /dev/null
           squashfs-root/resources/jdk/bin/java -version
           test -f squashfs-root/resources/java-helper.jar || { echo "helper jar missing"; exit 1; }
+          test -f squashfs-root/resources/bench-agent.jar || { echo "bench agent jar missing"; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
           name: appimage

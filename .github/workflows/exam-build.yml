@@ -25,7 +25,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build -w java-helper
+      - run: npm run build -w java-helper -w bench-agent
       - name: Build unpacked exam app
         # JIDE_API_URL is not needed: exam mode never talks to the backend.
         run: npm run dist:exam -w app
@@ -42,6 +42,7 @@ jobs:
           Copy-Item -Recurse examples/summe, examples/maximum (Join-Path $root "exercises")
           if (-not (Test-Path (Join-Path $root "JDE.exe"))) { Get-ChildItem $root; throw "JDE.exe missing" }
           if (-not (Test-Path (Join-Path $root "resources\java-helper.jar"))) { throw "java-helper.jar missing" }
+          if (-not (Test-Path (Join-Path $root "resources\bench-agent.jar"))) { throw "bench-agent.jar missing" }
           if (Test-Path (Join-Path $root "resources\jdk")) { throw "a JDK must not be bundled" }
           "JDE_EXAM_DIR=$root" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
           $files = Get-ChildItem $root -Recurse -File

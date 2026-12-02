@@ -16,6 +16,8 @@ asar: true
 extraResources:
   - from: ../java-helper/target/java-helper.jar
     to: java-helper.jar
+  - from: ../bench-agent/target/bench-agent.jar
+    to: bench-agent.jar
 win:
   target:
     - target: dir
