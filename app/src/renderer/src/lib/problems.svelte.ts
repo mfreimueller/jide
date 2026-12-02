@@ -37,6 +37,11 @@ export class LiveCompiler {
     session.onContentChange = () => this.schedule();
   }
 
+  /** objectBench: a compile has finished since the exercise opened. */
+  get compileSettled(): boolean {
+    return this.settled;
+  }
+
   get errorsByFile(): Map<string, number> {
     return errorCountByFile(this.diagnostics);
   }

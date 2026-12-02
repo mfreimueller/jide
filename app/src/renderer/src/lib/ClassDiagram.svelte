@@ -13,8 +13,11 @@
     uncompiled,
     onOpen,
     onMember,
-    memberDisabled
+    memberDisabled,
+    compiled = false
   }: {
+    /** A compile has finished since the exercise opened (from then on "nicht übersetzt" is told); a test hook. */
+    compiled?: boolean;
     /** Another tab is shown; the diagram stays mounted so positions and selection survive tab switches. */
     hidden?: boolean;
     exerciseId: string;
@@ -162,7 +165,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="diagram" class:hidden data-testid="class-diagram">
+<div class="diagram" class:hidden data-testid="class-diagram" data-compiled={compiled ? "true" : "false"}>
 <div
   class="scroll"
   bind:clientWidth={viewW}

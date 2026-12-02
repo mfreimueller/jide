@@ -25,6 +25,8 @@ const KONTO_FIXED = KONTO_ORIGINAL.replace(
 async function openPatched(env: Record<string, string> = {}): Promise<{ app: ElectronApplication; page: Page }> {
   const l = await launch(env);
   await openExercise(l.page, "Bankkonto");
+  // the first live compile must be done first, else the edit restarts it and "nicht übersetzt" is never told
+  await expect(l.page.getByTestId("class-diagram")).toHaveAttribute("data-compiled", "true", { timeout: 15000 });
   await fileButton(l.page, "Konto").click();
   await setEditorText(l.app, l.page, KONTO_FIXED);
   await classesTab(l.page).click();

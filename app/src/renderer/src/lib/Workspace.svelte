@@ -589,6 +589,7 @@
           exerciseId={exercise.id}
           classes={problems.outline}
           uncompiled={problems.uncompiled}
+          compiled={problems.compileSettled}
           onOpen={(file, line) => session.openAt(file, line)}
           onMember={bench ? (c, kind, m) => benchUi?.start(c, kind, m) : undefined}
           memberDisabled={bench?.disabledReason}

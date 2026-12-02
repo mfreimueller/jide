@@ -143,7 +143,7 @@ describe.skipIf(!integration)("object bench against the real bench agent", () =>
     const t = await setup();
     await t.newKonto("konto1");
     for (let i = 0; i < 25; i++) await t.call({ object: "konto1" }, "getStandMitAusgabe");
-    const lines = t.log().slice(2);
+    const lines = t.log().slice(2).map((l) => l.replace(/\r$/, "")); // Windows: println ends with \r\n
     for (let i = 0; i < 25; i++) {
       const chunk = lines.slice(i * 4, i * 4 + 4);
       // stdout and stderr are separate pipes: their order among each other is not defined, both sit before the result

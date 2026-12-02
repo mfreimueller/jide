@@ -466,7 +466,11 @@ class AgentTest {
         send("\"op\":\"call\",\"class\":\"Eingabe\",\"method\":\"beenden\",\"paramTypes\":[],\"args\":[]");
         assertTrue(proc.waitFor(10, TimeUnit.SECONDS));
         assertEquals(3, proc.exitValue());
-        assertNull(in.readLine(), "Verbindung wird geschlossen");
+        try {
+            assertNull(in.readLine(), "Verbindung wird geschlossen");
+        } catch (java.net.SocketException e) {
+            // Windows resets the connection of a process that exits instead of closing it: also the end
+        }
     }
 
     @Test
