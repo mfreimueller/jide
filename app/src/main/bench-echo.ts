@@ -4,7 +4,7 @@ import type { BenchExceptionInfo, BenchValue } from "../shared-types/bench";
 
 export const MSG_BENCH_CODE_CHANGED = "Code geändert – Objektbank geleert.";
 export const MSG_BENCH_STOPPED = "■ Objektbank beendet.";
-export const MSG_BENCH_EXITED = "■ Die Objektbank wurde beendet (z. B. durch System.exit) – Objektbank geleert.";
+export const MSG_BENCH_EXITED = "■ Programm beendet (System.exit?) – Objektbank geleert.";
 export const MSG_BENCH_OUTPUT_LIMIT = "Dein Code hat sehr viel ausgegeben und wurde gestoppt (Endlosschleife?) – Objektbank geleert.";
 
 function argList(texts: string[]): string {

@@ -236,7 +236,7 @@ describe.skipIf(!integration)("object bench against the real bench agent", () =>
     const r = await t.call({ className: "Konto" }, "beende");
     expect(r).toMatchObject({ ok: false });
     expect(t.session.state()).toMatchObject({ alive: false, busy: false, objects: [] });
-    expect(t.log().at(-1)).toBe("■ Die Objektbank wurde beendet (z. B. durch System.exit) – Objektbank geleert.");
+    expect(t.log().at(-1)).toBe("■ Programm beendet (System.exit?) – Objektbank geleert.");
     await waitUntil(() => benchRunDirs.size === 0);
   }, 60_000);
 

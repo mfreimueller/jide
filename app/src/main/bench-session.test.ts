@@ -295,7 +295,7 @@ describe("BenchSession lifecycle", () => {
     link.die();
     expect(await pending).toMatchObject({ ok: false });
     expect(t.session.state()).toMatchObject({ alive: false, busy: false, objects: [] });
-    expect(t.texts().at(-1)).toBe("■ Die Objektbank wurde beendet (z. B. durch System.exit) – Objektbank geleert.");
+    expect(t.texts().at(-1)).toBe("■ Programm beendet (System.exit?) – Objektbank geleert.");
   });
 
   it("output of the call comes between the ▶ line and the result", async () => {
