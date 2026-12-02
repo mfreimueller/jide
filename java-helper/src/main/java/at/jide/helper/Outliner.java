@@ -57,7 +57,7 @@ public final class Outliner {
     }
 
     private record Decl(ClassTree tree, String name, String kind, boolean nested, String outer,
-                        String file, CompilationUnitTree unit) {}
+                        String file, CompilationUnitTree unit, String source, Set<String> typeParams) {}
 
     public Outline outline(List<SourceFile> files) throws IOException {
         if (compiler == null) throw new IllegalStateException(HelperCompiler.NO_COMPILER);
@@ -79,9 +79,9 @@ public final class Outliner {
             List<Decl> decls = new ArrayList<>();
             int i = 0;
             for (CompilationUnitTree u : units) {
-                String file = sources.get(i++).path;
+                Src src = sources.get(i++);
                 for (Tree t : u.getTypeDecls()) {
-                    if (t instanceof ClassTree c) collect(c, false, null, file, u, decls);
+                    if (t instanceof ClassTree c) collect(c, false, null, src, u, Set.of(), decls);
                 }
             }
             Set<String> projectNames = new LinkedHashSet<>();
@@ -93,13 +93,15 @@ public final class Outliner {
         }
     }
 
-    private static void collect(ClassTree c, boolean nested, String outer, String file,
-                                CompilationUnitTree u, List<Decl> out) {
+    private static void collect(ClassTree c, boolean nested, String outer, Src src,
+                                CompilationUnitTree u, Set<String> outerTypeParams, List<Decl> out) {
         String name = c.getSimpleName().toString();
-        if (name.isEmpty()) name = implicitName(file);
-        out.add(new Decl(c, name, kindOf(c), nested, outer, file, u));
+        if (name.isEmpty()) name = implicitName(src.path);
+        Set<String> tps = new LinkedHashSet<>(outerTypeParams);
+        for (var tp : c.getTypeParameters()) tps.add(tp.getName().toString());
+        out.add(new Decl(c, name, kindOf(c), nested, outer, src.path, u, src.content, tps));
         for (Tree m : c.getMembers()) {
-            if (m instanceof ClassTree n) collect(n, true, name, file, u, out);
+            if (m instanceof ClassTree n) collect(n, true, name, src, u, tps, out);
         }
     }
 
@@ -149,6 +151,8 @@ public final class Outliner {
                 bodyNames(m, uses); // initializer blocks
             }
         }
+        addImplicitMembers(d, lm, pos, ctors, methods);
+        uses.removeAll(d.typeParams); // a type parameter <T> shadows a project class T
         uses.retainAll(project);
         uses.remove(d.name);
         if (ext != null) uses.remove(ext);
@@ -158,12 +162,85 @@ public final class Outliner {
                 ext, impl, new ArrayList<>(uses), ctors, methods);
     }
 
-    private void collectMethod(MethodTree mt, Decl d, LineMap lm, SourcePositions pos, Set<String> uses,
+    /** Constructors and accessors that Java provides although the source does not declare them. */
+    private static void addImplicitMembers(Decl d, LineMap lm, SourcePositions pos,
+                                           List<Outline.Member> ctors, List<Outline.Member> methods) {
+        int classLine = lineOf(lm, pos, d.unit, d.tree);
+        switch (d.kind) {
+            case "class", "abstract" -> {
+                boolean any = d.tree.getMembers().stream()
+                        .anyMatch(m -> m instanceof MethodTree mt && mt.getReturnType() == null);
+                if (!any && !isImplicitClass(d, pos)) ctors.add(new Outline.Member(d.name, null, List.of(), false, classLine));
+            }
+            case "record" -> {
+                List<VariableTree> comps = new ArrayList<>();
+                for (Tree m : d.tree.getMembers()) {
+                    if (m instanceof VariableTree v && !v.getModifiers().getFlags().contains(Modifier.STATIC)) comps.add(v);
+                }
+                List<Outline.Param> compParams = new ArrayList<>();
+                for (VariableTree v : comps) compParams.add(new Outline.Param(v.getName().toString(), typeText(v.getType())));
+                List<String> compTypes = compParams.stream().map(Outline.Param::type).toList();
+
+                boolean hasCanonical = false;
+                MethodTree compact = null;
+                for (Tree m : d.tree.getMembers()) {
+                    if (!(m instanceof MethodTree mt) || mt.getReturnType() != null) continue;
+                    if (isCompact(mt, d, pos)) { compact = mt; continue; }
+                    List<String> types = mt.getParameters().stream().map(p -> typeText(p.getType())).toList();
+                    if (types.equals(compTypes)) hasCanonical = true;
+                }
+                // a compact constructor is listed once, with the component parameters
+                if (compact != null) {
+                    if (!compact.getModifiers().getFlags().contains(Modifier.PRIVATE)) {
+                        ctors.add(new Outline.Member(d.name, null, compParams, false, lineOf(lm, pos, d.unit, compact)));
+                    }
+                } else if (!hasCanonical) {
+                    ctors.add(new Outline.Member(d.name, null, compParams, false, classLine));
+                }
+                for (VariableTree v : comps) {
+                    String n = v.getName().toString();
+                    boolean declared = d.tree.getMembers().stream().anyMatch(
+                            m -> m instanceof MethodTree mt && mt.getName().contentEquals(n) && mt.getParameters().isEmpty());
+                    if (!declared) {
+                        methods.add(new Outline.Member(n, typeText(v.getType()), List.of(), false, lineOf(lm, pos, d.unit, v)));
+                    }
+                }
+            }
+            default -> { }
+        }
+    }
+
+    /** Compact source file: javac wraps the top-level members in a class that is not written in the source. */
+    private static boolean isImplicitClass(Decl d, SourcePositions pos) {
+        if (d.tree.getMembers().isEmpty()) return false;
+        long start = pos.getStartPosition(d.unit, d.tree);
+        long first = pos.getStartPosition(d.unit, d.tree.getMembers().get(0));
+        if (start < 0 || first < start || first > d.source.length()) return false;
+        return !d.source.substring((int) start, (int) first).contains(d.name);
+    }
+
+    /** A compact canonical constructor has no parameter list in the source: {@code Name {...}}. */
+    private static boolean isCompact(MethodTree mt, Decl d, SourcePositions pos) {
+        long start = pos.getStartPosition(d.unit, mt);
+        long body = mt.getBody() == null ? -1 : pos.getStartPosition(d.unit, mt.getBody());
+        if (start < 0 || body < start || body > d.source.length()) return false;
+        String head = d.source.substring((int) start, (int) body);
+        int i = head.lastIndexOf(d.name);
+        if (i < 0) return false;
+        String rest = head.substring(i + d.name.length()).trim();
+        return rest.isEmpty();
+    }
+
+    private void collectMethod(MethodTree mt, Decl d, LineMap lm, SourcePositions pos, Set<String> classUses,
                                List<Outline.Member> ctors, List<Outline.Member> methods) {
+        Set<String> uses = new LinkedHashSet<>();
         if (mt.getReturnType() != null) typeNames(mt.getReturnType(), uses);
         for (VariableTree p : mt.getParameters()) typeNames(p.getType(), uses);
         for (Tree t : mt.getThrows()) typeNames(t, uses);
         if (mt.getBody() != null) bodyNames(mt.getBody(), uses);
+        for (var tp : mt.getTypeParameters()) uses.remove(tp.getName().toString()); // method <T> shadows class T
+        classUses.addAll(uses);
+        if (mt.getReturnType() == null && "record".equals(d.kind) && isCompact(mt, d, pos)) return; // added with components
 
         if (mt.getModifiers().getFlags().contains(Modifier.PRIVATE)) return;
         boolean ctor = mt.getReturnType() == null;

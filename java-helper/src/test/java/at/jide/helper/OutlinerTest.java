@@ -183,7 +183,66 @@ class OutlinerTest {
         assertEquals(1, o.classes().size());
         Outline.ClassInfo c = cls(o, "Maximum");
         assertEquals("class", c.kind());
+        assertTrue(c.constructors().isEmpty());
         assertEquals(List.of("maximum", "main"), c.methods().stream().map(Outline.Member::name).toList());
+    }
+
+    private static List<String> sig(List<Outline.Member> ms) {
+        return ms.stream().map(m -> m.name() + "("
+                + String.join(",", m.params().stream().map(Outline.Param::type).toList()) + ")").toList();
+    }
+
+    @Test
+    void classWithoutConstructorGetsDefaultOne() throws IOException {
+        Outline o = outline(new SourceFile("A.java", "\nclass A {}\nabstract class B {}\ninterface I {}\nenum E { X }"));
+        assertEquals(List.of("A()"), sig(cls(o, "A").constructors()));
+        assertEquals(2, cls(o, "A").constructors().get(0).line());
+        assertEquals(List.of("B()"), sig(cls(o, "B").constructors()));
+        assertTrue(cls(o, "I").constructors().isEmpty());
+        assertTrue(cls(o, "E").constructors().isEmpty());
+    }
+
+    @Test
+    void explicitConstructorSuppressesDefaultOne() throws IOException {
+        Outline o = outline(new SourceFile("A.java", "class A { A(int x) {} }\nclass P { private P() {} }"));
+        assertEquals(List.of("A(int)"), sig(cls(o, "A").constructors()));
+        assertTrue(cls(o, "P").constructors().isEmpty());
+    }
+
+    @Test
+    void recordWithoutExplicitConstructorHasCanonicalAndAccessors() throws IOException {
+        Outline.ClassInfo r = cls(outline(new SourceFile("A.java", "record Punkt(int x, String name) {}")), "Punkt");
+        assertEquals(List.of("Punkt(int,String)"), sig(r.constructors()));
+        assertEquals("x", r.constructors().get(0).params().get(0).name());
+        assertEquals(List.of("x()", "name()"), sig(r.methods()));
+        assertEquals("String", r.methods().get(1).returnType());
+    }
+
+    @Test
+    void recordWithExplicitCanonicalOrCompactConstructorListsItOnce() throws IOException {
+        Outline o = outline(new SourceFile("A.java", """
+                record A(int x) { A(int x) { this.x = x; } }
+                record B(int x) { B { if (x < 0) throw new IllegalArgumentException(); } }
+                record C(int x) { C() { this(0); } public int x() { return x; } }
+                """));
+        assertEquals(List.of("A(int)"), sig(cls(o, "A").constructors()));
+        assertEquals(List.of("B(int)"), sig(cls(o, "B").constructors()));
+        assertEquals("x", cls(o, "B").constructors().get(0).params().get(0).name());
+        assertEquals(List.of("C()", "C(int)"), sig(cls(o, "C").constructors()));
+        assertEquals(List.of("x()"), sig(cls(o, "C").methods()));
+    }
+
+    @Test
+    void typeParametersShadowProjectClasses() throws IOException {
+        Outline o = outline(new SourceFile("A.java", """
+                class T {}
+                class U {}
+                class Box<T> { T inhalt; U other; class In { T t; } }
+                class M { <U> U id(U u) { return u; } T t; }
+                """));
+        assertEquals(List.of("U"), cls(o, "Box").uses());
+        assertTrue(cls(o, "In").uses().isEmpty());
+        assertEquals(List.of("T"), cls(o, "M").uses());
     }
 
     @Test
