@@ -67,6 +67,24 @@ test("a passed io test is closed; opening it shows the input and the output", as
   await expect(row.getByTestId("test-head")).toHaveAttribute("aria-expanded", "false");
 });
 
+test("a passed io test with empty output shows the placeholder", async () => {
+  const root = newUserData();
+  const dir = join(root, "leer");
+  mkdirSync(join(dir, "files"), { recursive: true });
+  writeFileSync(join(dir, "exercise.yaml"), 'id: leer\ntitle: "Stille Aufgabe"\nfiles:\n  - path: Leer.java\n    editable: true\nmainFile: Leer.java\n');
+  writeFileSync(join(dir, "aufgabe.md"), "Gib nichts aus.\n");
+  writeFileSync(join(dir, "files", "Leer.java"), "void main() {\n}\n");
+  writeFileSync(join(dir, "tests.yaml"), 'tests:\n  - name: "keine Ausgabe"\n    type: io\n    input: ""\n    expected: ""\n    match: exact\n');
+  const { page } = await launch({ JIDE_EXERCISES_DIR: root });
+  await openExercise(page, "Stille Aufgabe");
+  await page.getByTestId("test").click();
+  await expect(page.getByTestId("tests-banner")).toContainText("1 von 1 Tests bestanden");
+  const row = page.getByTestId("test-row").first();
+  await row.getByTestId("test-head").click();
+  await expect(row.locator('[data-testid="test-box"][data-label="EINGABE"]')).toHaveCount(0);
+  await expect(row.locator('[data-testid="test-box"][data-label="DEINE AUSGABE"]').getByTestId("test-box-placeholder")).toHaveText("(keine Ausgabe)");
+});
+
 test("a wrong solution shows the warning and expected vs. actual", async () => {
   const { app, page } = await launch();
   await openExercise(page, "Summe zweier Zahlen");

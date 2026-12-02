@@ -4,16 +4,22 @@
   let {
     label,
     lines,
-    variant = "side"
-  }: { label: string; lines: string[]; variant?: "side" | "head" } = $props();
+    variant = "side",
+    placeholder
+  }: { label: string; lines: string[]; variant?: "side" | "head"; placeholder?: string } = $props();
+  const empty = $derived(placeholder !== undefined && lines.length === 1 && lines[0] === "");
 </script>
 
 <div class="box {variant}" data-testid="test-box" data-label={label}>
   <div class="label">{label}</div>
   <div class="content" data-testid="test-box-content">
-    {#each lines as l}
-      <div class="line">{l}</div>
-    {/each}
+    {#if empty}
+      <div class="line placeholder" data-testid="test-box-placeholder">{placeholder}</div>
+    {:else}
+      {#each lines as l}
+        <div class="line">{l}</div>
+      {/each}
+    {/if}
   </div>
 </div>
 
@@ -56,5 +62,8 @@
   }
   .line:empty::before {
     content: "\200b";
+  }
+  .placeholder {
+    color: var(--text-faint);
   }
 </style>

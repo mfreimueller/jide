@@ -84,14 +84,14 @@
                 {:else if isContainsFail(r)}
                   <ContainsView expected={r.expected ?? ""} actual={r.actual ?? ""} />
                 {:else if r.status === "passed"}
-                  <TestBox label="DEINE AUSGABE" variant="head" lines={textLines(r.actual ?? "")} />
+                  <TestBox label="DEINE AUSGABE" variant="head" placeholder="(keine Ausgabe)" lines={textLines(r.actual ?? "")} />
                 {/if}
               {:else if r.call !== undefined}
                 <TestBox label="AUFRUF" lines={textLines(r.call)} />
                 {#if hasLineDiff(r)}
                   <TestDiff actual={r.actual ?? ""} expected={r.expected ?? ""} match={r.match} />
                 {:else if r.status === "passed"}
-                  <TestBox label="DEIN ERGEBNIS" variant="head" lines={textLines(r.actual ?? "")} />
+                  <TestBox label="DEIN ERGEBNIS" variant="head" placeholder="(keine Ausgabe)" lines={textLines(r.actual ?? "")} />
                 {/if}
               {:else if r.code !== undefined}
                 <TestBox label="PRÜFUNG" lines={textLines(r.code)} />
