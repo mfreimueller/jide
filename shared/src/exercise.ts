@@ -39,7 +39,8 @@ const exerciseSchema = z.object({
       file: z.string({ error: "harness.file fehlt oder ist kein Text" }),
     })
     .optional(),
-  mainFile: z.string({ error: "mainFile fehlt oder ist kein Text" }),
+  mainFile: z.string({ error: "mainFile fehlt oder ist kein Text" }).optional(),
+  objectBench: z.boolean({ error: "objectBench muss true oder false sein" }).optional(),
   images: z
     .array(
       z.object({
@@ -142,7 +143,9 @@ export function parseExerciseConfig(raw: string, name = "?", opts: ParseOptions 
     if (seen.has(f.path)) fail(`Dateipfad "${f.path}" ist doppelt aufgeführt.`);
     seen.add(f.path);
   }
-  if (!seen.has(config.mainFile)) fail(`mainFile "${config.mainFile}" ist nicht in files aufgeführt.`);
+  if (config.mainFile === undefined) {
+    if (config.objectBench !== true) fail("exercise.yaml ist ungültig: mainFile fehlt oder ist kein Text (mainFile).");
+  } else if (!seen.has(config.mainFile)) fail(`mainFile "${config.mainFile}" ist nicht in files aufgeführt.`);
   if (config.harness && !seen.has(config.harness.appendTo)) {
     fail(`harness.appendTo "${config.harness.appendTo}" ist nicht in files aufgeführt.`);
   }

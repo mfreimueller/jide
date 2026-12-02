@@ -120,6 +120,39 @@ describe("loadExercise", () => {
     await expectError(await make("m", { yaml: y }), 'Aufgabe "m": mainFile "B.java" ist nicht in files aufgeführt.');
   });
 
+  describe("objectBench / optional mainFile", () => {
+    const base = "id: o\ntitle: T\nfiles:\n  - path: A.java\n";
+    it("requires mainFile without the flag or with objectBench: false", async () => {
+      const msg = 'Aufgabe "o": exercise.yaml ist ungültig: mainFile fehlt oder ist kein Text (mainFile).';
+      await expectError(await make("o", { yaml: base }), msg);
+      await expectError(await make("o", { yaml: base + "objectBench: false\n" }), msg);
+    });
+    it("allows a missing mainFile with objectBench: true", async () => {
+      const ex = await loadExercise(await make("o", { yaml: base + "objectBench: true\n" }));
+      expect(ex.objectBench).toBe(true);
+      expect(ex.mainFile).toBeUndefined();
+    });
+    it("accepts the flag together with mainFile", async () => {
+      const ex = await loadExercise(await make("o", { yaml: base + "mainFile: A.java\nobjectBench: true\n" }));
+      expect(ex.objectBench).toBe(true);
+      expect(ex.mainFile).toBe("A.java");
+      const plain = await loadExercise(await make("p", { yaml: base.replace("id: o", "id: p") + "mainFile: A.java\n" }));
+      expect(plain.objectBench).toBeUndefined();
+    });
+    it("rejects a non-boolean flag", async () => {
+      await expectError(
+        await make("o", { yaml: base + 'objectBench: "ja"\n' }),
+        'Aufgabe "o": exercise.yaml ist ungültig: objectBench muss true oder false sein (objectBench).',
+      );
+    });
+    it("still checks that a given mainFile is listed", async () => {
+      await expectError(
+        await make("o", { yaml: base + "mainFile: B.java\nobjectBench: true\n" }),
+        'Aufgabe "o": mainFile "B.java" ist nicht in files aufgeführt.',
+      );
+    });
+  });
+
   it("rejects harness.appendTo not listed", async () => {
     const y =
       "id: h\ntitle: T\nfiles:\n  - path: A.java\nharness:\n  appendTo: B.java\n  file: harness/x.java\nmainFile: A.java\n";

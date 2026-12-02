@@ -142,8 +142,9 @@ export function buildExerciseZip(ex: Exercise, current: Record<string, string>, 
     id: ex.id,
     title: ex.title,
     files: ex.files.map((f) => ({ path: f.path, editable: f.editable })),
-    mainFile: ex.mainFile,
   };
+  if (ex.mainFile !== undefined) config["mainFile"] = ex.mainFile;
+  if (ex.objectBench !== undefined) config["objectBench"] = ex.objectBench;
   if (ex.harness) config["harness"] = ex.harness;
   if (ex.images.length > 0) config["images"] = ex.images;
   if (ex.kind) config["kind"] = ex.kind;
