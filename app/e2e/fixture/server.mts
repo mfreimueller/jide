@@ -1,5 +1,5 @@
 // Starts the real backend (src/app.ts) on a free port against a throw-away MariaDB database and seeds it:
-// one teacher, course 1AHIF/POS, student "Anna Huber", and the folders of examples/ uploaded and unlocked.
+// one teacher, course 1AHIF/POS, student "Anna Huber", and examples/summe + examples/maximum uploaded and unlocked.
 // Prints one line `READY {json}`; on SIGTERM it drops the database again.
 // Needs the MariaDB of docker-compose.yml (port 3307). Run with tsx, never bundled.
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -41,8 +41,8 @@ const { teacher } = await addTeacher(db, "lehrkraft@example.org", "Test Lehrkraf
 const course = await createCourse(db, teacher.id, "POS", "1AHIF");
 const [student] = await addStudents(db, course.id, ["Anna Huber"]);
 
-for (const name of readdirSync(examples)) {
-  if (!statSync(path.join(examples, name)).isDirectory()) continue;
+// Only the examples the online specs are written for (group order, counts); later examples (e.g. bankkonto) stay out.
+for (const name of ["summe", "maximum"]) {
   const pkg = await validatePackage(zipFolder(path.join(examples, name)));
   await saveExercise(db, teacher.id, pkg);
   await updateForCourse(db, teacher.id, course.id, pkg.id, {
