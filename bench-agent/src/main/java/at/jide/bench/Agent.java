@@ -4,6 +4,7 @@ import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.PrintStream;
 import java.io.OutputStreamWriter;
 import java.net.InetAddress;
 import java.net.Socket;
@@ -33,6 +34,9 @@ public final class Agent {
         return t;
     });
     private final Bench bench;
+    /** The process's real stdout/stderr (student code may replace System.out/err). */
+    private final PrintStream realOut = System.out;
+    private final PrintStream realErr = System.err;
 
     private Agent(BufferedWriter out, Set<String> studentFiles) {
         this.out = out;
@@ -107,12 +111,26 @@ public final class Agent {
         // Output of the student's code must reach the app before the result.
         System.out.flush();
         System.err.flush();
+        // Sync marker on both pipes (the app strips it): the app knows when it has read all output of this request.
+        String marker = SYNC_START + syncId(id) + SYNC_END;
+        realOut.print(marker);
+        realOut.flush();
+        realErr.print(marker);
+        realErr.flush();
         busy.set(false);
         try {
             send(resp);
         } catch (IOException e) {
             Runtime.getRuntime().halt(0);
         }
+    }
+
+    /** Written to stdout and stderr after the output of each request, before its response. */
+    static final String SYNC_START = "\u0001JIDESYNC:";
+    static final String SYNC_END = "\u0002";
+
+    private static String syncId(Object id) {
+        return id instanceof Number n ? Long.toString(n.longValue()) : "0";
     }
 
     private static Map<String, Object> error(Object id, BenchError e) {

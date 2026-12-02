@@ -397,11 +397,14 @@ class AgentTest {
         assertEquals("Betrag muss positiv sein", r.get("message"));
         assertEquals("Konto.java", r.get("file"));
         assertEquals((long) Fixtures.lineOf("Konto.java", "throw new IllegalArgumentException"), r.get("line"));
+        assertEquals("Konto", r.get("frameClass"));
+        assertEquals("einzahlen", r.get("frameMethod"));
         // exception thrown in another student file: first student frame
         r = req("\"op\":\"call\",\"ref\":" + k + ",\"method\":\"werfeAusAnderer\",\"paramTypes\":[],\"args\":[]");
         assertEquals("UnsupportedOperationException", r.get("exception"));
         assertEquals("Helfer.java", r.get("file"));
         assertEquals((long) Fixtures.lineOf("Helfer.java", "throw new"), r.get("line"));
+        assertEquals("Helfer", r.get("frameClass"));
         // static initialiser failure: ExceptionInInitializerError is unwrapped
         r = req("\"op\":\"call\",\"class\":\"Kaputt\",\"method\":\"get\",\"paramTypes\":[],\"args\":[]");
         assertEquals("exception", r.get("error"));
@@ -412,6 +415,14 @@ class AgentTest {
         assertEquals("StackOverflowError", r.get("exception"));
         assertEquals("Konto.java", r.get("file"));
         assertEquals("0.0", value(ok("\"op\":\"call\",\"ref\":" + k + ",\"method\":\"getStand\",\"paramTypes\":[],\"args\":[]")));
+    }
+
+    @Test
+    void syncMarkerFollowsEveryResponseOnBothPipes() throws Exception {
+        long id = send("\"op\":\"release\",\"refs\":[]");
+        read();
+        waitFor(stdout, Agent.SYNC_START + id + Agent.SYNC_END);
+        waitFor(stderr, Agent.SYNC_START + id + Agent.SYNC_END);
     }
 
     @Test

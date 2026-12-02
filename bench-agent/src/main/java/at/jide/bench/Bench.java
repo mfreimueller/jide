@@ -517,6 +517,11 @@ final class Bench {
             if (file != null && studentFiles.contains(file)) {
                 e.extra.put("file", file);
                 e.extra.put("line", (long) f.getLineNumber());
+                String cn = f.getClassName();
+                cn = cn.substring(cn.lastIndexOf('.') + 1).replace('$', '.');
+                String mn = f.getMethodName();
+                e.extra.put("frameClass", cn);
+                e.extra.put("frameMethod", "<init>".equals(mn) ? cn.substring(cn.lastIndexOf('.') + 1) : mn);
                 break;
             }
         }

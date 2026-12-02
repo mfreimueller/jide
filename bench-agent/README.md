@@ -16,7 +16,7 @@ java -cp <runDir><pathSep><bench-agent.jar> at.jide.bench.Agent <port> <token> [
 - `<port>`: the app listens on `127.0.0.1:<port>`; the agent connects (loopback only) and sends `hello`.
 - `<token>`: random per start; the app must close the connection if the token in `hello` is wrong.
 - `<studentFile>...`: the student's source files (paths or plain names; only the file name is used). Exceptions are mapped to the first stack frame whose file name is one of these.
-- stdin/stdout/stderr stay the student program's: a method reading `System.in` reads the process stdin, prints go to the process stdout/stderr. Before each response the agent flushes `System.out` and `System.err`, so output is written to the pipes before the result is sent (the pipes and the socket are different file descriptors: the app should drain stdout/stderr before it prints a result).
+- stdin/stdout/stderr stay the student program's: a method reading `System.in` reads the process stdin, prints go to the process stdout/stderr. Before each response the agent flushes `System.out` and `System.err`, so output is written to the pipes before the result is sent (the pipes and the socket are different file descriptors: the app should drain stdout/stderr before it prints a result). To make that deterministic, after the flush and before the response the agent writes the **sync marker** `\u0001JIDESYNC:<id>\u0002` to the real stdout and stderr; the app strips it from the output and waits for it on both pipes before it handles the response of request `<id>`.
 - When the control connection closes (app ended or killed it), the agent halts. Stopping = the app kills the process. `System.exit` in student code ends the JVM (the socket closes; the app reports it, T75).
 
 ## Protocol
@@ -71,7 +71,7 @@ The agent keeps a handle for every object it handed out (the same object always 
 | `not_found` | unknown class, constructor, method, or released/unknown `ref` |
 | `argument` | wrong argument count/kind/type, abstract class, non-static method via `class` |
 | `busy` | another call is running |
-| `exception` | the student's code threw: `exception` (simple name), `exceptionClass` (full name), `message` (empty string if none), `file` and `line` (first stack frame in a student file; absent if none). `InvocationTargetException` and `ExceptionInInitializerError` are unwrapped to the cause; `StackOverflowError` etc. are reported too |
+| `exception` | the student's code threw: `exception` (simple name), `exceptionClass` (full name), `message` (empty string if none), `file`, `line`, `frameClass` (simple name, `Outer.Inner` for nested) and `frameMethod` (a constructor is reported as the class name) of the first stack frame in a student file; all four absent if none. `InvocationTargetException` and `ExceptionInInitializerError` are unwrapped to the cause; `StackOverflowError` etc. are reported too |
 | `internal` | bug in the agent |
 
 ### Example
