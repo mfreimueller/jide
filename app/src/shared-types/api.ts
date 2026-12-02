@@ -117,7 +117,10 @@ export interface OpenedExercise {
   title: string;
   /** Raw Markdown of aufgabe.md. */
   assignment: string;
-  mainFile: string;
+  /** Missing in exercises with objectBench that have no main file: then there is no Ausführen. */
+  mainFile?: string;
+  /** Class diagram and object bench switched on (exercise.yaml objectBench). */
+  objectBench?: boolean;
   files: OpenedFile[];
   /** Read-only SVG diagrams, shown below the Java files. */
   images: OpenedImage[];

@@ -28,7 +28,7 @@ export interface PanelTestsState {
   last?: { results: TestResult[]; summary: { passed: number; total: number }; at: string };
   /** The code changed since the last run. */
   stale: boolean;
-  mainFile: string;
+  mainFile?: string;
 }
 
 /** Everything the detached panels show except the editor text; sent again after every change. */
@@ -59,7 +59,8 @@ export interface PanelInit {
   exercise: {
     id: string;
     title: string;
-    mainFile: string;
+    mainFile?: string;
+    objectBench?: boolean;
     /** The live editor contents, not the saved ones. */
     files: OpenedFile[];
     images: OpenedImage[];

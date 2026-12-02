@@ -145,6 +145,19 @@ describe("loadExercise", () => {
         'Aufgabe "o": exercise.yaml ist ungültig: objectBench muss true oder false sein (objectBench).',
       );
     });
+    it("rejects a harness without mainFile, allows it with mainFile", async () => {
+      const h = base + "harness:\n  appendTo: A.java\n  file: harness/x.java\n";
+      await expectError(await make("o", { yaml: h + "objectBench: true\n", harness: { "harness/x.java": "void main() {}" } }), 'Aufgabe "o": harness braucht eine mainFile.');
+      const ex = await loadExercise(await make("p", { yaml: (h + "objectBench: true\nmainFile: A.java\n").replace("id: o", "id: p"), harness: { "harness/x.java": "void main() {}" } }));
+      expect(ex.harness?.appendTo).toBe("A.java");
+    });
+    it("rejects io tests without mainFile, allows check tests", async () => {
+      const dir = await make("o", { yaml: base + "objectBench: true\n" });
+      await writeFile(path.join(dir, "tests.yaml"), "tests:\n  - name: x\n    type: io\n    expected: \"1\"\n");
+      await expectError(dir, 'Aufgabe "o": io-Tests brauchen eine mainFile.');
+      await writeFile(path.join(dir, "tests.yaml"), "tests:\n  - name: x\n    type: check\n    call: \"new A().toString()\"\n    expected: \"1\"\n");
+      expect((await loadExercise(dir)).tests).toHaveLength(1);
+    });
     it("still checks that a given mainFile is listed", async () => {
       await expectError(
         await make("o", { yaml: base + "mainFile: B.java\nobjectBench: true\n" }),
@@ -296,6 +309,6 @@ describe("listExercises", () => {
   it("lists the examples", async () => {
     const { exercises, errors } = await listExercises(examplesDir);
     expect(errors).toEqual([]);
-    expect(exercises.map((e) => e.id)).toEqual(["maximum", "summe"]);
+    expect(exercises.map((e) => e.id)).toEqual(["bankkonto", "maximum", "summe"]);
   });
 });

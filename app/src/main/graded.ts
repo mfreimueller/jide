@@ -11,7 +11,8 @@ export function gradedExercise(ex: Exercise, grade: StudentGradeResponse, deadli
     id: ex.id,
     title: ex.title,
     assignment: ex.assignment,
-    mainFile: ex.mainFile,
+    ...(ex.mainFile !== undefined ? { mainFile: ex.mainFile } : {}),
+    ...(ex.objectBench ? { objectBench: true } : {}),
     files: ex.files.map((f) => ({
       path: f.path,
       content: (f.editable ? handedIn.get(f.path) : undefined) ?? ex.originals[f.path] ?? "",

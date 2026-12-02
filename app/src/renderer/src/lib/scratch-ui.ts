@@ -17,6 +17,6 @@ export function importedLine(testCount: number, copied = false): string {
  * Only classes the student added can be deleted: never `Main.java`, the main file, or a class that came
  * with an imported exercise (`importedFiles`).
  */
-export function canDeleteClass(path: string, mainFile: string, importedFiles: readonly string[] = []): boolean {
+export function canDeleteClass(path: string, mainFile: string | undefined, importedFiles: readonly string[] = []): boolean {
   return path !== mainFile && path !== "Main.java" && !importedFiles.includes(path);
 }

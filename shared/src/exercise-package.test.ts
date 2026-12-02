@@ -10,11 +10,12 @@ describe("buildExerciseZip", () => {
   it("round trip: the student's code replaces the starter code, assignment and tests stay", async () => {
     const ex = await loadExercise(path.join(examplesDir, "summe"), { strict: true });
     const testsYaml = await readFile(path.join(examplesDir, "summe", "tests.yaml"), "utf8");
-    const mine = { [ex.mainFile]: "void main() { IO.println(\"mein Code\"); }\n" };
+    const main = ex.mainFile!;
+    const mine = { [main]: "void main() { IO.println(\"mein Code\"); }\n" };
 
     const pkg = await readExerciseZip(buildExerciseZip(ex, mine, testsYaml), { strict: true });
 
-    expect(pkg.exercise.originals[ex.mainFile]).toBe(mine[ex.mainFile]);
+    expect(pkg.exercise.originals[main]).toBe(mine[main]);
     expect(Object.keys(pkg.exercise.originals)).toEqual(Object.keys(ex.originals));
     expect(pkg.exercise.title).toBe(ex.title);
     expect(pkg.exercise.kind).toBe(ex.kind);
@@ -22,6 +23,17 @@ describe("buildExerciseZip", () => {
     expect(pkg.exercise.assignment).toBe(ex.assignment);
     expect(pkg.exercise.tests).toEqual(ex.tests);
     expect(pkg.exercise.tests?.length).toBeGreaterThan(0);
+  });
+
+  it("round trip of an objectBench exercise without main file keeps the flag and writes no mainFile", async () => {
+    const ex = await loadExercise(path.join(examplesDir, "bankkonto"), { strict: true });
+    expect(ex.mainFile).toBeUndefined();
+    const testsYaml = await readFile(path.join(examplesDir, "bankkonto", "tests.yaml"), "utf8");
+    const pkg = await readExerciseZip(buildExerciseZip(ex, { "Konto.java": "// meins\n" }, testsYaml), { strict: true });
+    expect(pkg.exercise.objectBench).toBe(true);
+    expect(pkg.exercise.mainFile).toBeUndefined();
+    expect(pkg.exercise.originals["Konto.java"]).toBe("// meins\n");
+    expect(pkg.exercise.tests).toEqual(ex.tests);
   });
 
   it("round trip with a harness: harness file and non-editable files are kept, editable ones replaced", async () => {

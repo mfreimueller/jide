@@ -1,0 +1,12 @@
+id: bankkonto
+title: "Bankkonto"
+files:
+  - path: Bank.java
+    editable: false
+  - path: Konto.java
+    editable: true
+  - path: Girokonto.java
+    editable: false
+  - path: Sparkonto.java
+    editable: false
+objectBench: true

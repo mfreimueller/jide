@@ -14,6 +14,8 @@ import {
   TIMEOUT_MESSAGE,
   declaresMainWithArgs,
   generateCheckCode,
+  generateStandaloneCheckCode,
+  NO_MAIN_IO_MESSAGE,
   checkResult,
   READ_TOO_MUCH_HINT,
   ioResult,
@@ -49,6 +51,16 @@ describe("generated check code", () => {
     expect(code).toContain("__jideRun(__jideW, 3, false, 700L, () -> (Object) (\nf(1)\n));");
     expect(code).toContain("__jideRun(__jideW, 5, true, 900L, () -> {\nreturn true;\n});");
     expect(code).toContain('__jideFile = "A.java"');
+  });
+  it("standalone class for exercises without a main file", () => {
+    const t1: CheckTestCase = { type: "check", name: "a", call: 'new Konto("A").getStand()', expected: "0", timeoutMs: 700 };
+    const code = generateStandaloneCheckCode([{ index: 0, test: t1 }]);
+    expect(code.startsWith("public class JideChecks {")).toBe(true);
+    expect(code).toContain("public static void main(String[] __jideArgs)");
+    expect(code).toContain("static final int __jideLines = 0;");
+    expect(code).toContain("static void __jideRun(");
+    expect(code).toContain("static String __jideText(");
+    expect(code).toContain('new Konto("A").getStand()');
   });
   it("parses and unescapes result lines", () => {
     const m = parseCheckResults("0\tval\ta\\tb\\nc\\\\d\t\n1\terr\tboom\t12\n");
@@ -259,5 +271,74 @@ describe.skipIf(!integration)("runTests (real helper and JDK)", () => {
     const tests = [call("c1", "maximum(1, 2)", "2"), io("i1", "", "maximum(3, 7) = 7"), call("c2", "maximum(1, 2)", "1")];
     const o = started(await run(await maximum(tests), "Maximum.java", MAX_OK));
     expect(o.results.map((r) => [r.name, r.status])).toEqual([["c1", "passed"], ["i1", "passed"], ["c2", "failed"]]);
+  });
+});
+
+describe.skipIf(!integration)("runTests without a main file (objectBench, real helper and JDK)", () => {
+  const helper = new HelperClient("java", jar);
+  afterAll(() => helper.shutdown());
+  const deps = { compile: (r: Parameters<HelperClient["compile"]>[0]) => helper.compile(r), javaPath: "java" };
+  const KONTO_SOLUTION_BODY = `    public void abheben(double betrag) {
+        if (betrag > stand) throw new IllegalArgumentException("Der Stand darf nicht negativ werden.");
+        stand = stand - betrag;
+    }`;
+
+  async function files(konto?: (starter: string) => string): Promise<{ ex: Exercise; list: { path: string; content: string }[] }> {
+    const ex = await loadExercise(resolve(root, "examples", "bankkonto"));
+    const list = ex.files.map((f) => ({
+      path: f.path,
+      content: f.path === "Konto.java" && konto ? konto(ex.originals[f.path]!) : ex.originals[f.path]!
+    }));
+    return { ex, list };
+  }
+
+  it("the bankkonto example has no main file and the starter fails exactly the abheben tests", async () => {
+    const { ex, list } = await files();
+    expect(ex.mainFile).toBeUndefined();
+    expect(ex.objectBench).toBe(true);
+    const o = await runTests(ex, list, deps);
+    if (!o.started) throw new Error(JSON.stringify(o.diagnostics));
+    const byName = Object.fromEntries(o.results.map((r) => [r.name, r.status]));
+    expect(byName["Konto mit Anfangsstand"]).toBe("passed");
+    expect(byName["einzahlen erhöht den Stand"]).toBe("passed");
+    expect(byName["Konto zählt die Konten"]).toBe("passed");
+    expect(byName["Bank kennt ihre Konten"]).toBe("passed");
+    expect(byName["abheben verringert den Stand"]).toBe("failed");
+    expect(byName["abheben bis genau 0"]).toBe("failed");
+    expect(byName["abheben über den Stand wirft eine Exception"]).toBe("failed");
+    expect(byName["abheben beim Girokonto"]).toBe("failed");
+  });
+
+  it("the reference solution passes every test", async () => {
+    const { ex, list } = await files((starter) =>
+      starter.replace(/    public void abheben\(double betrag\) \{[^}]*\}/, KONTO_SOLUTION_BODY)
+    );
+    const o = await runTests(ex, list, deps);
+    if (!o.started) throw new Error(JSON.stringify(o.diagnostics));
+    expect(o.summary).toEqual({ passed: ex.tests!.length, total: ex.tests!.length });
+  });
+
+  it("a compile error in a student class gives diagnostics, no run", async () => {
+    const { ex, list } = await files((s) => s.replace("stand = stand + betrag;", "stand = ;"));
+    const o = await runTests(ex, list, deps);
+    expect(o.started).toBe(false);
+    if (!o.started) expect(o.diagnostics.some((d) => d.file === "Konto.java" && d.origin === "student")).toBe(true);
+  });
+
+  it("a check that does not compile is a harness error, not a student error", async () => {
+    const { ex, list } = await files();
+    const broken: Exercise = { ...ex, tests: [{ type: "check", name: "kaputt", call: "new GibtEsNicht().x()", expected: "1", timeoutMs: 2000 }] };
+    const o = await runTests(broken, list, deps);
+    if (!o.started) throw new Error(JSON.stringify(o.diagnostics));
+    expect(o.results[0]!.status).toBe("error");
+    expect(o.results[0]!.message).toContain("Fehler im vorgegebenen Code");
+  });
+
+  it("io tests report an error without a main file", async () => {
+    const { ex, list } = await files();
+    const withIo: Exercise = { ...ex, tests: [{ type: "io", name: "io", input: "", expected: "x", match: "trimmed", timeoutMs: 1000 }] };
+    const o = await runTests(withIo, list, deps);
+    if (!o.started) throw new Error(JSON.stringify(o.diagnostics));
+    expect(o.results[0]).toMatchObject({ status: "error", message: NO_MAIN_IO_MESSAGE });
   });
 });

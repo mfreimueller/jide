@@ -19,6 +19,7 @@ export const TIMEOUT_MESSAGE = "Dein Programm hat zu lange gebraucht (Endlosschl
 export const OUTPUT_LIMIT_MESSAGE = "Dein Programm hat sehr viel ausgegeben und wurde gestoppt (Endlosschleife?).";
 export const EARLY_EXIT_MESSAGE = "Das Programm wurde vorzeitig beendet.";
 export const MAIN_CLASH_MESSAGE = "Für die Tests darf deine Datei keine Methode main(String[] args) haben.";
+export const NO_MAIN_IO_MESSAGE = "io-Tests brauchen eine mainFile.";
 const HARNESS_PREFIX = "Fehler im vorgegebenen Code";
 
 export interface TestRunDeps {
@@ -122,6 +123,24 @@ export function generateCheckCode(
     "}",
     ""
   ].join("\n");
+}
+
+/** Name of the generated, hidden test class of exercises without a main file (objectBench). */
+export const CHECK_CLASS = "JideChecks";
+export const CHECK_FILE = `${CHECK_CLASS}.java`;
+
+/**
+ * Check code as a standalone class `JideChecks` with `public static void main(String[])` (exercises without
+ * a main file). `call` and `code` of the tests then see the student's classes like any other code. Student
+ * stack lines are not mapped (there is no single student main file).
+ */
+export function generateStandaloneCheckCode(tests: { index: number; test: CheckTestCase }[]): string {
+  const inst = generateCheckCode(tests, "", 0);
+  const body = inst
+    .replace(/^final /gm, "static final ")
+    .replace(/^(String|void) __jide/gm, "static $1 __jide")
+    .replace("void main(String[] __jideArgs)", "public static void main(String[] __jideArgs)");
+  return `public class ${CHECK_CLASS} {\n${body}}\n`;
 }
 
 /** True if the (comment-stripped) source declares a `main` taking a String array. */
@@ -327,6 +346,8 @@ async function compileInto(
 ): Promise<CompileOutcome> {
   const r = await deps.compile({ files, ...(harness ? { harness } : {}), outDir });
   if (r.success) return { kind: "ok" };
+  // The hidden test class is an ordinary file for the helper; its errors are harness errors.
+  r.diagnostics = r.diagnostics.map((d) => (d.file === CHECK_FILE ? { ...d, origin: "harness" as const } : d));
   const errors = r.diagnostics.filter((d) => d.severity === "error");
   if (errors.some((d) => d.origin === "student")) return { kind: "student", diagnostics: r.diagnostics };
   const h = errors.find((d) => d.origin === "harness");
@@ -356,8 +377,8 @@ function removeDir(dir: string): Promise<void> {
  */
 export async function runTests(ex: Exercise, files: { path: string; content: string }[], deps: TestRunDeps): Promise<TestOutcome> {
   const tests = ex.tests ?? [];
-  const mainContent = files.find((f) => f.path === ex.mainFile)?.content ?? "";
-  const mainFileName = basename(ex.mainFile);
+  const mainContent = ex.mainFile === undefined ? "" : (files.find((f) => f.path === ex.mainFile)?.content ?? "");
+  const mainFileName = ex.mainFile === undefined ? "" : basename(ex.mainFile);
   const mainClass = mainFileName.replace(/\.java$/, "");
   const studentLines = lineCount(mainContent);
 
@@ -372,7 +393,9 @@ export async function runTests(ex: Exercise, files: { path: string; content: str
   try {
     // 1. io tests: compiled like "Ausführen", with the exercise's own harness.
     let ioDir: string | undefined;
-    if (io.length > 0) {
+    if (io.length > 0 && ex.mainFile === undefined) {
+      fail(io, NO_MAIN_IO_MESSAGE);
+    } else if (io.length > 0) {
       ioDir = await freshDir(ex, "test-io");
       dirs.push(ioDir);
       const harness =
@@ -388,7 +411,17 @@ export async function runTests(ex: Exercise, files: { path: string; content: str
     // 2. check tests: the generated code is appended instead of the harness.
     let checkDir: string | undefined;
     if (checks.length > 0) {
-      if (declaresMainWithArgs(mainContent)) {
+      if (ex.mainFile === undefined) {
+        checkDir = await freshDir(ex, "test-check");
+        dirs.push(checkDir);
+        const code = generateStandaloneCheckCode(checks as { index: number; test: CheckTestCase }[]);
+        const c = await compileInto(deps, [...files, { path: CHECK_FILE, content: code }], undefined, checkDir);
+        if (c.kind === "student") return { started: false, diagnostics: c.diagnostics.filter((d) => d.file !== CHECK_FILE) };
+        if (c.kind === "harness") {
+          fail(checks, c.message);
+          checkDir = undefined;
+        }
+      } else if (declaresMainWithArgs(mainContent)) {
         fail(checks, MAIN_CLASH_MESSAGE);
       } else {
         checkDir = await freshDir(ex, "test-check");
@@ -414,7 +447,7 @@ export async function runTests(ex: Exercise, files: { path: string; content: str
     if (checkDir) {
       const resultsPath = join(checkDir, RESULTS_FILE);
       const limit = checks.reduce((sum, c) => sum + c.test.timeoutMs, 0) + CHECK_SLACK_MS;
-      await runCheckProcess(deps, checkDir, mainClass, resultsPath, limit);
+      await runCheckProcess(deps, checkDir, ex.mainFile === undefined ? CHECK_CLASS : mainClass, resultsPath, limit);
       let text = "";
       try {
         text = await readFile(resultsPath, "utf8");

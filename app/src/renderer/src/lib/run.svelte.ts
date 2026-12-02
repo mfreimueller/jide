@@ -27,7 +27,7 @@ export class RunController {
     private readonly session: EditorSession,
     private readonly problems: LiveCompiler,
     private readonly exerciseId: string,
-    private readonly mainFile: string,
+    private readonly mainFile: string | undefined,
     private readonly showTab: (tab: "Konsole" | "Probleme") => void
   ) {
     this.console = new ConsoleTerm(
@@ -39,7 +39,7 @@ export class RunController {
   }
 
   async start(): Promise<void> {
-    if (this.state !== "idle") return;
+    if (this.state !== "idle" || this.mainFile === undefined) return;
     eventLog.add("Ausführen gedrückt");
     this.state = "starting";
     this.console.clear(); // each run starts with an empty console

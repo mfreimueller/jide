@@ -361,9 +361,10 @@ export class ScratchStore {
       const config: Record<string, unknown> = {
         id,
         title: ex.title,
-        files: ex.files.map((f) => ({ path: f.path, editable: f.editable })),
-        mainFile: ex.mainFile
+        files: ex.files.map((f) => ({ path: f.path, editable: f.editable }))
       };
+      if (ex.mainFile !== undefined) config["mainFile"] = ex.mainFile;
+      if (ex.objectBench !== undefined) config["objectBench"] = ex.objectBench;
       if (ex.harness) config["harness"] = ex.harness;
       if (ex.images.length > 0) config["images"] = ex.images;
       const kind = kindOverride ?? ex.kind;

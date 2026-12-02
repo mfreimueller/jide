@@ -42,7 +42,7 @@ describe("projectFileName", () => {
 describe("saveProject", () => {
   it("round trip: the saved workspace code is what Importieren brings back, with assignment and tests", async () => {
     const mine = 'void main() { IO.println("meins"); }\n';
-    await saveFile(ex, join(tmp, "ws"), ex.mainFile, mine);
+    await saveFile(ex, join(tmp, "ws"), ex.mainFile!, mine);
     const d = deps();
     expect(await saveProject(ex.id, d)).toEqual({ ok: true });
     const zip = d.written.get(join(tmp, "out.zip"))!;
@@ -52,12 +52,12 @@ describe("saveProject", () => {
     const r = await store.importExercise("zip", join(tmp, "out.zip"));
     expect(r.ok).toBe(true);
     const imported = (await store.find((r as { id: string }).id))!;
-    expect(imported.originals[ex.mainFile]).toBe(mine);
+    expect(imported.originals[ex.mainFile!]).toBe(mine);
     expect(imported.assignment).toBe(ex.assignment);
     expect(imported.tests).toEqual(ex.tests);
     expect(imported.tests?.length).toBeGreaterThan(0);
     expect((await store.importedInfo(imported.id))?.tests).toBe(ex.tests?.length);
-    expect(await readFile(join(imported.dir, "files", ex.mainFile), "utf8")).toBe(mine);
+    expect(await readFile(join(imported.dir, "files", ex.mainFile!), "utf8")).toBe(mine);
   });
 
   it("proposes the title as file name and writes nothing when the dialog is canceled", async () => {
@@ -85,13 +85,13 @@ describe("saveProject", () => {
   });
 
   it("a graded exercise saves the graded hand-in; a refused graded view shows its message", async () => {
-    const grade = { files: [{ path: ex.mainFile, content: "// abgegeben\n" }] };
+    const grade = { files: [{ path: ex.mainFile!, content: "// abgegeben\n" }] };
     const d = deps({ gradedView: async () => ({ ok: true, grade } as never) });
     await saveProject(ex.id, d);
     const store = new ScratchStore(join(tmp, "scratch"));
     await writeFile(join(tmp, "g.zip"), d.written.get(join(tmp, "out.zip"))!);
     const r = (await store.importExercise("zip", join(tmp, "g.zip"))) as { id: string };
-    expect((await store.find(r.id))!.originals[ex.mainFile]).toBe("// abgegeben\n");
+    expect((await store.find(r.id))!.originals[ex.mainFile!]).toBe("// abgegeben\n");
 
     expect(await saveProject(ex.id, deps({ gradedView: async () => ({ ok: false, message: "Offline." }) }))).toEqual({ ok: false, message: "Offline." });
   });

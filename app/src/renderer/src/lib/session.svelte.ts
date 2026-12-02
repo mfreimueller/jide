@@ -87,17 +87,24 @@ export class EditorSession {
     this.openTabs = this.openTabs.filter((p) => p !== path);
     if (wasActive) {
       this.active = "";
-      this.openFile(this.exercise.mainFile);
+      this.openFirst();
     }
     model.dispose();
     this.models.delete(path);
     this.finish();
   }
 
+  /** The main file, or without one (objectBench) the first file. */
+  private openFirst(): void {
+    const first = this.exercise.mainFile ?? this.files[0]?.path;
+    if (first !== undefined) this.openFile(first);
+  }
+
   attach(editor: Editor): void {
     this.editor = editor;
     if (this.exercise.graded) this.zones = new CommentZones(editor);
-    this.openFile(this.active || this.exercise.mainFile);
+    if (this.active) this.openFile(this.active);
+    else this.openFirst();
   }
 
   /** The editor component goes away (Code panel detached): the models and the tabs stay. */

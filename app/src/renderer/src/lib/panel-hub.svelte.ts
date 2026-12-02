@@ -88,7 +88,7 @@ export class PanelHub {
               state: tests.state,
               ...(tests.last ? { last: { results: tests.last.results, summary: tests.last.summary, at: tests.last.at } } : {}),
               stale: tests.stale,
-              mainFile: tests.mainFile
+              ...(tests.mainFile !== undefined ? { mainFile: tests.mainFile } : {})
             }
           }
         : {}),
@@ -103,7 +103,8 @@ export class PanelHub {
       exercise: {
         id: exercise.id,
         title: exercise.title,
-        mainFile: exercise.mainFile,
+        ...(exercise.mainFile !== undefined ? { mainFile: exercise.mainFile } : {}),
+        ...(exercise.objectBench ? { objectBench: true } : {}),
         files: session.files.map((f) => ({ path: f.path, editable: f.editable, content: contents.get(f.path) ?? f.content })),
         // the exercise comes from a $state in App: a proxy cannot be sent
         images: $state.snapshot(exercise.images)

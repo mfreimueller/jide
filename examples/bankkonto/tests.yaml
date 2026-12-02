@@ -1,0 +1,58 @@
+tests:
+  - name: "Konto mit Anfangsstand"
+    type: check
+    call: 'new Konto("Anna", 100).getStand()'
+    expected: "100.0"
+  - name: "einzahlen erhöht den Stand"
+    type: check
+    code: |
+      Konto k = new Konto("Anna");
+      k.einzahlen(50);
+      return k.getStand() == 50;
+  - name: "Konto zählt die Konten"
+    type: check
+    code: |
+      int vorher = Konto.getAnzahlKonten();
+      new Konto("Ben");
+      return Konto.getAnzahlKonten() == vorher + 1;
+  - name: "abheben verringert den Stand"
+    type: check
+    code: |
+      Konto k = new Konto("Anna", 100);
+      k.abheben(30);
+      return k.getStand() == 70;
+  - name: "abheben bis genau 0"
+    type: check
+    code: |
+      Konto k = new Konto("Anna", 100);
+      k.abheben(100);
+      return k.getStand() == 0;
+  - name: "abheben über den Stand wirft eine Exception"
+    type: check
+    code: |
+      Konto k = new Konto("Anna", 100);
+      try {
+          k.abheben(150);
+          return false;
+      } catch (IllegalArgumentException e) {
+          return "Der Stand darf nicht negativ werden.".equals(e.getMessage()) && k.getStand() == 100;
+      }
+  - name: "abheben beim Girokonto"
+    type: check
+    code: |
+      Konto k = new Girokonto("Gerda", 50);
+      k.abheben(20);
+      boolean ok = k.getStand() == 30;
+      try {
+          k.abheben(80);
+          return false;
+      } catch (IllegalArgumentException e) {
+          return ok;
+      }
+  - name: "Bank kennt ihre Konten"
+    type: check
+    code: |
+      Bank b = new Bank();
+      Konto k = new Sparkonto("Sven", 200, 0.02);
+      b.addKonto(k);
+      return b.getKonto(0) == k;

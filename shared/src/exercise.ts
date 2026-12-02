@@ -146,6 +146,7 @@ export function parseExerciseConfig(raw: string, name = "?", opts: ParseOptions 
   if (config.mainFile === undefined) {
     if (config.objectBench !== true) fail("exercise.yaml ist ungültig: mainFile fehlt oder ist kein Text (mainFile).");
   } else if (!seen.has(config.mainFile)) fail(`mainFile "${config.mainFile}" ist nicht in files aufgeführt.`);
+  if (config.harness && config.mainFile === undefined) fail("harness braucht eine mainFile.");
   if (config.harness && !seen.has(config.harness.appendTo)) {
     fail(`harness.appendTo "${config.harness.appendTo}" ist nicht in files aufgeführt.`);
   }
@@ -210,6 +211,7 @@ export async function loadExercise(dir: string, opts: ParseOptions = {}): Promis
   let tests: TestCase[] | undefined;
   const testsPath = path.join(dir, "tests.yaml");
   if (await isFile(testsPath)) tests = parseTestsConfig(await readFile(testsPath, "utf8"), name);
+  if (config.mainFile === undefined && tests?.some((t) => t.type === "io")) fail("io-Tests brauchen eine mainFile.");
 
   return { ...config, images: config.images ?? [], imageContents, dir, assignment, harnessContent, originals, tests };
 }
