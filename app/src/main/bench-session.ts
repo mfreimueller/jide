@@ -359,7 +359,7 @@ export class BenchSession {
     echo: string
   ): Promise<{ ok: true; response: AgentResponse } | { ok: false; fail: BenchFail }> {
     this.newBatcher(gen);
-    this.writeConsole([{ op: "system", text: echo }]);
+    this.writeConsole([{ op: "call", text: echo }]);
     return this.ask(link, gen, msg, true);
   }
 

@@ -21,6 +21,8 @@ export class ConsoleTerm {
   private buffer = "";
   private inputEnabled = false;
   private atLineStart = true;
+  /** An object bench `▶` line is open (see the `call` op). */
+  private callOpen = false;
   private opened = false;
   private readonly stopSchemeWatch: () => void;
   private onLine: (line: string) => void = () => undefined;
@@ -142,23 +144,38 @@ export class ConsoleTerm {
         this.term.write(op.running ? "\x1b[?25h" : "\x1b[?25l");
         break;
       case "system":
+        this.callOpen = false;
         this.line(SYSTEM_COLOR + op.text + RESET);
         break;
       case "error":
+        this.callOpen = false;
         this.line(ERROR_COLOR + op.text + RESET);
         break;
+      case "call":
+        this.term.write((this.atLineStart ? "" : "\r\n") + SYSTEM_COLOR + op.text + RESET);
+        this.atLineStart = false;
+        this.callOpen = true;
+        break;
       case "result":
-        this.line(RESULT_COLOR + op.text + RESET);
+        if (this.callOpen) {
+          // No output since the `▶` line: the result goes on the same line.
+          this.term.write(" " + RESULT_COLOR + op.text + RESET + "\r\n");
+          this.atLineStart = true;
+          this.callOpen = false;
+        } else this.line(RESULT_COLOR + op.text + RESET);
         break;
       case "output":
+        this.closeCall();
         this.term.write(op.stream === "stderr" ? ERROR_COLOR + op.text + RESET : op.text);
         this.atLineStart = op.text.endsWith("\n");
         break;
       case "echo":
+        this.closeCall();
         this.term.write(op.text);
         this.atLineStart = op.text.endsWith("\n");
         break;
       case "clear":
+        this.callOpen = false;
         this.term.reset();
         this.atLineStart = true;
         this.buffer = "";
@@ -170,6 +187,14 @@ export class ConsoleTerm {
   dispose(): void {
     this.stopSchemeWatch();
     this.term.dispose();
+  }
+
+  /** Program output or typed input after an open `▶` line starts on a new line. */
+  private closeCall(): void {
+    if (!this.callOpen) return;
+    this.term.write("\r\n");
+    this.atLineStart = true;
+    this.callOpen = false;
   }
 
   /** A whole line of our own (never glued to unfinished program output). */

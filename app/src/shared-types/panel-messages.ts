@@ -10,6 +10,11 @@ import type { OutlineClass } from "./outline";
 export type ConsoleOp =
   | { op: "system"; text: string }
   | { op: "error"; text: string }
+  /**
+   * Grey `▶` line of an object bench action, left open: without program output the following `result`
+   * is appended to the same line; output starts on a new line.
+   */
+  | { op: "call"; text: string }
   /** Green line: the result of an object bench action (` → 150.0`). */
   | { op: "result"; text: string }
   | { op: "output"; stream: "stdout" | "stderr"; text: string }

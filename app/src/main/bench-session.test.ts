@@ -97,7 +97,7 @@ describe("BenchSession lifecycle", () => {
       objects: [{ name: "konto1", ref: 1, className: "Konto" }]
     });
     expect(t.texts()).toEqual(['▶ new Konto("Anna")', " → konto1"]);
-    expect(t.console_()[0]!.op).toBe("system");
+    expect(t.console_()[0]!.op).toBe("call");
     expect(t.console_()[1]!.op).toBe("result");
   });
 
@@ -190,7 +190,7 @@ describe("BenchSession lifecycle", () => {
     });
     const tail = t.console_().slice(-3);
     expect(tail.map((o) => [o.op, "text" in o ? o.text : ""])).toEqual([
-      ["system", "▶ konto1.abheben(5)"],
+      ["call", "▶ konto1.abheben(5)"],
       ["error", "✕ IllegalArgumentException: Der Stand darf nicht negativ werden."],
       ["error", "    bei Konto.abheben (Konto.java, Zeile 18)"]
     ]);
