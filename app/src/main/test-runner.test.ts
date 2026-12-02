@@ -218,7 +218,7 @@ describe.skipIf(!integration)("runTests (real helper and JDK)", () => {
 
   it("io: pass", async () => {
     const o = started(await run(await summe([io("3+4", "3\n4\n", "Summe: 7")]), "Summe.java", SUMME_OK));
-    expect(o.results).toEqual([{ name: "3+4", status: "passed" }]);
+    expect(o.results).toEqual([{ name: "3+4", status: "passed", input: "3\n4\n", actual: "Summe: 7\n" }]);
     expect(o.summary).toEqual({ passed: 1, total: 1 });
   });
 
@@ -269,7 +269,7 @@ describe.skipIf(!integration)("runTests (real helper and JDK)", () => {
 
   it("check: fail shows expected and actual", async () => {
     const o = started(await run(await maximum([call("m", "maximum(3, 7)", "7")]), "Maximum.java", "int maximum(int a, int b) {\n    return a;\n}\n"));
-    expect(o.results[0]).toEqual({ name: "m", status: "failed", expected: "7", actual: "3", match: "value" });
+    expect(o.results[0]).toEqual({ name: "m", status: "failed", call: "maximum(3, 7)", expected: "7", actual: "3", match: "value" });
   });
 
   it("check: exception with line number", async () => {
@@ -325,7 +325,7 @@ describe.skipIf(!integration)("runTests (real helper and JDK)", () => {
   it("check: a main(String[] args) in the student's file", async () => {
     const src = MAX_OK + "\nvoid main(String[] args) {\n}\n";
     const o = started(await run(await maximum([call("a", "maximum(1, 2)", "2")]), "Maximum.java", src));
-    expect(o.results[0]).toEqual({ name: "a", status: "error", message: MAIN_CLASH_MESSAGE });
+    expect(o.results[0]).toEqual({ name: "a", status: "error", call: "maximum(1, 2)", message: MAIN_CLASH_MESSAGE });
   });
 
   it("mixes io and check tests in the order of tests.yaml", async () => {
@@ -403,7 +403,9 @@ describe.skipIf(!integration)("runTests without a main file (objectBench, real h
     };
     const o = await runTests(tricky, list, deps);
     if (!o.started) throw new Error(JSON.stringify(o.diagnostics));
-    expect(o.results).toEqual([{ name: "roh", status: "passed" }]);
+    expect(o.results).toEqual([
+      { name: "roh", status: "passed", code: 'final int x = 5;\nString s = "a";\nreturn x == 5 && s.equals("a");' }
+    ]);
   });
 
   it("an exception in a student class names the student file and line", async () => {
