@@ -12,7 +12,8 @@
     classes,
     uncompiled,
     onOpen,
-    onMember
+    onMember,
+    memberDisabled
   }: {
     /** Another tab is shown; the diagram stays mounted so positions and selection survive tab switches. */
     hidden?: boolean;
@@ -28,6 +29,8 @@
      * Without it the entries are shown disabled.
      */
     onMember?: (cls: OutlineClass, kind: "constructor" | "static", member: OutlineMember) => void;
+    /** The bench cannot be used right now (a program runs, a call is busy): entries are disabled with this tooltip. */
+    memberDisabled?: string;
   } = $props();
 
   /** Positions the student gave by dragging (persisted on this laptop). */
@@ -243,13 +246,13 @@
     {#if menuData.constructors.length > 0}
       <div class="section" role="presentation">Objekt erzeugen</div>
       {#each menuData.constructors as e (e.label)}
-        <button class="item mono" role="menuitem" disabled={!onMember} onclick={() => choose(c, "constructor", e.member)} data-testid="class-menu-constructor">{e.label}</button>
+        <button class="item mono" role="menuitem" disabled={!onMember || !!memberDisabled} title={memberDisabled} onclick={() => choose(c, "constructor", e.member)} data-testid="class-menu-constructor">{e.label}</button>
       {/each}
     {/if}
     {#if menuData.statics.length > 0}
       <div class="section" role="presentation">Statische Methoden</div>
       {#each menuData.statics as e (e.label)}
-        <button class="item mono" role="menuitem" disabled={!onMember} onclick={() => choose(c, "static", e.member)} data-testid="class-menu-static">{e.label}</button>
+        <button class="item mono" role="menuitem" disabled={!onMember || !!memberDisabled} title={memberDisabled} onclick={() => choose(c, "static", e.member)} data-testid="class-menu-static">{e.label}</button>
       {/each}
     {/if}
     {#if menuData.constructors.length > 0 || menuData.statics.length > 0}

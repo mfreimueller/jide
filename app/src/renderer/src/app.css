@@ -66,6 +66,12 @@
   --diagram-box: #ffffff;
   --diagram-box-border: #b9bdc3;
   --diagram-arrow: #6b7079;
+
+  /* object bench (M15, Figma 37-40) */
+  --obj-bg: #fbeaea;
+  --obj-border: #e0a5a5;
+  --obj-name: #8e1f1f;
+  --obj-class: #a24a4a;
 }
 
 /* Dark palette: follows the OS, or the choice in the menu Ansicht > Darstellung (main sets nativeTheme.themeSource). */
@@ -122,6 +128,10 @@
     --diagram-box: #18191b;
     --diagram-box-border: #4a4e55;
     --diagram-arrow: #8b8d98;
+    --obj-bg: #3b1a1c;
+    --obj-border: #7a3a3d;
+    --obj-name: #ffb0b0;
+    --obj-class: #e89a9a;
   }
 }
 

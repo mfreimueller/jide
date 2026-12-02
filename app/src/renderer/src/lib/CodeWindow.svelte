@@ -100,6 +100,7 @@
       classes={state.classes.classes ?? undefined}
       uncompiled={new Set(state.classes.uncompiled)}
       onOpen={(path, line) => send({ kind: "open-at", path, line })}
+      memberDisabled="Die Objektbank gibt es nur im Hauptfenster, nicht im eigenen Code-Fenster."
     />
   {/if}
   {#if !session.editorVisible && session.active !== CLASSES_TAB}

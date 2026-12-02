@@ -9,6 +9,8 @@
   import GradeChip from "./GradeChip.svelte";
   import { handInToast } from "./exam-ui";
   import AssignmentPanel from "./AssignmentPanel.svelte";
+  import BenchUi from "./BenchUi.svelte";
+  import { BenchController } from "./bench.svelte";
   import BottomPanel from "./BottomPanel.svelte";
   import ClassDiagram from "./ClassDiagram.svelte";
   import CodeEditor from "./CodeEditor.svelte";
@@ -95,8 +97,16 @@
   const tests = exercise.hasTests && allowTests
     ? new TestController(session, problems, run, exercise.id, exercise.mainFile, (t) => (bottomTab = t))
     : undefined;
+  // objectBench: the object bench of the Klassen tab (not in the graded view)
+  // svelte-ignore state_referenced_locally
+  const bench =
+    exercise.objectBench === true && !graded
+      ? new BenchController(session, problems, exercise.id, (t) => (bottomTab = t), () => run.state !== "idle")
+      : undefined;
+  let benchUi = $state<BenchUi>();
   const errorsByFile = $derived(problems.errorsByFile);
   onDestroy(() => {
+    bench?.dispose();
     tests?.dispose();
     run.dispose();
     problems.dispose();
@@ -580,7 +590,12 @@
           classes={problems.outline}
           uncompiled={problems.uncompiled}
           onOpen={(file, line) => session.openAt(file, line)}
+          onMember={bench ? (c, kind, m) => benchUi?.start(c, kind, m) : undefined}
+          memberDisabled={bench?.disabledReason}
         />
+        {#if bench}
+          <BenchUi bind:this={benchUi} {bench} classes={problems.outline} hidden={session.active !== CLASSES_TAB} />
+        {/if}
       {/if}
       {#if !session.editorVisible && session.active !== CLASSES_TAB}
         {#each session.images.filter((i) => i.path === session.active) as img (img.path)}

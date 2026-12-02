@@ -98,7 +98,7 @@ test("dragging a box is kept when the exercise is opened again (only locally)", 
   expect(Math.abs(after.y - moved.y)).toBeLessThan(2);
 });
 
-test("right click selects a class and lists constructors (disabled) and static methods", async () => {
+test("right click selects a class and lists constructors and static methods", async () => {
   const { page } = await openBank();
   await box(page, "Konto").click({ button: "right" });
   await expect(page.getByTestId("class-menu")).toBeVisible();
@@ -107,9 +107,9 @@ test("right click selects a class and lists constructors (disabled) and static m
   await expect(ctors).toHaveCount(2);
   await expect(ctors.nth(0)).toHaveText("new Konto(String inhaber)");
   await expect(ctors.nth(1)).toHaveText("new Konto(String inhaber, double stand)");
-  await expect(ctors.nth(0)).toBeDisabled();
+  await expect(ctors.nth(0)).toBeEnabled();
   await expect(page.getByTestId("class-menu-static")).toHaveText("int getAnzahlKonten()");
-  await expect(page.getByTestId("class-menu-static")).toBeDisabled();
+  await expect(page.getByTestId("class-menu-static")).toBeEnabled();
   await expect(page.getByTestId("class-menu")).toContainText("Objekt erzeugen");
   await expect(page.getByTestId("class-menu")).toContainText("Statische Methoden");
   await expect(page.getByTestId("class-menu-open")).toBeEnabled();
