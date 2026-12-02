@@ -305,7 +305,8 @@ export function checkResult(test: CheckTestCase, r: CheckLine | undefined): Test
       return { name, status: "failed", message: "Die Prüfung war nicht erfüllt." };
     case "val": {
       if ("call" in test && normaliseDecimal(r.payload.trim()) === normaliseDecimal(test.expected.trim())) return { name, status: "passed" };
-      return { name, status: "failed", expected: "call" in test ? test.expected : "", actual: r.payload };
+      if ("call" in test) return { name, status: "failed", expected: test.expected, actual: r.payload, match: "value" };
+      return { name, status: "failed", expected: "", actual: r.payload };
     }
     default:
       return { name, status: "error", message: EARLY_EXIT_MESSAGE };

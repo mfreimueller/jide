@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { TestResult } from "../../../shared-types/api";
   import TestDiff from "./TestDiff.svelte";
-  import { failSummary, firstDiffIndex, hasLineDiff, MSG_NOTE_CONTAINS } from "./diff-view";
+  import { failSummary, firstDiffIndex, hasLineDiff, MSG_NOTE_CONTAINS, visibleBreaks } from "./diff-view";
   import { allPassed, countLabel, MSG_TESTS_FAILED, MSG_TESTS_OK } from "./test-state";
 
   /** The result list of the Tests panel; the same in the bottom panel and in the Tests window. */
@@ -47,7 +47,7 @@
             >
               <span class="chev">{open ? "⌄" : "›"}</span>
               <span class="tname">{r.name}</span>
-              <span class="tsum">{failSummary(r.input)}</span>
+              <span class="tsum">{failSummary(r.input, r.match)}</span>
             </button>
             {#if open}
               <TestDiff actual={r.actual ?? ""} expected={r.expected ?? ""} match={r.match} />
@@ -73,8 +73,13 @@
             </div>
             {#if r.status === "failed" && (r.expected !== undefined || r.actual !== undefined)}
               <div class="tdetail" data-testid="test-detail">
-                <div><span class="lbl">erwartet:</span> <span class="val">{r.expected ?? ""}</span></div>
-                <div><span class="lbl">dein Ergebnis:</span> <span class="val">{r.actual ?? ""}</span></div>
+                {#if r.match === "contains"}
+                  <div><span class="lbl">erwartet:</span> <span class="val">{#each visibleBreaks(r.expected ?? "") as s}<span class={s.kind}>{s.text}</span>{/each}</span></div>
+                  <div><span class="lbl">dein Ergebnis:</span> <span class="val">{#each visibleBreaks(r.actual ?? "") as s}<span class={s.kind}>{s.text}</span>{/each}</span></div>
+                {:else}
+                  <div><span class="lbl">erwartet:</span> <span class="val">{r.expected ?? ""}</span></div>
+                  <div><span class="lbl">dein Ergebnis:</span> <span class="val">{r.actual ?? ""}</span></div>
+                {/if}
               </div>
               {#if r.match === "contains"}
                 <div class="tnote" data-testid="test-note">{MSG_NOTE_CONTAINS}</div>
@@ -153,6 +158,9 @@
     overflow-wrap: anywhere;
     max-height: 5.5em;
     overflow-y: auto;
+  }
+  .tdetail .ws {
+    color: var(--text-faint);
   }
   .tdetail .lbl {
     color: var(--text-faint);

@@ -1,9 +1,8 @@
 <script lang="ts">
-  import type { DiffMode } from "@jide/shared/output-diff";
-  import { diffNote, diffViewRows, type DiffSegment } from "./diff-view";
+  import { diffNote, diffViewRows, type DiffSegment, type ResultDiffMode } from "./diff-view";
 
   // T34: expected vs. actual output of a failed io test, line by line (Figma screen 16).
-  let { actual, expected, match }: { actual: string; expected: string; match: DiffMode } = $props();
+  let { actual, expected, match }: { actual: string; expected: string; match: ResultDiffMode } = $props();
 
   const rows = $derived(diffViewRows(actual, expected, match));
 </script>
@@ -12,7 +11,7 @@
 
 <div class="diff" data-testid="test-diff">
   <div class="head">ERWARTET</div>
-  <div class="head">DEINE AUSGABE</div>
+  <div class="head">{match === "value" ? "DEIN ERGEBNIS" : "DEINE AUSGABE"}</div>
   <div class="head"></div>
   {#each rows as r}
     <div class="cell exp {r.kind}" data-testid="diff-row" data-kind={r.kind}>{@render cell(r.expected)}</div>

@@ -13,7 +13,13 @@ export const MSG_NOTE_NORMALISED =
 export const MSG_NOTE_EXACT = "Hier muss die Ausgabe genau übereinstimmen.";
 export const MSG_NOTE_CONTAINS = "Dieser Text kommt in deiner Ausgabe nicht vor.";
 
-export function diffNote(mode: DiffMode): string {
+export const MSG_NOTE_VALUE = "Leerzeichen am Anfang und Ende werden nicht verglichen. 3,5 und 3.5 gelten als gleich.";
+
+/** The diff modes of the shared output diff plus "value" (a failed check test comparing a return value). */
+export type ResultDiffMode = DiffMode | "value";
+
+export function diffNote(mode: ResultDiffMode): string {
+  if (mode === "value") return MSG_NOTE_VALUE;
   return mode === "exact" ? MSG_NOTE_EXACT : MSG_NOTE_NORMALISED;
 }
 
@@ -26,7 +32,8 @@ export function inputLabel(input: string): string {
 }
 
 /** The grey summary after the test name. */
-export function failSummary(input: string | undefined): string {
+export function failSummary(input: string | undefined, match?: string): string {
+  if (match === "value") return "Ergebnis stimmt nicht";
   const label = inputLabel(input ?? "");
   return label === "" ? "Ausgabe stimmt nicht" : `Eingabe: ${label} · Ausgabe stimmt nicht`;
 }
@@ -37,30 +44,47 @@ export function firstDiffIndex(results: { status: string; match?: string; input?
 }
 
 /** True for failed io results of a new run with a mode that has a line diff (not `contains`, not old results). */
-export function hasLineDiff(r: { status: string; match?: string }): r is { status: string; match: DiffMode } {
-  return r.status === "failed" && (r.match === "exact" || r.match === "trimmed" || r.match === "lines");
+export function hasLineDiff(r: { status: string; match?: string }): r is { status: string; match: ResultDiffMode } {
+  return (
+    r.status === "failed" &&
+    (r.match === "exact" || r.match === "trimmed" || r.match === "lines" || r.match === "value")
+  );
 }
 
 /**
- * Cuts one cell text into styled pieces. `mark` bolds a [start, end) range (characters that differ);
- * `showTrailingWs` renders whitespace at the end of the line as grey dots (exact mode).
+ * Cuts one cell text into styled pieces. `mark` bolds a [start, end) range (characters that differ).
+ * `showWs` (exact mode) renders invisible whitespace as grey symbols (space "·", tab "→"): leading and trailing
+ * whitespace, runs of 2+ spaces/tabs inside the line, and any single tab. A single space between words stays plain.
+ * An empty line becomes a lone grey "⏎" so empty rows stay visible. Whitespace wins over `mark`.
  */
-export function cellSegments(text: string, mark: [number, number] | null, showTrailingWs: boolean): DiffSegment[] {
-  const len = text.length;
-  const wsStart = showTrailingWs ? len - (/[ \t]*$/.exec(text)![0].length) : len;
-  const cuts = new Set<number>([0, len, wsStart]);
-  if (mark && mark[1] > mark[0]) {
-    cuts.add(mark[0]);
-    cuts.add(mark[1]);
+export function cellSegments(text: string, mark: [number, number] | null, showWs: boolean): DiffSegment[] {
+  if (text === "") return showWs ? [{ text: "⏎", kind: "ws" }] : [];
+  const kinds: DiffSegmentKind[] = Array.from({ length: text.length }, (_, i) =>
+    mark && i >= mark[0] && i < mark[1] ? "mark" : "plain",
+  );
+  if (showWs) {
+    for (const m of text.matchAll(/^[ \t]+|[ \t]+$|[ \t]{2,}|\t/g)) {
+      for (let i = m.index; i < m.index + m[0].length; i++) kinds[i] = "ws";
+    }
   }
-  const points = [...cuts].filter((p) => p >= 0 && p <= len).sort((a, b) => a - b);
   const out: DiffSegment[] = [];
-  for (let i = 0; i + 1 < points.length; i++) {
-    const [from, to] = [points[i]!, points[i + 1]!];
-    const part = text.slice(from, to);
-    if (from >= wsStart) out.push({ text: part.replace(/ /g, "·").replace(/\t/g, "→"), kind: "ws" });
-    else out.push({ text: part, kind: mark && from >= mark[0] && to <= mark[1] ? "mark" : "plain" });
+  for (let i = 0; i < text.length; i++) {
+    const ch = kinds[i] === "ws" ? (text[i] === "\t" ? "→" : "·") : text[i]!;
+    const last = out[out.length - 1];
+    if (last && last.kind === kinds[i]) last.text += ch;
+    else out.push({ text: ch, kind: kinds[i]! });
   }
+  return out;
+}
+
+/** Text with each line break shown as a faint ⏎ (contains mode), so blank lines become visible. */
+export function visibleBreaks(text: string): DiffSegment[] {
+  const lines = text.replace(/\r\n?/g, "\n").split("\n");
+  const out: DiffSegment[] = [];
+  lines.forEach((line, i) => {
+    if (line !== "") out.push({ text: line, kind: "plain" });
+    if (i < lines.length - 1) out.push({ text: "⏎\n", kind: "ws" });
+  });
   return out;
 }
 
@@ -80,9 +104,9 @@ const TAGS: Record<DiffRow["kind"], string> = {
 };
 
 /** The rows of the diff block, ready to draw. */
-export function diffViewRows(actual: string, expected: string, mode: DiffMode): DiffViewRow[] {
+export function diffViewRows(actual: string, expected: string, mode: ResultDiffMode): DiffViewRow[] {
   const exact = mode === "exact";
-  return diffOutput(actual, expected, mode).map((row) => {
+  return diffOutput(actual, expected, mode === "value" ? "trimmed" : mode).map((row) => {
     let mark: [number, number] | null = null;
     if (row.kind === "different") {
       const d = splitDifference(row.expected ?? "", row.actual ?? "");

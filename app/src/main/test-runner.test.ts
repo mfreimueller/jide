@@ -196,7 +196,7 @@ describe.skipIf(!integration)("runTests (real helper and JDK)", () => {
 
   it("check: fail shows expected and actual", async () => {
     const o = started(await run(await maximum([call("m", "maximum(3, 7)", "7")]), "Maximum.java", "int maximum(int a, int b) {\n    return a;\n}\n"));
-    expect(o.results[0]).toEqual({ name: "m", status: "failed", expected: "7", actual: "3" });
+    expect(o.results[0]).toEqual({ name: "m", status: "failed", expected: "7", actual: "3", match: "value" });
   });
 
   it("check: exception with line number", async () => {

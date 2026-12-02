@@ -198,8 +198,11 @@ export interface TestResult {
   /** Failed tests: what the test expected and what the program produced. */
   expected?: string;
   actual?: string;
-  /** Failed io tests: how the output was compared and what was typed in (the Tests panel draws a line diff from these). */
-  match?: "exact" | "contains" | "trimmed" | "lines";
+  /**
+   * Failed io tests: how the output was compared and what was typed in (the Tests panel draws a line diff from these).
+   * Failed check tests that compare a return value use "value".
+   */
+  match?: "exact" | "contains" | "trimmed" | "lines" | "value";
   input?: string;
   /** Errors (and failed `code` tests): German explanation, e.g. exception with line number. */
   message?: string;
