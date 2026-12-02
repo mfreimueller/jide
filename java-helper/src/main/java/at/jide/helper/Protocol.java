@@ -20,11 +20,13 @@ public final class Protocol {
     private static final Gson GSON = new GsonBuilder().serializeNulls().disableHtmlEscaping().create();
 
     private final HelperCompiler compiler;
+    private final Outliner outliner;
     private final boolean hasCompiler;
     private boolean shutdown;
 
     public Protocol(JavaCompiler javaCompiler) {
         this.compiler = new HelperCompiler(javaCompiler);
+        this.outliner = new Outliner(javaCompiler);
         this.hasCompiler = javaCompiler != null;
     }
 
@@ -75,6 +77,9 @@ public final class Protocol {
                 case "compile" -> {
                     return GSON.toJson(compile(id, req));
                 }
+                case "outline" -> {
+                    return GSON.toJson(outline(id, req));
+                }
                 default -> {
                     return error(id, "Unbekannte Operation: '" + op + "'.");
                 }
@@ -88,7 +93,7 @@ public final class Protocol {
         }
     }
 
-    private JsonObject compile(JsonElement id, JsonObject req) throws IOException {
+    private static List<SourceFile> files(JsonObject req) {
         List<SourceFile> files = new ArrayList<>();
         JsonElement filesEl = req.get("files");
         if (filesEl == null || !filesEl.isJsonArray()) throw new BadRequest("'files' fehlt.");
@@ -96,6 +101,19 @@ public final class Protocol {
             JsonObject fo = obj(fe, "files[]");
             files.add(new SourceFile(str(fo, "path"), str(fo, "content")));
         }
+        return files;
+    }
+
+    private JsonObject outline(JsonElement id, JsonObject req) throws IOException {
+        Outline o = outliner.outline(files(req));
+        JsonObject r = ok(id);
+        r.addProperty("complete", o.complete());
+        r.add("classes", GSON.toJsonTree(o.classes()));
+        return r;
+    }
+
+    private JsonObject compile(JsonElement id, JsonObject req) throws IOException {
+        List<SourceFile> files = files(req);
         Harness harness = null;
         JsonElement he = req.get("harness");
         if (he != null && !he.isJsonNull()) {
