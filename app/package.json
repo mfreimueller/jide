@@ -1,6 +1,6 @@
 {
   "name": "@jide/app",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "private": true,
   "productName": "JDE",
   "description": "J;DE Electron app",
