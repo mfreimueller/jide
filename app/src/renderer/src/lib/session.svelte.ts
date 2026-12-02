@@ -4,6 +4,7 @@ import type { OpenedExercise, OpenedFile, OpenedImage } from "../../../shared-ty
 import type { MarkerData } from "./diagnostics";
 import { placeComments } from "../../../shared-types/grade";
 import { CommentZones } from "./line-comment-zones";
+import { CLASSES_TAB } from "./class-state";
 
 export const AUTOSAVE_DELAY_MS = 800;
 export const READONLY_MESSAGE = "Diese Datei ist vorgegeben und kann nicht geändert werden.";
@@ -94,8 +95,22 @@ export class EditorSession {
     this.finish();
   }
 
-  /** The main file, or without one (objectBench) the first file. */
+  /** The "▦ Klassen" tab exists: objectBench exercises, never the graded read-only view. */
+  get hasClasses(): boolean {
+    return !!this.exercise.objectBench && !this.exercise.graded;
+  }
+
+  /** The class diagram is shown in place of the editor. The editor, its models and view states stay as they are. */
+  private openClasses(): void {
+    if (!this.hasClasses) return;
+    this.leaveJava();
+    if (!this.openTabs.includes(CLASSES_TAB)) this.openTabs.unshift(CLASSES_TAB);
+    this.active = CLASSES_TAB;
+  }
+
+  /** The class diagram for objectBench exercises, otherwise the main file, or without one the first file. */
   private openFirst(): void {
+    if (this.hasClasses) return this.openClasses();
     const first = this.exercise.mainFile ?? this.files[0]?.path;
     if (first !== undefined) this.openFile(first);
   }
@@ -110,7 +125,7 @@ export class EditorSession {
   /** The editor component goes away (Code panel detached): the models and the tabs stay. */
   detachEditor(editor: Editor): void {
     if (this.editor !== editor) return;
-    if (this.active && !this.isImage(this.active)) this.viewStates.set(this.active, editor.saveViewState());
+    if (this.active && this.editorVisible) this.viewStates.set(this.active, editor.saveViewState());
     this.zones = undefined;
     this.editor = undefined;
   }
@@ -126,7 +141,7 @@ export class EditorSession {
   applyTabs(tabs: string[], active: string): void {
     this.openTabs = [...tabs];
     if (!active || active === this.active) return;
-    if (this.editor || this.isImage(active)) this.openFile(active);
+    if (this.editor || this.isImage(active) || active === CLASSES_TAB) this.openFile(active);
     else this.active = active;
   }
 
@@ -141,11 +156,12 @@ export class EditorSession {
 
   /** Active tab is a Java file (the editor is shown), not an image. */
   get editorVisible(): boolean {
-    return !this.isImage(this.active);
+    return !this.isImage(this.active) && this.active !== CLASSES_TAB;
   }
 
   /** Tab / list label of a file or image. */
   label(path: string): string {
+    if (path === CLASSES_TAB) return CLASSES_TAB;
     return this.images.find((i) => i.path === path)?.title || path;
   }
 
@@ -158,13 +174,14 @@ export class EditorSession {
 
   /** Remembers view state and saves the current Java file before another tab takes over. */
   private leaveJava(): void {
-    if (this.active && !this.isImage(this.active) && this.editor) {
+    if (this.active && this.editorVisible && this.editor) {
       this.viewStates.set(this.active, this.editor.saveViewState());
       void this.flush(this.active); // save immediately when switching tabs
     }
   }
 
   openFile(path: string): void {
+    if (path === CLASSES_TAB) return this.openClasses();
     if (this.isImage(path)) return this.openImage(path);
     const model = this.models.get(path);
     if (this.remote && model) {
@@ -174,7 +191,7 @@ export class EditorSession {
     }
     if (!model || !this.editor) return;
     if (this.active !== path) this.leaveJava();
-    const fromImage = this.isImage(this.active);
+    const fromImage = !this.editorVisible;
     if (!this.openTabs.includes(path)) this.openTabs.push(path);
     this.active = path;
     if (fromImage) {

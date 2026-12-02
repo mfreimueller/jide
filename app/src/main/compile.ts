@@ -1,6 +1,6 @@
 import { app, ipcMain } from "electron";
 import type { Exercise } from "@jide/shared";
-import type { CompileResult } from "../shared-types/api";
+import type { CompileResult, OutlineResult } from "../shared-types/api";
 import { examSession } from "./exam-state";
 import { findExercise } from "./exercises";
 import { HelperClient, HelperError, type HelperCompileRequest } from "./helper";
@@ -52,6 +52,19 @@ export function registerCompileIpc(): void {
     try {
       const r = await helper.compile(req);
       return { ok: true, success: r.success, diagnostics: r.diagnostics };
+    } catch (e) {
+      return { ok: false, message: helperMessage(e) };
+    }
+  });
+  // Class diagram (T73): the classes of the current editor contents; same files as the compile.
+  ipcMain.handle("jide:outline", async (_e, id: unknown, files: unknown): Promise<OutlineResult> => {
+    const ex = await findExercise(id);
+    if (!ex || !ex.objectBench) return { ok: false, message: "Diese Aufgabe hat kein Klassendiagramm." };
+    const req = buildRequest(ex, files);
+    if (!req) return { ok: false, message: "Ungültige Anfrage." };
+    try {
+      const r = await helper.outline({ files: req.files });
+      return { ok: true, complete: r.complete, classes: r.classes };
     } catch (e) {
       return { ok: false, message: helperMessage(e) };
     }

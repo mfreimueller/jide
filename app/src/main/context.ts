@@ -11,6 +11,7 @@ import { SessionStore } from "./session-store";
 import { CompositeSource } from "./composite-source";
 import { ScratchStore } from "./scratch";
 import { accountKey, HiddenStore } from "./hidden-store";
+import { ClassPositionStore } from "./class-positions-store";
 import { LocalSource, type ExerciseSource } from "./source";
 
 // Set by electron-vite `define` (see electron.vite.config.ts).
@@ -37,6 +38,8 @@ export interface MainContext {
   scratch?: ScratchStore;
   /** Which exercises the student hid or showed by hand (online and local mode, never in exam mode). */
   hidden?: HiddenStore;
+  /** Positions of the class boxes of the diagram (objectBench exercises); same scope as `hidden`. */
+  positions?: ClassPositionStore;
 }
 
 let ctx: MainContext | undefined;
@@ -69,7 +72,8 @@ export function context(): MainContext {
     }
     const scratch = new ScratchStore(join(userData, "scratch"));
     const hidden = new HiddenStore(join(userData, "hidden.json"), () => accountKey(apiUrl(), undefined));
-    ctx = { source: new CompositeSource(new LocalSource(dir), scratch), handIns, scratch, hidden };
+    const positions = new ClassPositionStore(join(userData, "class-positions.json"), () => accountKey(apiUrl(), undefined));
+    ctx = { source: new CompositeSource(new LocalSource(dir), scratch), handIns, scratch, hidden, positions };
     return ctx;
   }
   const store = new SessionStore(join(userData, "session.json"));
@@ -86,6 +90,7 @@ export function context(): MainContext {
   const scratch = new ScratchStore(join(userData, "scratch"));
   const source = new CompositeSource(new OnlineSource(api, new PackageCache(join(userData, "cache"))), scratch);
   const hidden = new HiddenStore(join(userData, "hidden.json"), () => accountKey(apiUrl(), store.get()?.code));
-  ctx = { source, handIns, session: { store, api }, scratch, hidden };
+  const positions = new ClassPositionStore(join(userData, "class-positions.json"), () => accountKey(apiUrl(), store.get()?.code));
+  ctx = { source, handIns, session: { store, api }, scratch, hidden, positions };
   return ctx;
 }

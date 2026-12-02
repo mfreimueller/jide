@@ -60,6 +60,12 @@
   --feedback-bg: #f8faf9;
   --comment-bg: #eef3ff;
   --comment-border: #c7d6fa;
+
+  /* class diagram (M15) */
+  --diagram-bg: #fbfbfc;
+  --diagram-box: #ffffff;
+  --diagram-box-border: #b9bdc3;
+  --diagram-arrow: #6b7079;
 }
 
 /* Dark palette: follows the OS, or the choice in the menu Ansicht > Darstellung (main sets nativeTheme.themeSource). */
@@ -112,6 +118,10 @@
     --feedback-bg: #1b1d1f;
     --comment-bg: #1d2a4d;
     --comment-border: #2c3e75;
+    --diagram-bg: #141517;
+    --diagram-box: #18191b;
+    --diagram-box-border: #4a4e55;
+    --diagram-arrow: #8b8d98;
   }
 }
 
