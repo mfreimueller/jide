@@ -76,6 +76,9 @@
       <p id="ref-sub">Die Datei öffnet sich als eigener Tab, nur zum Ansehen. Du kannst daraus kopieren, aber nichts ändern.</p>
     </div>
     <div class="list">
+      {#if list !== undefined && list.length === 0}
+        <p class="empty" data-testid="reference-empty">Du hast noch keine andere Aufgabe bearbeitet.</p>
+      {/if}
       {#if sections.tasks.length > 0}
         <div class="section first">AUFGABEN</div>
         {#each sections.tasks as e (e.id)}{@render group(e)}{/each}
@@ -234,6 +237,11 @@
     display: flex;
     align-items: center;
     gap: 12px;
+  }
+  .empty {
+    margin: 4px 8px;
+    font-size: 13px;
+    color: var(--text-muted);
   }
   .hint {
     flex: 1;

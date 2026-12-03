@@ -102,6 +102,14 @@ test("opens a file of another exercise as a read-only tab: copy works, nothing i
   await expect(page.getByTestId("reference-section")).toHaveCount(0);
 });
 
+test("nothing worked on yet: the dialog says so", async () => {
+  const { page } = await launch();
+  await openExercise(page, MAXIMUM);
+  const dialog = await openDialog(page);
+  await expect(dialog.getByTestId("reference-empty")).toHaveText("Du hast noch keine andere Aufgabe bearbeitet.");
+  await expect(dialog.getByTestId("reference-exercise")).toHaveCount(0);
+});
+
 test("leaving the exercise closes all reference tabs; Abbrechen opens nothing", async () => {
   const { app, page } = await launch();
   await workOnSumme(app, page);
