@@ -332,7 +332,7 @@ Decisions (user, 2026-12-02):
 - Figma (Schüler-App, approved 2026-12-02): 41 (95:180), 42 (96:180), 43 (96:384); dark 41d (98:180), 42d (98:375), 43d (98:524). Error rows have no screen: same boxes.
 
 - [x] **T78 Tests panel (#12)** – `TestResult` carries input (all io results), output of passed io tests, `call` / `code` of check tests, returned value of passed call tests; `TestsBody` / `TestDiff` per the decisions above; light + dark; unit + e2e.
-- [ ] **T79 Docs + release** (manual 7bff8d0, bump 0.18.0 c731278, v0.18.0 released 2026-12-03; open: GitHub comments) – manual app.md (Tests panel), GitHub comment on #12 / #14, version bump, user releases.
+- [x] **T79 Docs + release** (manual 7bff8d0, bump 0.18.0 c731278, v0.18.0 released 2026-12-03, #12 + #14 closed) – manual app.md (Tests panel), GitHub comment on #12 / #14, version bump, user releases.
 
 ## M17 – Files of other exercises next to the current one (GitHub #13, 2026-12-03)
 
@@ -352,4 +352,4 @@ Decisions (user, 2026-12-03):
 - Also confirmed after T80 (2026-12-03): empty picker says "Du hast noch keine andere Aufgabe bearbeitet."; typing in a reference tab shows "Nur zum Ansehen – Kopieren geht, ändern nicht."; Scratch files have no status in the blue line; read errors reuse "Deine Dateien konnten nicht gelesen werden." (offline graded: the graded view's message); the button also shows in the read-only view of a graded exercise.
 
 - [x] **T80 Reference files (#13)** – main: IPC `jide:list-reference-files` (worked-on exercises + Scratch with their Java files, open one excluded, refused in exam mode) and `jide:read-reference-file(exerciseId, path)` (workspace copy, or graded hand-in for graded exercises; only paths the exercise lists; size limit as save); renderer: dialog, Dateien section, read-only tabs with their own models kept out of compile/markers/save, Code window mirror; light + dark; unit + e2e (open, copy-only, close, leave exercise, exam mode without button).
-- [ ] **T81 Docs + release** (manual done) – manual app.md, GitHub comment on #13, version bump, user releases.
+- [x] **T81 Docs + release** (manual 236e5d6, 0.19.0 ac79404, v0.19.0 released 2026-12-03, #13 closed) – manual app.md, GitHub comment on #13, version bump, user releases.
