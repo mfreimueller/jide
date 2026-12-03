@@ -35,6 +35,26 @@ export interface ExerciseSummary {
   grade?: { symbol: GradeSymbol; gradedAt: string };
 }
 
+/** Where another exercise stands, for the "Datei zum Nachschauen öffnen" list (Scratch programs have none). */
+export type ReferenceStatus = "abgegeben" | "beurteilt" | "in-arbeit";
+
+/** An exercise (or Scratch program) whose Java files can be opened next to the current one to look at. */
+export interface ReferenceExercise {
+  id: string;
+  title: string;
+  /** null for Scratch programs. */
+  status: ReferenceStatus | null;
+  scratch: boolean;
+  /** The Java files (paths as the exercise lists them), in the exercise's order. */
+  files: string[];
+}
+
+export type ReferenceListResult = { ok: true; exercises: ReferenceExercise[] } | { ok: false; message: string };
+
+export type ReferenceReadResult =
+  | { ok: true; content: string; title: string; status: ReferenceStatus | null; scratch: boolean }
+  | { ok: false; message: string };
+
 export interface ExerciseGroup {
   id: number;
   name: string;
@@ -288,6 +308,13 @@ export interface JideApi {
   /** Only the Scratch programs (no backend call; works before login and in local mode, empty in exam mode). */
   listScratch: () => Promise<ExerciseList>;
   openExercise: (id: string) => Promise<OpenResult>;
+  /**
+   * Files of the student's other exercises to look at while `openId` is open: exercises worked on (local copy or
+   * graded) and all Scratch programs, each with its Java files; `openId` itself is not listed. Refused in exam mode.
+   */
+  listReferenceFiles: (openId: string) => Promise<ReferenceListResult>;
+  /** The content of one listed Java file (read-only, nothing is created or saved). Refused in exam mode. */
+  readReferenceFile: (exerciseId: string, path: string) => Promise<ReferenceReadResult>;
   /** Answer to the "newer hand-in" question of openExercise: "load" replaces the local code, "keep" keeps it. Returns the exercise to show. */
   resolveNewerHandIn: (id: string, choice: "load" | "keep") => Promise<OpenResult>;
   saveFile: (id: string, path: string, content: string) => Promise<SaveResult>;

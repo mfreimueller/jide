@@ -19,6 +19,7 @@ import { isScratchId, type ImportedInfo } from "./scratch";
 import type { SourceEntry } from "./source";
 import { decideNewerHandIn, hashFiles, setPendingHandIn, takePendingHandIn, type RemoteHandIn } from "./handin-sync";
 import { parseTestSummary } from "./test-summary";
+import { listReferenceFiles, readReferenceFile, type ReferenceDeps } from "./reference-files";
 
 type Workspace = Awaited<ReturnType<typeof openWorkspace>>;
 
@@ -104,6 +105,18 @@ export function registerExerciseIpc(): void {
       offline: false
     };
   });
+
+  // Files of other exercises to look at (M17): read-only, nothing is created or saved; refused in exam mode.
+  const referenceDeps = (): ReferenceDeps => ({
+    examMode: () => examMode() !== undefined,
+    list: () => context().source.list(),
+    find: findExercise,
+    workspaceRoot,
+    gradedView: async (id) => (await context().source.gradedView?.(id)) ?? null,
+    handedIn: (id) => context().handIns.get(id)?.submittedAt != null
+  });
+  ipcMain.handle("jide:list-reference-files", (_e, openId: unknown) => listReferenceFiles(openId, referenceDeps()));
+  ipcMain.handle("jide:read-reference-file", (_e, id: unknown, path: unknown) => readReferenceFile(id, path, referenceDeps()));
 
   async function opened(ex: Exercise, ws: Workspace, newerHandIn?: NewerHandIn): Promise<OpenResult> {
     const { source, handIns } = context();
