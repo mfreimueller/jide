@@ -332,4 +332,23 @@ Decisions (user, 2026-12-02):
 - Figma (Schüler-App, approved 2026-12-02): 41 (95:180), 42 (96:180), 43 (96:384); dark 41d (98:180), 42d (98:375), 43d (98:524). Error rows have no screen: same boxes.
 
 - [x] **T78 Tests panel (#12)** – `TestResult` carries input (all io results), output of passed io tests, `call` / `code` of check tests, returned value of passed call tests; `TestsBody` / `TestDiff` per the decisions above; light + dark; unit + e2e.
-- [ ] **T79 Docs + release** (manual 7bff8d0, bump 0.18.0 c731278 done; open: user releases, then GitHub comments) – manual app.md (Tests panel), GitHub comment on #12 / #14, version bump, user releases.
+- [ ] **T79 Docs + release** (manual 7bff8d0, bump 0.18.0 c731278, v0.18.0 released 2026-12-03; open: GitHub comments) – manual app.md (Tests panel), GitHub comment on #12 / #14, version bump, user releases.
+
+## M17 – Files of other exercises next to the current one (GitHub #13, 2026-12-03)
+
+Decisions (user, 2026-12-03):
+- While an exercise is open, the student can open a Java file of another of their own exercises as an extra tab, to look at it and copy from it ("zum Nachschauen").
+- Read-only: no edits, no autosave, no compile, no markers. Copying works. Ausführen, Testen, Abgeben and the Probleme list keep working on the open exercise only, also while a reference tab is active.
+- Entry: a dashed **"+ Andere Datei öffnen…"** button at the end of the Dateien panel opens the dialog **"Datei zum Nachschauen öffnen"** (sub: "Die Datei öffnet sich als eigener Tab, nur zum Ansehen. Du kannst daraus kopieren, aber nichts ändern."). Sections **AUFGABEN** (server exercises, with the list's status chip) and **SCRATCH**; an exercise row opens/closes to show its classes; clicking a class opens it and closes the dialog. Footer hint "Hier stehen nur Aufgaben, an denen du schon gearbeitet hast." + **Abbrechen**. No search field.
+- Picker lists only exercises the student has worked on: a local working copy exists (in Arbeit / abgegeben) or the exercise is graded; plus every Scratch program. Hidden exercises (#14) are listed too. The open exercise itself is not listed.
+- Files per exercise: all Java files (the student's classes and the teacher's given read-only classes); no SVG images.
+- Graded exercise: the graded hand-in is shown (same files as its graded view), not the local copy.
+- Opened file: own Dateien section **"ZUM NACHSCHAUEN"** below the exercise's files, row = file name + second line "aus „<Aufgabe>“" + × to close. Tab "<Datei> · <Aufgabe> ×". Blue line above the code: "Nur zum Ansehen – aus „<Aufgabe>“ (<status>). Kopieren geht, ändern nicht."
+- Opening a file that is already open switches to its tab. The content is read when opened (no live update).
+- Leaving the exercise closes all reference tabs; nothing is remembered.
+- Never in exam mode: no button, and the main process refuses the calls.
+- Same in the Code window (M10): reference tabs show there too.
+- Figma (Schüler-App, approved 2026-12-03): 44 (100:180), 45 (100:424); dark 44d (103:180), 45d (103:424).
+
+- [ ] **T80 Reference files (#13)** – main: IPC `jide:list-reference-files` (worked-on exercises + Scratch with their Java files, open one excluded, refused in exam mode) and `jide:read-reference-file(exerciseId, path)` (workspace copy, or graded hand-in for graded exercises; only paths the exercise lists; size limit as save); renderer: dialog, Dateien section, read-only tabs with their own models kept out of compile/markers/save, Code window mirror; light + dark; unit + e2e (open, copy-only, close, leave exercise, exam mode without button).
+- [ ] **T81 Docs + release** – manual app.md, GitHub comment on #13, version bump, user releases.
