@@ -121,6 +121,16 @@ Endet ein Test mit einem Fehler (Ausnahme, Zeitüberschreitung), steht die Meldu
 
 Eingaben, Aufrufe und Prüfcode der Tests sind damit für Schüler:innen sichtbar, auch im Prüfungsmodus.
 
+### Dateien anderer Aufgaben nachschauen
+
+Unter der Liste „Dateien“ öffnet „+ Andere Datei öffnen…“ eine Auswahl mit den eigenen anderen Aufgaben und den Scratch-Programmen. Dort stehen nur Aufgaben, an denen man schon gearbeitet hat, auch ausgeblendete. Ein Klick auf eine Aufgabe zeigt ihre Java-Dateien, ein Klick auf eine Datei öffnet sie als eigenen Tab.
+
+- Die Datei ist **nur zum Ansehen**: Man kann daraus kopieren, aber nichts ändern. Bei einer beurteilten Aufgabe sieht man die beurteilte Abgabe.
+- Sie steht in der Liste „Dateien“ unter „Zum Nachschauen“. Mit × schließt man sie.
+- „Ausführen“, „Testen“ und „Abgeben“ gelten weiter nur für die offene Aufgabe.
+- Beim Verlassen der Aufgabe schließen sich diese Tabs.
+- Im Prüfungsmodus gibt es das nicht.
+
 ## Klassendiagramm und Objektbank
 
 Aufgaben mit `objectBench: true` (siehe [Aufgaben](/aufgaben#objektbank-aufgaben)) haben vor den Dateireitern einen Reiter **„▦ Klassen“**. Er zeigt die Klassen der Aufgabe als Diagramm und darunter die **Objektbank**. Hier probiert man Klassen aus, ohne ein Hauptprogramm zu schreiben: Objekt erzeugen, Methode aufrufen, Ergebnis ansehen. Das ist so ähnlich wie in BlueJ.
