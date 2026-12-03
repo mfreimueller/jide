@@ -61,7 +61,7 @@ describe("listReferenceFiles", () => {
   });
 
   it("a graded exercise is listed without a local copy, as beurteilt", async () => {
-    const r = await listReferenceFiles("other", deps({}, [entry(summe, { grade: { symbol: "+", gradedAt: "2026-12-01T10:00:00Z" } }), entry(maximum)]));
+    const r = await listReferenceFiles("other", deps({}, [entry(summe, { grade: { symbol: "PLUS", gradedAt: "2026-12-01T10:00:00Z" } }), entry(maximum)]));
     expect(r.ok && r.exercises.map((e) => [e.id, e.status])).toEqual([[summe.id, "beurteilt"]]);
   });
 
@@ -103,7 +103,7 @@ describe("readReferenceFile", () => {
     await workspace(summe, { [mainFile()]: "// lokal\n" });
     const grade = { files: [{ path: mainFile(), content: "// abgegeben\n" }] };
     const gradedView = vi.fn(async () => ({ ok: true, grade }) as never);
-    const r = await readReferenceFile(summe.id, mainFile(), deps({ gradedView }, [entry(summe, { grade: { symbol: "+", gradedAt: "2026-12-01T10:00:00Z" } })]));
+    const r = await readReferenceFile(summe.id, mainFile(), deps({ gradedView }, [entry(summe, { grade: { symbol: "PLUS", gradedAt: "2026-12-01T10:00:00Z" } })]));
     expect(r).toMatchObject({ ok: true, content: "// abgegeben\n", status: "beurteilt" });
   });
 
@@ -111,7 +111,7 @@ describe("readReferenceFile", () => {
     const r = await readReferenceFile(
       summe.id,
       mainFile(),
-      deps({ gradedView: async () => ({ ok: false, message: "Offline." }) }, [entry(summe, { grade: { symbol: "+", gradedAt: "2026-12-01T10:00:00Z" } })])
+      deps({ gradedView: async () => ({ ok: false, message: "Offline." }) }, [entry(summe, { grade: { symbol: "PLUS", gradedAt: "2026-12-01T10:00:00Z" } })])
     );
     expect(r).toEqual({ ok: false, message: "Offline." });
   });

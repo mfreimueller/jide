@@ -81,6 +81,7 @@ export class PanelHub {
       files: session.files.map((f) => ({ path: f.path, editable: f.editable, lineCount: session.lineCount(f.path) })),
       openTabs: [...session.openTabs],
       active: session.active,
+      references: $state.snapshot(session.references),
       diagnostics: $state.snapshot(problems.diagnostics),
       systemError: problems.systemError,
       ...(session.hasClasses ? { classes: { classes: $state.snapshot(problems.outline) ?? null, uncompiled: [...problems.uncompiled] } } : {}),
@@ -128,6 +129,9 @@ export class PanelHub {
         break;
       case "open-file":
         session.openFile(m.path);
+        break;
+      case "close-reference":
+        session.closeReference(m.key);
         break;
       case "open-at":
         if (!isDetached("code")) api.focusMain();

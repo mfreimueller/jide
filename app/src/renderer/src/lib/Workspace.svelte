@@ -2,7 +2,7 @@
   import { onDestroy, onMount, type Snippet } from "svelte";
   import type { BottomTab } from "../../../shared-types/panel-windows";
   import { bottomPanelVisible, PANEL_LABEL, chips, panelOfTab, remainingBottomTabs, type DetachablePanel } from "../../../shared-types/panel-windows";
-  import type { OpenedExercise, ReportEnv } from "../../../shared-types/api";
+  import type { OpenedExercise, ReferenceExercise, ReportEnv } from "../../../shared-types/api";
   import { formatDate, formatDateTime, formatTime } from "../../../shared-types/datetime";
   import { commentCounts, feedbackDate } from "../../../shared-types/grade";
   import CopyToScratchDialog from "./CopyToScratchDialog.svelte";
@@ -16,6 +16,10 @@
   import CodeEditor from "./CodeEditor.svelte";
   import { CLASSES_TAB } from "./class-state";
   import ImageViewer from "./ImageViewer.svelte";
+  import ReferenceInfo from "./ReferenceInfo.svelte";
+  import ReferencePicker from "./ReferencePicker.svelte";
+  import ReferenceTab from "./ReferenceTab.svelte";
+  import { referenceFrom } from "./reference-ui";
   import { layout, openBottom, SHORTCUT_PANEL, togglePanel } from "./layout.svelte";
   import {
     BOTTOM_BAR_HEIGHT,
@@ -55,7 +59,8 @@
     allowTests = true,
     handInTarget,
     detachable = false,
-    canSaveAs = false
+    canSaveAs = false,
+    canReference = false
   }: {
     exercise: OpenedExercise;
     /** Online mode: show "Abgeben". */
@@ -74,6 +79,8 @@
     detachable?: boolean;
     /** "Speichern unter …" (button and Datei menu): the project as a ZIP. Never in exam mode. */
     canSaveAs?: boolean;
+    /** "+ Andere Datei öffnen…": files of other exercises as read-only tabs. Never in exam mode. */
+    canReference?: boolean;
   } = $props();
 
   // The exercise never changes for the lifetime of this component (App re-mounts it).
@@ -90,6 +97,7 @@
   // svelte-ignore state_referenced_locally
   const lineCommentCounts = commentCounts(graded?.lineComments ?? []);
   let copying = $state(false);
+  let picking = $state(false);
   let bottomTab = $state<BottomTab>("Konsole");
   // svelte-ignore state_referenced_locally
   const run = new RunController(session, problems, exercise.id, exercise.mainFile, (t) => (bottomTab = t));
@@ -242,6 +250,16 @@
   const bottomShown = $derived(!graded && bottomPanelVisible(panels.detached, tests !== undefined));
   const panelChips = $derived(chips(panels.detached));
 
+  /** The student picked a file in "Datei zum Nachschauen öffnen": read it, open it as a read-only tab. */
+  async function pickReference(e: ReferenceExercise, path: string): Promise<string | undefined> {
+    const r = await window.jide.readReferenceFile(e.id, path);
+    if (!r.ok) return r.message;
+    session.openReference({ exerciseId: e.id, exerciseTitle: r.title, path, status: r.status, content: r.content });
+    picking = false;
+    if (codeDetached) window.jide.panels.focus("code");
+    return undefined;
+  }
+
   /** A click in the file list: the file opens where the editor is (and that window comes to the front). */
   function openFromList(path: string): void {
     session.openFile(path);
@@ -339,7 +357,7 @@
   onMount(() =>
     canSaveAs
       ? window.jide.onSaveProjectRequest(() => {
-          if (screenEl && screenEl.getClientRects().length > 0 && !confirming && !copying && !classDialog) void saveAs();
+          if (screenEl && screenEl.getClientRects().length > 0 && !confirming && !copying && !picking && !classDialog) void saveAs();
         })
       : undefined
   );
@@ -378,7 +396,7 @@
       if (!screenEl || screenEl.getClientRects().length === 0) return;
       e.preventDefault();
       e.stopPropagation();
-      if (e.repeat || confirming || copying || classDialog) return;
+      if (e.repeat || confirming || copying || picking || classDialog) return;
       const action = runShortcut(e, { runnable: !graded, hasMain: exercise.mainFile !== undefined, runState: run.state, testsState: tests?.state });
       if (action === "run") void run.start();
       else if (action === "test") void tests?.start();
@@ -443,6 +461,9 @@
       onSubmit={() => deleteClass(path)}
       testid="class-dialog"
     />
+  {/if}
+  {#if picking}
+    <ReferencePicker openId={exercise.id} onPick={pickReference} onCancel={() => (picking = false)} />
   {/if}
   {#if copying && graded}
     <CopyToScratchDialog
@@ -556,6 +577,33 @@
           </span>{session.label(img.path)}
         </button>
       {/each}
+      {#if session.references.length > 0}
+        <div class="pane-title ref-title" data-testid="reference-section">Zum Nachschauen</div>
+        {#each session.references as r (r.key)}
+          <button class="file ref" class:active={session.active === r.key} onclick={() => openFromList(r.key)} data-testid="reference-file-row">
+            <span class="java ro">J</span>
+            <span class="ref-name">
+              <span class="ref-file">{r.path}</span>
+              <span class="ref-from">{referenceFrom(r.exerciseTitle)}</span>
+            </span>
+            <!-- svelte-ignore a11y_click_events_have_key_events -->
+            <span
+              class="del shown"
+              role="button"
+              tabindex="-1"
+              aria-label={`${r.path} schließen`}
+              onclick={(e) => {
+                e.stopPropagation();
+                session.closeReference(r.key);
+              }}
+              data-testid="reference-close">×</span
+            >
+          </button>
+        {/each}
+      {/if}
+      {#if canReference}
+        <button class="open-other" onclick={() => (picking = true)} data-testid="open-reference">+&nbsp; Andere Datei öffnen…</button>
+      {/if}
       </div>
     </div>
     {#if !layout.filesCollapsed}
@@ -566,7 +614,12 @@
       <div class="tabbar">
         <div class="tabs" data-testid="tabs">
           {#each session.openTabs as p (p)}
-            <button class="tab" class:active={session.active === p} onclick={() => session.openFile(p)}>{session.label(p)}</button>
+            {@const ref = session.referenceOf(p)}
+            {#if ref}
+              <ReferenceTab reference={ref} active={session.active === p} onopen={() => session.openFile(p)} onclose={() => session.closeReference(p)} />
+            {:else}
+              <button class="tab" class:active={session.active === p} onclick={() => session.openFile(p)}>{session.label(p)}</button>
+            {/if}
           {/each}
         </div>
         {#if canDetach && !graded}
@@ -581,6 +634,9 @@
           </div>
           <p class="feedback-text" data-testid="feedback-text">{graded.comment}</p>
         </div>
+      {/if}
+      {#if session.referenceOf(session.active)}
+        <ReferenceInfo reference={session.referenceOf(session.active)!} />
       {/if}
       <CodeEditor {session} hidden={!session.editorVisible} />
       {#if session.hasClasses}
@@ -774,9 +830,53 @@
   .file:focus-within .del {
     display: flex;
   }
+  .file .del.shown {
+    display: flex;
+  }
   .file .del:hover {
     background: var(--bg-err);
     color: var(--text-err);
+  }
+  .ref-title {
+    flex: none;
+    margin-top: 10px;
+  }
+  .file.ref {
+    align-items: center;
+  }
+  .ref-name {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+  }
+  .ref-file {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ref-from {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--text-faint);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .open-other {
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    text-align: left;
+    background: none;
+    border: 1px dashed var(--border);
+    border-radius: 6px;
+    padding: 7px 10px;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .open-other:hover {
+    background: var(--bg-neutral);
   }
   .file .badge {
     margin-left: auto;

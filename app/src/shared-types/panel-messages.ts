@@ -1,4 +1,4 @@
-import type { Diagnostic, OpenedFile, OpenedImage, TestResult } from "./api";
+import type { Diagnostic, OpenedFile, OpenedImage, ReferenceStatus, TestResult } from "./api";
 import type { OutlineClass } from "./outline";
 
 /**
@@ -39,6 +39,18 @@ export interface PanelTestsState {
   mainFile?: string;
 }
 
+/** A file of another exercise opened to look at (M17): a read-only tab; the content is read once when it is opened. */
+export interface PanelReference {
+  /** The tab key (see `referenceKey`). */
+  key: string;
+  exerciseId: string;
+  exerciseTitle: string;
+  path: string;
+  /** null for Scratch programs. */
+  status: ReferenceStatus | null;
+  content: string;
+}
+
 /** Everything the detached panels show except the editor text; sent again after every change. */
 export interface PanelState {
   saveState: "saved" | "saving" | "error";
@@ -51,6 +63,8 @@ export interface PanelState {
   files: PanelFileInfo[];
   openTabs: string[];
   active: string;
+  /** Files of other exercises open as read-only tabs (their keys are in `openTabs`). */
+  references: PanelReference[];
   diagnostics: Diagnostic[];
   systemError: string;
   /** objectBench: what the "▦ Klassen" tab of the Code window shows. */
@@ -94,6 +108,8 @@ export type WindowMessage =
   | { kind: "hello"; panel: string }
   | { kind: "edit"; path: string; content: string }
   | { kind: "open-file"; path: string }
+  /** The × of a reference tab in the Code window. */
+  | { kind: "close-reference"; key: string }
   | { kind: "open-at"; path: string; line: number; column?: number }
   | { kind: "run" }
   | { kind: "stop" }

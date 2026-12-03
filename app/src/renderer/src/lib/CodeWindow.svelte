@@ -9,6 +9,8 @@
   import { markersByFile } from "./diagnostics";
   import ImageViewer from "./ImageViewer.svelte";
   import { MARKER_OWNER } from "./problems.svelte";
+  import ReferenceInfo from "./ReferenceInfo.svelte";
+  import ReferenceTab from "./ReferenceTab.svelte";
   import { EditorSession } from "./session.svelte";
   import Toolbar from "./Toolbar.svelte";
 
@@ -58,6 +60,8 @@
   );
 
   $effect(() => {
+    // the reference files first: their tabs need the models
+    session.syncReferences(state.references);
     session.applyTabs(state.openTabs, state.active);
   });
   $effect(() => {
@@ -89,9 +93,22 @@
   </div>
   <div class="tabs" data-testid="tabs">
     {#each session.openTabs as p (p)}
-      <button class="tab" class:active={session.active === p} onclick={() => send({ kind: "open-file", path: p })}>{session.label(p)}</button>
+      {@const ref = session.referenceOf(p)}
+      {#if ref}
+        <ReferenceTab
+          reference={ref}
+          active={session.active === p}
+          onopen={() => send({ kind: "open-file", path: p })}
+          onclose={() => send({ kind: "close-reference", key: p })}
+        />
+      {:else}
+        <button class="tab" class:active={session.active === p} onclick={() => send({ kind: "open-file", path: p })}>{session.label(p)}</button>
+      {/if}
     {/each}
   </div>
+  {#if session.referenceOf(session.active)}
+    <ReferenceInfo reference={session.referenceOf(session.active)!} />
+  {/if}
   <CodeEditor {session} hidden={!session.editorVisible} />
   {#if state.classes}
     <ClassDiagram

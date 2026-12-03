@@ -1,14 +1,18 @@
 import { flushSync } from "svelte";
 import { monaco } from "./monaco";
 import type { OpenedExercise, OpenedFile, OpenedImage } from "../../../shared-types/api";
+import type { PanelReference } from "../../../shared-types/panel-messages";
 import type { MarkerData } from "./diagnostics";
 import { placeComments } from "../../../shared-types/grade";
 import { CommentZones } from "./line-comment-zones";
 import { CLASSES_TAB } from "./class-state";
+import { referenceKey, tabAfterClose } from "./reference-ui";
 
 export const AUTOSAVE_DELAY_MS = 800;
 export const READONLY_MESSAGE = "Diese Datei ist vorgegeben und kann nicht geändert werden.";
 export const GRADED_READONLY_MESSAGE = "Diese Abgabe ist beurteilt und kann nicht mehr geändert werden.";
+
+export const REFERENCE_READONLY_MESSAGE = "Nur zum Ansehen – Kopieren geht, ändern nicht.";
 
 type Editor = monaco.editor.IStandaloneCodeEditor;
 
@@ -26,6 +30,9 @@ export class EditorSession {
   saveState = $state<"saved" | "saving" | "error">("saved");
   saveError = $state("");
 
+  /** Files of other exercises opened to look at: read-only tabs with their own models (never saved, compiled or sent anywhere). */
+  references = $state.raw<PanelReference[]>([]);
+  private refModels = new Map<string, monaco.editor.ITextModel>();
   private models = new Map<string, monaco.editor.ITextModel>();
   private viewStates = new Map<string, monaco.editor.ICodeEditorViewState | null>();
   private timers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -66,6 +73,61 @@ export class EditorSession {
     if (f.editable && !this.exercise.graded) {
       model.onDidChangeContent(() => (this.mirror ? this.onMirrorEdit?.(f.path, model.getValue()) : this.onEdit(f.path)));
     }
+  }
+
+  isReference(key: string): boolean {
+    return this.refModels.has(key);
+  }
+
+  referenceOf(key: string): PanelReference | undefined {
+    return this.references.find((r) => r.key === key);
+  }
+
+  private createReferenceModel(r: PanelReference): void {
+    const uri = monaco.Uri.from({ scheme: "jide-ref", path: `/${r.exerciseId}/${r.path}` });
+    this.refModels.set(r.key, monaco.editor.createModel(r.content, "java", uri));
+  }
+
+  /** Opens a file of another exercise as an extra read-only tab; one that is open already is only switched to. */
+  openReference(r: Omit<PanelReference, "key">): void {
+    const key = referenceKey(r.exerciseId, r.path);
+    if (!this.refModels.has(key)) {
+      const ref = { ...r, key };
+      this.createReferenceModel(ref);
+      this.references = [...this.references, ref];
+    }
+    this.openFile(key);
+  }
+
+  /** Closes a reference tab and drops its model; the tab to its left (or the first) takes over. */
+  closeReference(key: string): void {
+    const model = this.refModels.get(key);
+    if (!model) return;
+    const next = tabAfterClose(this.openTabs, key);
+    const wasActive = this.active === key;
+    this.viewStates.delete(key);
+    this.references = this.references.filter((r) => r.key !== key);
+    this.openTabs = this.openTabs.filter((p) => p !== key);
+    if (wasActive) {
+      this.active = "";
+      if (next !== undefined) this.openFile(next);
+      else this.openFirst();
+    }
+    model.dispose();
+    this.refModels.delete(key);
+  }
+
+  /** Mirror (Code window): takes over the owner's reference files; the tabs follow with `applyTabs`. */
+  syncReferences(list: PanelReference[]): void {
+    for (const r of list) if (!this.refModels.has(r.key)) this.createReferenceModel(r);
+    for (const [key, model] of [...this.refModels]) {
+      if (list.some((r) => r.key === key)) continue;
+      if (this.active === key) this.active = "";
+      this.viewStates.delete(key);
+      model.dispose();
+      this.refModels.delete(key);
+    }
+    this.references = list.map((r) => ({ ...r }));
   }
 
   /** Scratch: a class was added; it appears in the file list (the caller opens it). */
@@ -162,6 +224,8 @@ export class EditorSession {
   /** Tab / list label of a file or image. */
   label(path: string): string {
     if (path === CLASSES_TAB) return CLASSES_TAB;
+    const ref = this.referenceOf(path);
+    if (ref) return `${ref.path} · ${ref.exerciseTitle}`;
     return this.images.find((i) => i.path === path)?.title || path;
   }
 
@@ -183,7 +247,7 @@ export class EditorSession {
   openFile(path: string): void {
     if (path === CLASSES_TAB) return this.openClasses();
     if (this.isImage(path)) return this.openImage(path);
-    const model = this.models.get(path);
+    const model = this.models.get(path) ?? this.refModels.get(path);
     if (this.remote && model) {
       if (!this.openTabs.includes(path)) this.openTabs.push(path);
       this.active = path;
@@ -202,9 +266,12 @@ export class EditorSession {
     this.editor.setModel(model);
     this.editor.updateOptions({
       readOnly: !this.isEditable(path),
-      readOnlyMessage: { value: this.exercise.graded ? GRADED_READONLY_MESSAGE : READONLY_MESSAGE }
+      readOnlyMessage: {
+        value: this.isReference(path) ? REFERENCE_READONLY_MESSAGE : this.exercise.graded ? GRADED_READONLY_MESSAGE : READONLY_MESSAGE
+      }
     });
     if (this.zones && this.exercise.graded) {
+      // a reference file has no comments (placeComments finds none for its key): the zones are cleared
       this.zones.show(placeComments(this.exercise.graded.lineComments, path, this.lineCount(path)));
     }
     const vs = this.viewStates.get(path);
@@ -334,5 +401,7 @@ export class EditorSession {
     this.editor?.setModel(null);
     for (const m of this.models.values()) m.dispose();
     this.models.clear();
+    for (const m of this.refModels.values()) m.dispose();
+    this.refModels.clear();
   }
 }
