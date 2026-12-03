@@ -11,7 +11,7 @@
 </script>
 
 <span class="tab" class:active data-testid="reference-tab">
-  <button class="open" onclick={onopen}>{reference.path}<span class="from"> · {reference.exerciseTitle}</span></button>
+  <button class="open" onclick={onopen}>{reference.path}<span class="from">{" · "}{reference.exerciseTitle}</span></button>
   <button class="x" aria-label={`${reference.path} schließen`} onclick={onclose} data-testid="reference-tab-close">×</button>
 </span>
 
