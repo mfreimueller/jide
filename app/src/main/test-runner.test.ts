@@ -218,7 +218,7 @@ describe.skipIf(!integration)("runTests (real helper and JDK)", () => {
 
   it("io: pass", async () => {
     const o = started(await run(await summe([io("3+4", "3\n4\n", "Summe: 7")]), "Summe.java", SUMME_OK));
-    expect(o.results).toEqual([{ name: "3+4", status: "passed", input: "3\n4\n", actual: "Summe: 7\n" }]);
+    expect(o.results).toEqual([{ name: "3+4", status: "passed", input: "3\n4\n", actual: expect.stringMatching(/^Summe: 7\r?\n$/) }]);
     expect(o.summary).toEqual({ passed: 1, total: 1 });
   });
 
