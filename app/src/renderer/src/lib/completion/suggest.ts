@@ -1,3 +1,4 @@
+import type { Lang } from "@jide/shared/i18n";
 import { detectMember, maskCode, scanDeclarations, type Declarations } from "./analysis";
 import {
   ARRAY_TYPE,
@@ -28,7 +29,7 @@ export interface Suggestion {
   /** Text to insert; a Monaco snippet when `snippet` is true. */
   insert: string;
   snippet: boolean;
-  /** German description (plain text). */
+  /** Description (plain text) in the language the suggestions were asked for. */
   doc: string;
   /** Full signature for the documentation panel, e.g. "int Math.max(int a, int b)". */
   signature?: string;
@@ -56,7 +57,12 @@ function signatureOf(owner: string, m: Member, constructor: boolean): string {
   return `${m.returns} ${owner}.${m.name}(${m.params})`;
 }
 
-function fromMember(m: Member, index: number, owner: string, constructor = false): Suggestion {
+/** The German or the English text. */
+function pick(lang: Lang, de: string, en: string): string {
+  return lang === "en" ? en : de;
+}
+
+function fromMember(m: Member, index: number, owner: string, lang: Lang, constructor = false): Suggestion {
   return {
     signature: signatureOf(owner === "[]" ? "array" : owner, m, constructor),
     label: m.name,
@@ -64,15 +70,15 @@ function fromMember(m: Member, index: number, owner: string, constructor = false
     detail: m.detail,
     insert: m.insert,
     snippet: m.kind === "method",
-    doc: m.doc,
-    example: m.example,
+    doc: pick(lang, m.doc, m.docEn),
+    example: pick(lang, m.example, m.exampleEn),
     sort: `0${String(index).padStart(3, "0")}`
   };
 }
 
-function membersOf(info: ClassInfo | undefined, which: "statics" | "instance", prefix: string): Suggestion[] {
+function membersOf(info: ClassInfo | undefined, which: "statics" | "instance", prefix: string, lang: Lang): Suggestion[] {
   if (!info) return [];
-  return info[which].map((m, i) => fromMember(m, i, info.name)).filter((s) => matchesPrefix(s.label, prefix));
+  return info[which].map((m, i) => fromMember(m, i, info.name, lang)).filter((s) => matchesPrefix(s.label, prefix));
 }
 
 /** Catalogue class for a declared type such as "Scanner", "int[]" or "ArrayList<String>". */
@@ -90,28 +96,28 @@ function lastDeclaration(decls: Declarations, name: string, beforeOffset: number
   return found;
 }
 
-function memberSuggestions(text: string, offset: number, receiver: string, prefix: string): Suggestion[] {
-  if (receiver === '""') return membersOf(findClass("String"), "instance", prefix);
+function memberSuggestions(text: string, offset: number, receiver: string, prefix: string, lang: Lang): Suggestion[] {
+  if (receiver === '""') return membersOf(findClass("String"), "instance", prefix, lang);
   const { masked } = maskCode(text.slice(0, offset));
   if (!receiver.includes(".")) {
     const variable = lastDeclaration(scanDeclarations(masked), receiver, offset);
-    if (variable) return membersOf(classForType(variable.type), "instance", prefix);
+    if (variable) return membersOf(classForType(variable.type), "instance", prefix, lang);
   }
-  return membersOf(findStaticReceiver(receiver), "statics", prefix);
+  return membersOf(findStaticReceiver(receiver), "statics", prefix, lang);
 }
 
-function constructorSuggestions(prefix: string): Suggestion[] {
+function constructorSuggestions(prefix: string, lang: Lang): Suggestion[] {
   const out: Suggestion[] = [];
   for (const c of CLASSES) {
     c.constructors.forEach((m, i) => {
       if (!matchesPrefix(c.name, prefix)) return;
-      out.push({ ...fromMember(m, i, c.name, true), label: c.name, kind: "constructor", snippet: true, sort: `0${c.name}${i}` });
+      out.push({ ...fromMember(m, i, c.name, lang, true), label: c.name, kind: "constructor", snippet: true, sort: `0${c.name}${i}` });
     });
   }
   return out;
 }
 
-function generalSuggestions(text: string, offset: number, prefix: string): Suggestion[] {
+function generalSuggestions(text: string, offset: number, prefix: string, lang: Lang): Suggestion[] {
   // Declarations of the whole file, but without the word being typed (it would suggest itself).
   const whole = text.slice(0, offset - prefix.length) + " ".repeat(prefix.length) + text.slice(offset);
   const decls = scanDeclarations(maskCode(whole).masked);
@@ -125,7 +131,7 @@ function generalSuggestions(text: string, offset: number, prefix: string): Sugge
   };
 
   for (const v of decls.variables) {
-    add({ label: v.name, kind: "variable", detail: `: ${v.type}`, insert: v.name, snippet: false, doc: "Variable in dieser Datei.", sort: `0${v.name}` });
+    add({ label: v.name, kind: "variable", detail: `: ${v.type}`, insert: v.name, snippet: false, doc: pick(lang, "Variable in dieser Datei.", "Variable in this file."), sort: `0${v.name}` });
   }
   for (const m of decls.methods) {
     const hasParams = m.params.length > 0;
@@ -135,23 +141,24 @@ function generalSuggestions(text: string, offset: number, prefix: string): Sugge
       detail: `(${m.params})${m.returns === "void" ? "" : `: ${m.returns}`}`,
       insert: hasParams ? `${m.name}(\${1})` : `${m.name}()`,
       snippet: hasParams,
-      doc: "Methode in dieser Datei.",
+      doc: pick(lang, "Methode in dieser Datei.", "Method in this file."),
       sort: `0${m.name}`
     });
   }
-  for (const s of SNIPPETS) {
+  const snippets = SNIPPETS.map((s) => (lang === "en" ? s.en : s));
+  for (const s of snippets) {
     add({ label: s.label, kind: "snippet", detail: s.detail, insert: s.insert, snippet: true, doc: s.doc, sort: `1${s.label}` });
   }
-  const snippetLabels = new Set(SNIPPETS.map((s) => s.label));
+  const snippetLabels = new Set(snippets.map((s) => s.label));
   for (const k of KEYWORDS) {
     if (snippetLabels.has(k.word)) continue; // the snippet is more useful than the bare keyword
-    add({ label: k.word, kind: "keyword", detail: "Schlüsselwort", insert: k.word, snippet: false, doc: k.doc, sort: `2${k.word}` });
+    add({ label: k.word, kind: "keyword", detail: pick(lang, "Schlüsselwort", "keyword"), insert: k.word, snippet: false, doc: pick(lang, k.doc, k.docEn), sort: `2${k.word}` });
   }
   for (const c of CLASSES) {
-    add({ label: c.name, kind: "class", detail: "Klasse", insert: c.name, snippet: false, doc: c.doc, example: c.example, sort: `3${c.name}` });
+    add({ label: c.name, kind: "class", detail: pick(lang, "Klasse", "class"), insert: c.name, snippet: false, doc: pick(lang, c.doc, c.docEn), example: pick(lang, c.example, c.exampleEn), sort: `3${c.name}` });
   }
   for (const name of decls.classes) {
-    add({ label: name, kind: "class", detail: "Klasse in dieser Datei", insert: name, snippet: false, doc: "Klasse in dieser Datei.", sort: `3${name}` });
+    add({ label: name, kind: "class", detail: pick(lang, "Klasse in dieser Datei", "class in this file"), insert: name, snippet: false, doc: pick(lang, "Klasse in dieser Datei.", "Class in this file."), sort: `3${name}` });
   }
   return out;
 }
@@ -164,8 +171,11 @@ function generalSuggestions(text: string, offset: number, prefix: string): Sugge
  *    Math, IO, System.out); nothing if x is unknown
  *  - after `new `: constructors of catalogue classes
  *  - otherwise: identifiers of the file, snippets, keywords and catalogue classes
+ *
+ * `lang` selects the language of descriptions, examples and snippets (default German); the caller reads the
+ * current app language per request, so a language switch applies to the next completion.
  */
-export function getCompletions(text: string, offset: number): CompletionResult {
+export function getCompletions(text: string, offset: number, lang: Lang = "de"): CompletionResult {
   const { masked, state } = maskCode(text.slice(0, offset));
   if (state !== "code") return EMPTY;
   const word = /[\w$]*$/.exec(masked)![0];
@@ -174,11 +184,11 @@ export function getCompletions(text: string, offset: number): CompletionResult {
   const member = detectMember(masked);
   if (member === "unknown") return EMPTY;
   if (member) {
-    return { prefixLength: word.length, items: memberSuggestions(text, offset, member.receiver, member.prefix) };
+    return { prefixLength: word.length, items: memberSuggestions(text, offset, member.receiver, member.prefix, lang) };
   }
 
   const beforeWord = masked.slice(0, masked.length - word.length);
   if (/\bimport\s+(?:static\s+)?$/.test(beforeWord) || /\b(?:class|record|enum|interface)\s+$/.test(beforeWord)) return EMPTY;
-  if (/\bnew\s+$/.test(beforeWord)) return { prefixLength: word.length, items: constructorSuggestions(word) };
-  return { prefixLength: word.length, items: generalSuggestions(text, offset, word) };
+  if (/\bnew\s+$/.test(beforeWord)) return { prefixLength: word.length, items: constructorSuggestions(word, lang) };
+  return { prefixLength: word.length, items: generalSuggestions(text, offset, word, lang) };
 }

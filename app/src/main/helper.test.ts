@@ -4,6 +4,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { HelperClient } from "./helper";
+import { setCurrentLang } from "./i18n";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const jar = resolve(here, "..", "..", "..", "java-helper", "target", "java-helper.jar");
@@ -38,5 +39,23 @@ describe.skipIf(!integration)("HelperClient.outline", () => {
     expect(bad.complete).toBe(false);
     expect(bad.classes.map((c) => c.name)).toEqual(["A"]);
     expect(await client.outline({ files: [] })).toEqual({ complete: true, classes: [] });
+  });
+});
+
+describe.skipIf(!integration)("HelperClient.compile follows the app language", () => {
+  const client = new HelperClient("java", jar);
+  const files = [{ path: "A.java", content: "void main() {\n    int x = y;\n}\n" }];
+  afterAll(() => {
+    setCurrentLang("de");
+    client.shutdown();
+  });
+
+  it("sends the current language with every request (live switch)", async () => {
+    setCurrentLang("en");
+    expect((await client.compile({ files })).diagnostics[0]!.message).toMatch(/^cannot find symbol/);
+    setCurrentLang("de");
+    expect((await client.compile({ files })).diagnostics[0]!.message).toMatch(/^Symbol nicht gefunden/);
+    setCurrentLang("en");
+    expect((await client.compile({ files })).diagnostics[0]!.message).toMatch(/^cannot find symbol/);
   });
 });

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { CatalogueError, parseCatalogue, parseSignature, splitParams } from "./load";
+import { CatalogueError, parseCatalogue as parseRaw, parseSignature, splitParams } from "./load";
+
+/** Adds `doc_en` / `example_en` after every `example:` (both are required) unless the test brings its own. */
+const withEn = (yaml: string): string =>
+  yaml.includes("doc_en") || yaml.includes("example_en") ? yaml : yaml.replace(/^(\s*)example: (\S+)$/gm, "$&\n$1doc_en: d-en\n$1example_en: $2-en");
+const parseCatalogue = (yaml: string) => parseRaw(withEn(yaml));
 
 describe("splitParams", () => {
   it("handles empty and simple lists", () => {
@@ -115,6 +120,22 @@ describe("parseCatalogue", () => {
   });
   it("names class and signature for a missing doc", () => {
     fails(ok(`  instance:\n    - sig: "size(): int"\n      example: e`), 'Klasse "Demo"', 'Signatur "size(): int"', "doc");
+  });
+  it("requires doc_en and example_en and names class and signature when they are missing", () => {
+    fails(ok(`  instance:\n    - sig: "size(): int"\n      doc: d\n      example: e\n      example_en: e`), 'Klasse "Demo"', 'Signatur "size(): int"', "doc_en");
+    fails(ok(`  instance:\n    - sig: "size(): int"\n      doc: d\n      example: e\n      doc_en: d`), 'Klasse "Demo"', 'Signatur "size(): int"', "example_en");
+    fails("- class: Demo\n  doc: d\n  example: e\n  doc_en: d\n", 'Klasse "Demo"', "example_en");
+  });
+  it("keeps German and English texts of classes and members", () => {
+    const c = parseRaw(
+      ok().replace("  example: x", "  example: x\n  doc_en: A class.\n  example_en: x2").replace("  example: y", "  example: y\n  doc_en: Array.\n  example_en: y2") +
+        ""
+    );
+    expect(c.classes[0]).toMatchObject({ doc: "Eine Klasse.", example: "x", docEn: "A class.", exampleEn: "x2" });
+    const m = parseRaw(
+      ok(`  instance:\n    - sig: "size(): int"\n      doc: Größe.\n      example: int n = a.size();\n      doc_en: The size.\n      example_en: int count = a.size();`).replace("  example: x", "  example: x\n  doc_en: A.\n  example_en: x").replace("  example: y", "  example: y\n  doc_en: B.\n  example_en: y")
+    ).classes[0].instance[0];
+    expect(m).toMatchObject({ doc: "Größe.", example: "int n = a.size();", docEn: "The size.", exampleEn: "int count = a.size();" });
   });
   it("names class and signature for unknown keys (typos)", () => {
     fails(ok(`  instance:\n    - sig: "size(): int"\n      doc: d\n      exampel: e`), 'Signatur "size(): int"', "exampel");

@@ -1,4 +1,6 @@
 import type * as Monaco from "monaco-editor/editor/editor.api";
+import type { Lang } from "@jide/shared/i18n";
+import { i18n } from "../i18n.svelte";
 import { getCompletions, type Suggestion, type SuggestionKind } from "./suggest";
 
 function kindOf(m: typeof Monaco, kind: SuggestionKind): Monaco.languages.CompletionItemKind {
@@ -23,9 +25,9 @@ function kindOf(m: typeof Monaco, kind: SuggestionKind): Monaco.languages.Comple
   }
 }
 
-function documentation(s: Suggestion): Monaco.IMarkdownString {
+function documentation(s: Suggestion, lang: Lang): Monaco.IMarkdownString {
   const signature = s.signature ? `\`${s.signature.replace(/`/g, "'")}\`\n\n` : "";
-  const example = s.example ? `\n\n**Beispiel:** \`${s.example.replace(/`/g, "'")}\`` : "";
+  const example = s.example ? `\n\n**${lang === "en" ? "Example" : "Beispiel"}:** \`${s.example.replace(/`/g, "'")}\`` : "";
   return { value: signature + s.doc + example };
 }
 
@@ -35,7 +37,8 @@ export function registerJavaCompletion(m: typeof Monaco): Monaco.IDisposable {
     triggerCharacters: ["."],
     provideCompletionItems(model, position) {
       const offset = model.getOffsetAt(position);
-      const { prefixLength, items } = getCompletions(model.getValue(), offset);
+      const lang = i18n.lang; // read per request: a language switch applies to the next completion
+      const { prefixLength, items } = getCompletions(model.getValue(), offset, lang);
       const range = new m.Range(position.lineNumber, position.column - prefixLength, position.lineNumber, position.column);
       return {
         suggestions: items.map((s) => ({
@@ -44,7 +47,7 @@ export function registerJavaCompletion(m: typeof Monaco): Monaco.IDisposable {
           insertText: s.insert,
           insertTextRules: s.snippet ? m.languages.CompletionItemInsertTextRule.InsertAsSnippet : undefined,
           detail: s.snippet && s.kind === "snippet" ? s.detail : undefined,
-          documentation: documentation(s),
+          documentation: documentation(s, lang),
           sortText: s.sort,
           filterText: s.label,
           range

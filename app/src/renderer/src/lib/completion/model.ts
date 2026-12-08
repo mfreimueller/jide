@@ -17,6 +17,9 @@ export interface Member {
   doc: string;
   /** One-line example. */
   example: string;
+  /** English description and example (catalogue.yaml `doc_en` / `example_en`). */
+  docEn: string;
+  exampleEn: string;
 }
 
 export interface ClassInfo {
@@ -24,6 +27,8 @@ export interface ClassInfo {
   /** Short German description of the class. */
   doc: string;
   example: string;
+  docEn: string;
+  exampleEn: string;
   /** Constructors, offered after `new `. */
   constructors: Member[];
   /** Static members: `Math.max`, `IO.println`, `System.out.println` (class name "System.out"). */
@@ -34,18 +39,26 @@ export interface ClassInfo {
 
 export type Param = readonly [type: string, name: string];
 
-export function method(name: string, params: Param[], returns: string, doc: string, example: string): Member {
+/** German and English description of a catalogue entry. */
+export interface Texts {
+  doc: string;
+  example: string;
+  docEn: string;
+  exampleEn: string;
+}
+
+export function method(name: string, params: Param[], returns: string, texts: Texts): Member {
   const list = params.map(([t, n]) => `${t} ${n}`.trim()).join(", ");
   const detail = `(${list})` + (returns ? `: ${returns}` : "");
   const insert = `${name}(${params.map(([, n], i) => `\${${i + 1}:${n}}`).join(", ")})`;
-  return { name, kind: "method", detail, params: list, returns, insert, doc, example };
+  return { name, kind: "method", detail, params: list, returns, insert, ...texts };
 }
 
-export function field(name: string, type: string, doc: string, example: string, kind: MemberKind = "field"): Member {
-  return { name, kind, detail: `: ${type}`, params: "", returns: type, insert: name, doc, example };
+export function field(name: string, type: string, texts: Texts, kind: MemberKind = "field"): Member {
+  return { name, kind, detail: `: ${type}`, params: "", returns: type, insert: name, ...texts };
 }
 
-export function ctor(className: string, params: Param[], doc: string, example: string): Member {
-  const m = method(className, params, "", doc, example);
+export function ctor(className: string, params: Param[], texts: Texts): Member {
+  const m = method(className, params, "", texts);
   return { ...m, name: className };
 }

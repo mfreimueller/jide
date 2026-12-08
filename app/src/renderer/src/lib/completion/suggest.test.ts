@@ -163,3 +163,34 @@ describe("catalogue", () => {
     }
   });
 });
+
+describe("language of descriptions", () => {
+  const text = "Scanner sc = new Scanner(System.in);\nsc.";
+  const find = (lang: "de" | "en", label: string) => getCompletions(text, text.length, lang).items.find((i) => i.label === label)!;
+  const general = (lang: "de" | "en", label: string) => getCompletions("", 0, lang).items.find((i) => i.label === label)!;
+
+  it("members: German by default, English on request", () => {
+    expect(find("de", "nextInt").doc).toBe("Liest eine ganze Zahl.");
+    expect(getCompletions(text, text.length).items.find((i) => i.label === "nextInt")!.doc).toBe("Liest eine ganze Zahl.");
+    expect(find("en", "nextInt").doc).toBe("Reads a whole number.");
+    expect(find("en", "nextInt").example).toBe("int age = sc.nextInt();");
+  });
+  it("every catalogue member has its own English text", () => {
+    for (const c of STATIC_RECEIVERS) {
+      for (const m of [...c.statics, ...c.instance, ...c.constructors]) {
+        expect(m.docEn, `${c.name}.${m.name}`).not.toBe(m.doc);
+        expect(m.exampleEn.length, `${c.name}.${m.name}`).toBeGreaterThan(3);
+      }
+    }
+  });
+  it("keywords, snippets and class names follow the language", () => {
+    expect(general("de", "while").detail).toBe("while-Schleife");
+    expect(general("en", "while").detail).toBe("while loop");
+    expect(general("en", "return").doc).toBe("Ends the method and (optionally) returns a value.");
+    expect(general("en", "return").detail).toBe("keyword");
+    expect(general("de", "methode")).toBeDefined();
+    expect(general("en", "method").insert).toContain("${3:int a, int b}");
+    expect(general("en", "Math").doc).toBe("Mathematical functions.");
+    expect(general("en", "Math").example).toBe("int larger = Math.max(a, b);");
+  });
+});

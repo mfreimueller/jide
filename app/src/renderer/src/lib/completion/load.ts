@@ -5,7 +5,7 @@
  */
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
-import { ctor, field, method, type ClassInfo, type Member, type Param } from "./model";
+import { ctor, field, method, type ClassInfo, type Member, type Param, type Texts } from "./model";
 
 export class CatalogueError extends Error {
   constructor(message: string) {
@@ -120,6 +120,8 @@ const memberSchema = z.strictObject({
   sig: text,
   doc: text,
   example: text,
+  doc_en: text,
+  example_en: text,
   constant: z.boolean().optional()
 });
 
@@ -128,6 +130,8 @@ const classSchema = z.strictObject({
   kind: z.enum(["class", "receiver", "array"]).optional(),
   doc: text,
   example: text,
+  doc_en: text,
+  example_en: text,
   constructors: z.array(memberSchema).optional(),
   static: z.array(memberSchema).optional(),
   instance: z.array(memberSchema).optional()
@@ -137,19 +141,24 @@ type MemberEntry = z.infer<typeof memberSchema>;
 type Section = "constructors" | "static" | "instance";
 const SECTIONS: readonly Section[] = ["constructors", "static", "instance"];
 
+function textsOf(e: { doc: string; example: string; doc_en: string; example_en: string }): Texts {
+  return { doc: e.doc, example: e.example, docEn: e.doc_en, exampleEn: e.example_en };
+}
+
 function buildMember(className: string, section: Section, e: MemberEntry): Member {
   const p = parseSignature(e.sig);
+  const texts = textsOf(e);
   if (section === "constructors") {
     if (p.form !== "method" || p.returns !== "") throw new Error('Konstruktor muss die Form "Klasse(Parameter)" haben (ohne Rückgabetyp)');
     if (p.name !== className) throw new Error(`Konstruktor muss "${className}" heißen, nicht "${p.name}"`);
     if (e.constant) throw new Error('"constant" ist nur bei Feldern erlaubt');
-    return ctor(className, p.params, e.doc, e.example);
+    return ctor(className, p.params, texts);
   }
-  if (p.form === "field") return field(p.name, p.type, e.doc, e.example, e.constant ? "constant" : "field");
+  if (p.form === "field") return field(p.name, p.type, texts, e.constant ? "constant" : "field");
   if (e.constant) throw new Error('"constant: true" ist nur bei Feldern ("NAME: Typ") erlaubt');
   if (p.returns === "") throw new Error('Rückgabetyp fehlt (z. B. "name(): void")');
   if (p.params.some(([type]) => type === "")) throw new Error('Jeder Parameter muss "Typ name" sein');
-  return method(p.name, p.params, p.returns, e.doc, e.example);
+  return method(p.name, p.params, p.returns, texts);
 }
 
 function describePath(item: unknown, path: PropertyKey[]): string {
@@ -202,7 +211,7 @@ export function parseCatalogue(yamlText: string): Catalogue {
         }
       }
     }
-    const info: ClassInfo = { name: c.class, doc: c.doc, example: c.example, constructors: lists.constructors, statics: lists.static, instance: lists.instance };
+    const info: ClassInfo = { name: c.class, ...textsOf(c), constructors: lists.constructors, statics: lists.static, instance: lists.instance };
     const kind = c.kind ?? "class";
     (kind === "receiver" ? receivers : kind === "array" ? arrays : classes).push(info);
   });
