@@ -80,6 +80,37 @@ To add a provider:
 2. Add the id to `src/auth/provider_ids.ts` and register the provider in `src/auth/registry.ts`.
 3. Link teachers to the new login by inserting rows into `teacher_identities` (`teacher_id`, `provider`, `subject`).
 
+## Audit log
+
+Security-relevant events go to the table `audit_log`. It is for the operator only (read it with SQL); there is no API route and no UI. A failing write is logged to the console and never fails the request. Tokens, codes, API keys, passwords and link URLs are never stored.
+
+| Event | Actor | Detail |
+| --- | --- | --- |
+| `teacher.link_requested` | anonymous | `email` (also for unknown addresses, so probing is visible; not for requests refused by the rate limit) |
+| `teacher.login` | teacher | `provider` |
+| `teacher.login_failed` | anonymous | `provider`, `reason` (`no_account`, `link_invalid`, `link_expired`) |
+| `teacher.logout` | teacher | |
+| `teacher.rate_limited` | anonymous | `limiter` (`request-link`, `verify`) |
+| `student.rate_limited` | anonymous | answered 429 after too many wrong codes (ordinary wrong codes are not logged) |
+| `student.code_reset` | teacher | `studentId`, `courseId` |
+| `api_key.created` | teacher | `apiKeyId`, `name` |
+| `api_key.revoked` | teacher | `apiKeyId` |
+
+Rows are kept `AUDIT_RETENTION_DAYS` days (integer >= 1, default 180; anything else stops the server at startup). The backend deletes older rows at startup and then hourly.
+
+```sql
+-- Failed logins in the last 7 days
+SELECT created_at, ip, detail FROM audit_log
+WHERE event = 'teacher.login_failed' AND created_at > UTC_TIMESTAMP() - INTERVAL 7 DAY
+ORDER BY id DESC;
+
+-- Everything for one teacher
+SELECT a.created_at, a.event, a.ip, a.detail FROM audit_log a
+JOIN teachers t ON t.id = a.actor_id
+WHERE a.actor_type = 'teacher' AND t.email = 'anna@school.edu'
+ORDER BY a.id DESC;
+```
+
 ## Tests
 
 ```sh
