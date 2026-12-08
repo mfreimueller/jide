@@ -4,7 +4,7 @@
   "private": true,
   "productName": "JDE",
   "description": "J;DE Electron app",
-  "license": "EUPL-1.2",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "main": "./out/main/index.js",
   "scripts": {
     "postinstall": "install-electron",
