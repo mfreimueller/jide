@@ -66,6 +66,16 @@ npm run teacher:add -w backend -- anna@school.example "Anna Berger"
 
 Then request a sign-in link via `POST /api/teacher/auth/request-link`; the link appears in the dev server console.
 
+## Configuration and hardening
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `TRUSTED_PROXY_HOPS` | `1` | Reverse proxies in front of Node. The client address (rate limits, audit log) is the `X-Forwarded-For` entry that many places from the right; `0` uses the socket address. Integer >= 0. |
+| `LOGIN_PROVIDERS` | `email` | See below. |
+| `AUDIT_RETENTION_DAYS` | `180` | See "Audit log". |
+
+With `NODE_ENV=production` the server refuses to start unless `DATABASE_URL`, `ALLOWED_ORIGINS`, `PUBLIC_TEACHER_URL`, `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM` are set. Invalid values of the three variables above stop it in every mode. `/api/*` responses carry the Hono `secureHeaders` (with `Cross-Origin-Resource-Policy: cross-origin`; CORS decides who may read them), and JSON request bodies are limited to 3 MB (413 `PAYLOAD_TOO_LARGE`); only the exercise upload has its own 10 MB limit.
+
 ## Anmeldung / login providers
 
 Teachers sign in through a login provider. `LOGIN_PROVIDERS` is a comma-separated list of provider ids (default `email`, the magic link). An unknown id, a duplicate or an empty list stops the server at startup. `GET /api/teacher/auth/providers` (public) lists the enabled ones as `{ providers: [{ id, label, kind }] }`, in config order.
