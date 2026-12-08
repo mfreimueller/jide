@@ -9,7 +9,7 @@ let token: string;
 beforeAll(async () => {
   process.env.ALLOWED_ORIGINS = 'https://teacher.example';
   teacher = await signedInTeacher(t.current().db, 'anna@school.edu', 'Anna');
-  const { createSession } = await import('../src/lib/teacher_auth.js');
+  const { createSession } = await import('../src/auth/core.js');
   token = (await createSession(t.current().db, teacher.id)).token;
 });
 

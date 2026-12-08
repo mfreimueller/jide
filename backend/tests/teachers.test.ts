@@ -13,4 +13,19 @@ describe('addTeacher', () => {
     expect(second.created).toBe(false);
     expect(second.teacher.id).toBe(first.teacher.id);
   });
+
+  it('creates the email identity, also for an existing teacher without one', async () => {
+    const db = t.current().db;
+    const { teacher } = await addTeacher(db, 'ident@school.edu', 'Ida Ent');
+    const find = () =>
+      db<{ teacherId: number }[]>`
+        SELECT teacher_id AS teacherId FROM teacher_identities WHERE provider = 'email' AND subject = 'ident@school.edu'
+      `;
+    expect((await find()).map((r) => r.teacherId)).toEqual([teacher.id]);
+
+    await db`DELETE FROM teacher_identities WHERE teacher_id = ${teacher.id}`;
+    await addTeacher(db, 'IDENT@school.edu', 'Ida Ent');
+    await addTeacher(db, 'ident@school.edu', 'Ida Ent');
+    expect((await find()).map((r) => r.teacherId)).toEqual([teacher.id]);
+  });
 });

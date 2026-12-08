@@ -56,7 +56,7 @@ const tokens = new WeakMap<TestTeacher, string>();
 async function rawRequest(teacher: TestTeacher, method: string, p: string, body?: Uint8Array | string, headers: Record<string, string> = {}) {
   let token = tokens.get(teacher);
   if (!token) {
-    const { createSession } = await import('../src/lib/teacher_auth.js');
+    const { createSession } = await import('../src/auth/core.js');
     token = (await createSession(t.current().db, teacher.id)).token;
     tokens.set(teacher, token);
   }
