@@ -28,16 +28,22 @@
 	let logoutAllOpen = $state(false);
 	let loggingOutAll = $state(false);
 
-	// Like signOut in the shell layout: local sign-out happens even if the request fails.
+	let logoutAllError = $state<string | null>(null);
+
+	// Unlike signOut in the shell layout, a failed request keeps us signed in: the other devices are still signed in,
+	// so pretending otherwise would be wrong. (A 401 is handled by api.ts, which signs out.)
 	async function logoutAll() {
 		loggingOutAll = true;
+		logoutAllError = null;
 		try {
 			await api('/teacher/auth/logout-all', { method: 'POST', body: {} });
+			auth.clear();
+			await goto('/login');
 		} catch {
-			// Signing out locally is enough if the server cannot be reached.
+			logoutAllError = 'Das hat nicht geklappt – die anderen Geräte sind noch angemeldet. Bitte versuch es noch einmal.';
+		} finally {
+			loggingOutAll = false;
 		}
-		auth.clear();
-		await goto('/login');
 	}
 
 	async function create(e: SubmitEvent) {
@@ -152,7 +158,10 @@
 					Du bleibst auf jedem Gerät angemeldet, solange du J;DE mindestens einmal in 30 Tagen benutzt. Hast du dich auf einem fremden oder verlorenen Gerät nicht
 					abgemeldet? Dann meldest du dich hier überall ab – auch auf diesem Gerät.
 				</span>
-				<Button variant="danger" block onclick={() => (logoutAllOpen = true)}>Auf allen Geräten abmelden …</Button>
+				<Button variant="danger" block onclick={() => {
+					logoutAllError = null;
+					logoutAllOpen = true;
+				}}>Auf allen Geräten abmelden …</Button>
 			</div>
 		</div>
 	</div>
@@ -172,6 +181,7 @@
 
 <Dialog bind:open={logoutAllOpen} title="Auf allen Geräten abmelden?" width={460}>
 	<p class="muted">Alle Anmeldungen enden sofort, auch die auf diesem Gerät. Danach meldest du dich mit einem neuen Anmeldelink wieder an.</p>
+	{#if logoutAllError}<p class="alert" role="alert">{logoutAllError}</p>{/if}
 	<div class="dialog-actions">
 		<Button onclick={() => (logoutAllOpen = false)}>Abbrechen</Button>
 		<Button variant="danger-solid" loading={loggingOutAll} onclick={logoutAll}>Überall abmelden</Button>
