@@ -378,6 +378,10 @@ Also decided (user, 2026-12-08):
 - [x] **T86 Audit log** (merged 2026-12-08; migration 0015; `lib/maintenance.ts` hourly job; rate-limit events throttled to 1/min per address) – migration `audit_log`; events: teacher link requested / login / login failed / logout / logout-all, student login failed (rate-limited) and code reset, API key created / revoked; cleanup with T85's timer, keeping `AUDIT_RETENTION_DAYS` (default 180). Tests.
 - [x] **T87 Docs** – SPEC (auth section), backend README (running J;DE for another institution: env vars, `TRUSTED_PROXY_HOPS`, `LOGIN_PROVIDERS`, audit log), deploy on Uberspace with the new required env vars.
 
+## M18 follow-up
+
+- [ ] **T88 Rate limits per IPv6 block** – found 2026-12-08 while checking the proxy on the live server (`TRUSTED_PROXY_HOPS=1` confirmed correct; clients arrive over IPv6). A home connection usually gets a whole IPv6 /64, so a code guesser can rotate addresses and get a fresh failure budget each time. Key every per-IP limit (student code failures, `request-link`, `verify`, `rateLimit()`, the audit throttle) by the client's /64 for IPv6 addresses; IPv4 and IPv4-mapped IPv6 (`::ffff:a.b.c.d`) stay per address. The audit log keeps the full address. Unit tests for the normalisation (full, compressed, mapped, IPv4) + a route test: failures from two addresses in the same /64 share one budget.
+
 ## M19 – English + German (planned; start after the M18 release)
 
 Decisions (user, 2026-12-08):
