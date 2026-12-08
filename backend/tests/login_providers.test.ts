@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Hono } from 'hono';
-import { app } from '../src/app.js';
+import { app, handleError } from '../src/app.js';
 import { createLoginCore } from '../src/auth/core.js';
 import type { LoginProvider } from '../src/auth/provider.js';
 import { enabledProviders } from '../src/auth/registry.js';
@@ -31,7 +31,7 @@ const fakeProvider: LoginProvider = {
 function appWith(providers: LoginProvider[]) {
   const a = new Hono();
   a.route('/api/teacher', buildTeacherAuthRoutes(providers));
-  a.onError(app.errorHandler);
+  a.onError(handleError);
   return a;
 }
 
