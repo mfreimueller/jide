@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { strToU8, zipSync } from 'fflate';
 import { app } from '../src/app.js';
-import { createSession } from '../src/lib/teacher_auth.js';
+import { createSession } from '../src/auth/core.js';
 import { signedInTeacher, useTestDb, type TestTeacher } from './helpers.js';
 
 const t = useTestDb();

@@ -17,7 +17,7 @@ export function useTestDb(): { current: () => TestDb } {
 
 import { app } from '../src/app.js';
 import type { SQLInstance } from '../src/db/sql.js';
-import { createSession } from '../src/lib/teacher_auth.js';
+import { createSession } from '../src/auth/core.js';
 import { addTeacher } from '../src/lib/teachers.js';
 
 export interface TestTeacher {
