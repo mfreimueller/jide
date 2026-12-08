@@ -6,6 +6,15 @@ function parseHops(raw: string | undefined): number | null {
   return /^\d+$/.test(raw.trim()) ? Number(raw.trim()) : null;
 }
 
+const DEFAULT_AUDIT_RETENTION_DAYS = 180;
+
+// Days audit rows are kept. Returns null if invalid (must be an integer >= 1).
+function parseRetentionDays(raw: string | undefined): number | null {
+  if (raw === undefined || raw.trim() === '') return DEFAULT_AUDIT_RETENTION_DAYS;
+  const n = /^\d+$/.test(raw.trim()) ? Number(raw.trim()) : NaN;
+  return Number.isSafeInteger(n) && n >= 1 ? n : null;
+}
+
 const DEFAULT_LOGIN_PROVIDERS = ['email'];
 
 // LOGIN_PROVIDERS: comma-separated provider ids; unset = email. Returns the ids or the problem.
@@ -46,6 +55,9 @@ export function validateConfig(env: NodeJS.ProcessEnv = process.env): void {
   if (parseHops(env.TRUSTED_PROXY_HOPS) === null) {
     problems.push(`TRUSTED_PROXY_HOPS must be an integer >= 0 (got "${env.TRUSTED_PROXY_HOPS}")`);
   }
+  if (parseRetentionDays(env.AUDIT_RETENTION_DAYS) === null) {
+    problems.push(`AUDIT_RETENTION_DAYS must be an integer >= 1 (got "${env.AUDIT_RETENTION_DAYS}")`);
+  }
   const providers = parseLoginProviders(env.LOGIN_PROVIDERS);
   if (providers.problem) problems.push(providers.problem);
   if (problems.length) throw new Error(`Invalid configuration: ${problems.join('; ')}`);
@@ -57,6 +69,7 @@ export function config() {
   return {
     port: Number(env.PORT ?? 3000),
     trustedProxyHops: parseHops(env.TRUSTED_PROXY_HOPS) ?? 1, // invalid values are rejected by validateConfig()
+    auditRetentionDays: parseRetentionDays(env.AUDIT_RETENTION_DAYS) ?? DEFAULT_AUDIT_RETENTION_DAYS, // invalid values are rejected by validateConfig()
     loginProviders: parseLoginProviders(env.LOGIN_PROVIDERS).ids, // invalid values are rejected by validateConfig()
     databaseUrl: env.DATABASE_URL ?? 'mysql://jide:jide@localhost:3307/jide',
     testAdminUrl: env.TEST_DATABASE_ADMIN_URL ?? 'mysql://root:rootpassword@localhost:3307/mysql',
