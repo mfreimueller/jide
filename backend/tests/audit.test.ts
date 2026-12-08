@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterAll, afterEach, vi } from 'vitest';
 import { app } from '../src/app.js';
 import { config, validateConfig } from '../src/config.js';
 import { hashToken } from '../src/lib/hash.js';
@@ -22,6 +22,7 @@ beforeAll(async () => {
   teacher = await signedInTeacher(db(), 'anna@school.edu', 'Anna');
 });
 afterAll(() => setMailSender(null));
+afterEach(() => vi.useRealTimers());
 beforeEach(async () => {
   mails = [];
   resetRateLimits();
@@ -132,14 +133,12 @@ describe('audit events', () => {
     ]);
   });
 
-  it('student.rate_limited once per 429; ordinary failed logins are not logged', async () => {
+  it('student.rate_limited when the 429 is answered; ordinary failed logins are not logged', async () => {
     const login = () => post('/api/student/login', { code: 'WRONG-CODE' });
     for (let i = 0; i < STUDENT_MAX_FAILURES - 1; i++) expect((await login()).status).toBe(401);
     expect(await rows()).toHaveLength(0);
     expect((await login()).status).toBe(429);
-    expect((await login()).status).toBe(429);
     expect(await rows('student.rate_limited')).toMatchObject([
-      { actor_type: 'anonymous', actor_id: null, ip: IP, detail: null },
       { actor_type: 'anonymous', actor_id: null, ip: IP, detail: null },
     ]);
   });
@@ -174,6 +173,46 @@ describe('audit events', () => {
     expect(await rows('api_key.revoked')).toMatchObject([
       { actor_type: 'teacher', actor_id: teacher.id, detail: { apiKeyId: apiKey.id } },
     ]);
+  });
+});
+
+describe('throttled rate-limit events', () => {
+  const OTHER_IP = '10.9.9.9';
+  const studentLogin = (ip: string) => post('/api/student/login', { code: 'WRONG-CODE' }, { 'x-forwarded-for': ip });
+  const verifyFrom = (ip: string) => post('/api/teacher/auth/verify', { token: 'd'.repeat(40) }, { 'x-forwarded-for': ip });
+
+  it('writes one student.rate_limited row per address per minute', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-08T10:00:00Z'));
+    for (let i = 0; i < STUDENT_MAX_FAILURES - 1; i++) await studentLogin(IP);
+    for (let i = 0; i < 100; i++) expect((await studentLogin(IP)).status).toBe(429);
+    expect(await rows('student.rate_limited')).toHaveLength(1);
+
+    vi.setSystemTime(new Date('2026-12-08T10:01:01Z'));
+    expect((await studentLogin(IP)).status).toBe(429);
+    expect(await rows('student.rate_limited')).toHaveLength(2);
+
+    for (let i = 0; i < STUDENT_MAX_FAILURES; i++) await studentLogin(OTHER_IP);
+    const r = await rows('student.rate_limited');
+    expect(r.map((x) => x.ip)).toEqual([IP, IP, OTHER_IP]);
+  });
+
+  it('writes one teacher.rate_limited row per address per minute', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-08T10:00:00Z'));
+    for (let i = 0; i < 30; i++) await verifyFrom(IP);
+    for (let i = 0; i < 100; i++) expect((await verifyFrom(IP)).status).toBe(429);
+    expect(await rows('teacher.rate_limited')).toHaveLength(1);
+
+    // The verify window (60 s) has passed too, so the limiter lets requests through; exhaust it again.
+    vi.setSystemTime(new Date('2026-12-08T10:01:01Z'));
+    for (let i = 0; i < 30; i++) await verifyFrom(IP);
+    expect((await verifyFrom(IP)).status).toBe(429);
+    expect(await rows('teacher.rate_limited')).toHaveLength(2);
+
+    for (let i = 0; i < 30; i++) await verifyFrom(OTHER_IP);
+    expect((await verifyFrom(OTHER_IP)).status).toBe(429);
+    expect((await rows('teacher.rate_limited')).map((x) => x.ip)).toEqual([IP, IP, OTHER_IP]);
   });
 });
 

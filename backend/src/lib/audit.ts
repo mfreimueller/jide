@@ -1,6 +1,7 @@
 import type { Context } from 'hono';
 import { getDb } from '../db/connection.js';
 import { clientIp } from './http.js';
+import { hit } from './rate_limit.js';
 
 export type AuditEvent =
   | 'teacher.link_requested'
@@ -21,6 +22,18 @@ export interface AuditEntry {
   event: AuditEvent;
   /** Small, never secret: no tokens, codes, API keys, passwords or link URLs. */
   detail?: Record<string, unknown>;
+}
+
+const THROTTLE_MS = 60_000;
+
+/**
+ * For the rate-limit events: a client that keeps hammering past the limit would otherwise grow the table
+ * without bound. Writes at most one row per (event, limiter, client IP) per minute (in memory, per process).
+ */
+export async function auditThrottled(c: Context, entry: AuditEntry): Promise<void> {
+  const limiter = typeof entry.detail?.limiter === 'string' ? entry.detail.limiter : '';
+  if (!hit(`audit:${entry.event}:${limiter}:${clientIp(c)}`, 1, THROTTLE_MS)) return;
+  await audit(c, entry);
 }
 
 /** Writes one audit row. Never throws: a failing audit log must not fail the request. */

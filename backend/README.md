@@ -90,8 +90,8 @@ Security-relevant events go to the table `audit_log`. It is for the operator onl
 | `teacher.login` | teacher | `provider` |
 | `teacher.login_failed` | anonymous | `provider`, `reason` (`no_account`, `link_invalid`, `link_expired`) |
 | `teacher.logout` | teacher | |
-| `teacher.rate_limited` | anonymous | `limiter` (`request-link`, `verify`) |
-| `student.rate_limited` | anonymous | answered 429 after too many wrong codes (ordinary wrong codes are not logged) |
+| `teacher.rate_limited` | anonymous | `limiter` (`request-link`, `verify`); at most once per minute per address and limiter |
+| `student.rate_limited` | anonymous | answered 429 after too many wrong codes (ordinary wrong codes are not logged); like `teacher.rate_limited`, recorded at most once per minute per address |
 | `student.code_reset` | teacher | `studentId`, `courseId` |
 | `api_key.created` | teacher | `apiKeyId`, `name` |
 | `api_key.revoked` | teacher | `apiKeyId` |

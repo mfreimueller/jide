@@ -4,7 +4,7 @@ import { getDb } from '../../db/connection.js';
 import type { SQLInstance } from '../../db/sql.js';
 import { AppError } from '../../errors.js';
 import { config } from '../../config.js';
-import { audit } from '../../lib/audit.js';
+import { audit, auditThrottled } from '../../lib/audit.js';
 import { hashToken } from '../../lib/hash.js';
 import { parseJson, clientIp } from '../../lib/http.js';
 import { sendMail } from '../../lib/mailer.js';
@@ -105,7 +105,7 @@ export const emailProvider: LoginProvider = {
       const { email } = await parseJson(c, requestSchema);
       // Limits apply whether or not the address exists, so they reveal nothing.
       if (!hit(`link-ip:${clientIp(c)}`, 20, LINK_WINDOW_MS) || !hit(`link-email:${email}`, 5, LINK_WINDOW_MS)) {
-        await audit(c, { actorType: 'anonymous', event: 'teacher.rate_limited', detail: { limiter: 'request-link' } });
+        await auditThrottled(c, { actorType: 'anonymous', event: 'teacher.rate_limited', detail: { limiter: 'request-link' } });
         throw new AppError(429, 'RATE_LIMITED', 'Too many sign-in requests. Please try again in a few minutes.');
       }
       await requestLoginLink(getDb(), email);
@@ -114,7 +114,7 @@ export const emailProvider: LoginProvider = {
       return c.json({ ok: true }, 202);
     });
 
-    routes.post('/verify', rateLimit('verify', 30, 60_000, (c) => audit(c, { actorType: 'anonymous', event: 'teacher.rate_limited', detail: { limiter: 'verify' } })), async (c) => {
+    routes.post('/verify', rateLimit('verify', 30, 60_000, (c) => auditThrottled(c, { actorType: 'anonymous', event: 'teacher.rate_limited', detail: { limiter: 'verify' } })), async (c) => {
       const { token } = await parseJson(c, verifySchema);
       let subject: string;
       try {
