@@ -28,6 +28,9 @@ const smoke = process.env.JIDE_SMOKE === "1";
 if (process.env["JIDE_USER_DATA_DIR"]) {
   app.setPath("userData", process.env["JIDE_USER_DATA_DIR"]);
 }
+// Windows: same app ID as the installer's shortcuts (appId in electron-builder*.yml), so a window pinned
+// to the taskbar is tied to the installed app and keeps its icon.
+if (process.platform === "win32") app.setAppUserModelId("io.github.mfreimueller.jide");
 // Exam mode runs from a read-only share: nothing may be written next to the exe. Before app ready.
 redirectPathsForExamMode();
 
