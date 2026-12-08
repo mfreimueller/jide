@@ -11,7 +11,7 @@ Im Lehrer-Web gibt es kein Passwort. Sie bekommen einen **Anmelde-Link per E-Mai
 
 ![Anmeldeseite des Lehrer-Webs](/images/anmelden.png)
 
-Danach sehen Sie die Seite „Kurse verwalten“. Die Sitzung gilt 30 Tage. In dieser Zeit bleiben Sie angemeldet.
+Danach sehen Sie die Seite „Kurse verwalten“. Die Sitzung gilt 30 Tage nach der letzten Benutzung. Solange Sie das Lehrer-Web mindestens einmal in 30 Tagen benutzen, bleiben Sie angemeldet.
 
 ## Wenn etwas nicht klappt
 
@@ -25,3 +25,13 @@ Danach sehen Sie die Seite „Kurse verwalten“. Die Sitzung gilt 30 Tage. In d
 ## Abmelden
 
 Klicken Sie links unten auf „Abmelden“. Dort finden Sie auch „Kurse verwalten“ und „API-Schlüssel“.
+
+### Auf allen Geräten abmelden
+
+Haben Sie vergessen, sich an einem fremden Gerät abzumelden, oder ist ein Gerät verloren gegangen? Dann beenden Sie alle Anmeldungen auf einmal:
+
+1. Öffnen Sie links unten „API-Schlüssel“.
+2. Klicken Sie in der Karte „Angemeldete Geräte“ auf „Auf allen Geräten abmelden …“.
+3. Bestätigen Sie mit „Überall abmelden“.
+
+Alle Anmeldungen enden sofort, auch die auf dem Gerät, an dem Sie gerade sitzen. Danach melden Sie sich mit einem neuen Anmelde-Link wieder an. Klappt es nicht, bleiben Sie angemeldet und der Dialog zeigt eine Fehlermeldung. Versuchen Sie es dann später noch einmal.
