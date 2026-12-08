@@ -32,14 +32,14 @@ export const courseRoutes = new Hono<{ Variables: TeacherVariables }>();
 courseRoutes.use('*', teacherAuth);
 
 const createSchema = z.object({
-  subject: z.string({ message: 'Bitte ein Fach eingeben.' }).trim().min(1, 'Bitte ein Fach eingeben.').max(50, 'Das Fach ist zu lang.'),
-  className: z.string({ message: 'Bitte eine Klasse eingeben.' }).trim().min(1, 'Bitte eine Klasse eingeben.').max(50, 'Die Klasse ist zu lang.'),
+  subject: z.string({ message: 'enterSubject' }).trim().min(1, 'enterSubject').max(50, 'subjectTooLong'),
+  className: z.string({ message: 'enterClass' }).trim().min(1, 'enterClass').max(50, 'classTooLong'),
 });
-const studentsSchema = z.object({ names: z.string({ message: 'Bitte Namen eingeben.' }) });
+const studentsSchema = z.object({ names: z.string({ message: 'enterNames' }) });
 
 function parseId(raw: string | undefined): number {
   const n = Number(raw);
-  if (!Number.isInteger(n) || n <= 0) throw new AppError(404, 'NOT_FOUND', 'Nicht gefunden.');
+  if (!Number.isInteger(n) || n <= 0) throw new AppError(404, 'NOT_FOUND', 'err.notFound');
   return n;
 }
 
@@ -91,7 +91,7 @@ const courseExerciseSchema = z
       .union([z.iso.datetime({ offset: true, message: 'deadline muss ein ISO-8601-Zeitpunkt sein, z. B. 2026-12-01T22:59:00Z.' }), z.null()])
       .optional(),
     // Group of this course, or null for "no group".
-    groupId: z.union([z.number({ message: 'groupId muss eine Zahl oder null sein.' }).int('groupId muss eine ganze Zahl sein.'), z.null()]).optional(),
+    groupId: z.union([z.number({ message: 'groupIdNumber' }).int('groupIdInt'), z.null()]).optional(),
   })
   .refine((b) => b.unlocked !== undefined || b.deadline !== undefined || b.groupId !== undefined, {
     message: 'Bitte unlocked, deadline oder groupId angeben.',
@@ -99,10 +99,10 @@ const courseExerciseSchema = z
 
 const groupSchema = z.object({
   name: z
-    .string({ message: 'Bitte einen Namen eingeben.' })
+    .string({ message: 'enterName' })
     .trim()
-    .min(1, 'Bitte einen Namen eingeben.')
-    .max(MAX_GROUP_NAME_LENGTH, 'Der Name ist zu lang (höchstens 100 Zeichen).'),
+    .min(1, 'enterName')
+    .max(MAX_GROUP_NAME_LENGTH, 'nameTooLong100'),
 });
 
 courseRoutes.get('/:id/exercises', async (c) => {
@@ -184,7 +184,7 @@ courseRoutes.put('/:id/matrix-settings', async (c) => {
 });
 
 const practiceHostsSchema = z.object({
-  hosts: z.array(z.string({ message: 'hosts muss eine Liste von Hostnamen sein.' }), { message: 'hosts muss eine Liste von Hostnamen sein.' }).max(200, 'Zu viele Einträge.'),
+  hosts: z.array(z.string({ message: 'hostsList' }), { message: 'hostsList' }).max(200, 'hostsTooMany'),
 });
 
 courseRoutes.get('/:id/practice-hosts', async (c) => {

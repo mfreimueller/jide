@@ -52,7 +52,7 @@ export async function courseForTeacher(db: SQLInstance, teacherId: number, cours
            (SELECT COUNT(*) FROM students s WHERE s.course_id = c.id AND s.archived_at IS NULL) AS studentCount
     FROM courses c WHERE c.id = ${courseId} AND c.teacher_id = ${teacherId}
   `;
-  if (!rows[0]) throw new AppError(404, 'NOT_FOUND', 'Kurs nicht gefunden.');
+  if (!rows[0]) throw new AppError(404, 'NOT_FOUND', 'err.courseNotFound');
   return toCourse(rows[0]);
 }
 
@@ -125,13 +125,13 @@ export function parseNames(text: string): string[] {
     .split(/\r?\n/)
     .map((l) => l.trim().replace(/\s+/g, ' '))
     .filter((l) => l.length > 0);
-  if (names.length === 0) throw new AppError(400, 'VALIDATION', 'Bitte mindestens einen Namen eingeben.');
+  if (names.length === 0) throw new AppError(400, 'VALIDATION', 'err.namesMissing');
   if (names.length > MAX_NAMES_PER_REQUEST) {
-    throw new AppError(400, 'VALIDATION', `Bitte höchstens ${MAX_NAMES_PER_REQUEST} Namen auf einmal eingeben.`);
+    throw new AppError(400, 'VALIDATION', 'err.namesTooMany', { max: MAX_NAMES_PER_REQUEST });
   }
   const tooLong = names.find((n) => n.length > MAX_NAME_LENGTH);
   if (tooLong) {
-    throw new AppError(400, 'VALIDATION', `Ein Name ist länger als ${MAX_NAME_LENGTH} Zeichen: „${tooLong.slice(0, 20)}…“`);
+    throw new AppError(400, 'VALIDATION', 'err.nameTooLong', { max: MAX_NAME_LENGTH, name: tooLong.slice(0, 20) });
   }
   return names;
 }
@@ -166,7 +166,7 @@ export async function addStudents(db: SQLInstance, courseId: number, names: stri
 
 export async function resetCode(db: SQLInstance, courseId: number, studentId: number): Promise<StudentView> {
   const owned = await db<{ id: number }[]>`SELECT id FROM students WHERE id = ${studentId} AND course_id = ${courseId} AND archived_at IS NULL`;
-  if (!owned[0]) throw new AppError(404, 'NOT_FOUND', 'Schüler:in nicht gefunden.');
+  if (!owned[0]) throw new AppError(404, 'NOT_FOUND', 'err.studentNotFound');
   for (let attempt = 0; attempt < 10; attempt++) {
     try {
       await db`UPDATE students SET code = ${generateAccessCode()} WHERE id = ${studentId}`;
@@ -192,7 +192,7 @@ export async function removeStudent(db: SQLInstance, courseId: number, studentId
     UPDATE students SET archived_at = ${new Date()}
     WHERE id = ${studentId} AND course_id = ${courseId} AND archived_at IS NULL
   `;
-  if (!res.affectedRows) throw new AppError(404, 'NOT_FOUND', 'Schüler:in nicht gefunden.');
+  if (!res.affectedRows) throw new AppError(404, 'NOT_FOUND', 'err.studentNotFound');
 }
 
 export async function setHideGraded(db: SQLInstance, teacherId: number, courseId: number, hideGraded: boolean): Promise<void> {

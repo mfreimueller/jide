@@ -21,10 +21,10 @@ export function editablePaths(zip: Uint8Array, slug: string): Set<string> {
   try {
     raw = unzipSync(zip, { filter: (f) => f.name === name });
   } catch {
-    throw new AppError(500, 'INTERNAL', 'Das Aufgabenpaket ist beschädigt.');
+    throw new AppError(500, 'INTERNAL', 'err.packageBroken');
   }
   const yaml = raw[name];
-  if (!yaml) throw new AppError(500, 'INTERNAL', 'Das Aufgabenpaket ist beschädigt.');
+  if (!yaml) throw new AppError(500, 'INTERNAL', 'err.packageBroken');
   try {
     return new Set(
       parseExerciseConfig(strFromU8(yaml), slug)
@@ -32,29 +32,29 @@ export function editablePaths(zip: Uint8Array, slug: string): Set<string> {
         .map((f) => f.path)
     );
   } catch (e) {
-    if (e instanceof ExerciseError) throw new AppError(500, 'INTERNAL', 'Das Aufgabenpaket ist beschädigt.');
+    if (e instanceof ExerciseError) throw new AppError(500, 'INTERNAL', 'err.packageBroken');
     throw e;
   }
 }
 
-/** Checks the hand-in files against the editable paths and the size limits. Throws German AppErrors. */
+/** Checks the hand-in files against the editable paths and the size limits. Throws AppErrors. */
 export function validateHandInFiles(files: HandInFile[], editable: Set<string>): void {
-  if (files.length === 0) throw new AppError(400, 'VALIDATION', 'Bitte mindestens eine Datei abgeben.');
+  if (files.length === 0) throw new AppError(400, 'VALIDATION', 'err.handInNoFiles');
   if (files.length > MAX_HANDIN_FILES) {
-    throw new AppError(400, 'TOO_MANY_FILES', `Zu viele Dateien (höchstens ${MAX_HANDIN_FILES}).`);
+    throw new AppError(400, 'TOO_MANY_FILES', 'err.handInTooManyFiles', { max: MAX_HANDIN_FILES });
   }
   const seen = new Set<string>();
   let bytes = 0;
   for (const f of files) {
     if (!editable.has(f.path)) {
-      throw new AppError(400, 'INVALID_PATH', `Die Datei „${f.path.slice(0, 100)}“ gehört nicht zur Aufgabe oder darf nicht abgegeben werden.`);
+      throw new AppError(400, 'INVALID_PATH', 'err.handInBadPath', { path: f.path.slice(0, 100) });
     }
-    if (seen.has(f.path)) throw new AppError(400, 'VALIDATION', `Die Datei „${f.path}“ ist doppelt enthalten.`);
+    if (seen.has(f.path)) throw new AppError(400, 'VALIDATION', 'err.handInDuplicate', { path: f.path });
     seen.add(f.path);
     bytes += Buffer.byteLength(f.content, 'utf8');
   }
   if (bytes > MAX_HANDIN_BYTES) {
-    throw new AppError(413, 'TOO_LARGE', `Die Abgabe ist zu groß (höchstens ${MAX_HANDIN_BYTES / 1024 / 1024} MB Quelltext).`);
+    throw new AppError(413, 'TOO_LARGE', 'err.handInTooLarge', { mb: MAX_HANDIN_BYTES / 1024 / 1024 });
   }
 }
 
@@ -253,7 +253,7 @@ export async function handInDetail(db: SQLInstance, teacherId: number, handinId:
     WHERE h.id = ${handinId}
   `;
   const h = rows[0];
-  if (!h) throw new AppError(404, 'NOT_FOUND', 'Abgabe nicht gefunden.');
+  if (!h) throw new AppError(404, 'NOT_FOUND', 'err.handInNotFound');
 
   const history = await db<{ id: number; submittedAt: Date }[]>`
     SELECT id, submitted_at AS submittedAt FROM handins

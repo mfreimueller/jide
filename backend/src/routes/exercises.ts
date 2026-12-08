@@ -1,3 +1,4 @@
+import { translate } from '../i18n.js';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { getDb } from '../db/connection.js';
@@ -18,11 +19,11 @@ exerciseRoutes.post(
   bodyLimit({
     maxSize: MAX_UPLOAD_BYTES,
     onError: (c) =>
-      c.json({ error: 'PAYLOAD_TOO_LARGE', message: `Die Datei ist zu groß (höchstens ${MAX_UPLOAD_BYTES / 1024 / 1024} MB).` }, 413),
+      c.json({ error: 'PAYLOAD_TOO_LARGE', message: translate(c.get('lang'), 'err.uploadTooLarge', { mb: MAX_UPLOAD_BYTES / 1024 / 1024 }) }, 413),
   }),
   async (c) => {
     const body = new Uint8Array(await c.req.arrayBuffer());
-    if (body.length === 0) throw new AppError(400, 'INVALID_EXERCISE', 'Es wurde keine Datei hochgeladen.');
+    if (body.length === 0) throw new AppError(400, 'INVALID_EXERCISE', 'err.noFileUploaded');
     const pkg = await validatePackage(body);
     const { exercise, replaced } = await saveExercise(getDb(), c.get('teacher').id, pkg);
     return c.json({ exercise, replaced }, replaced ? 200 : 201);

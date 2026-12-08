@@ -11,9 +11,9 @@ export interface ApiKeyVariables {
 
 export async function apiKeyAuth(c: Context, next: Next) {
   const key = bearerToken(c);
-  if (!key) throw new AppError(401, 'UNAUTHORIZED', 'Der API-Schlüssel fehlt.');
+  if (!key) throw new AppError(401, 'UNAUTHORIZED', 'err.apiKeyMissing');
   const teacherId = await teacherIdForKey(getDb(), key);
-  if (teacherId === null) throw new AppError(401, 'UNAUTHORIZED', 'Der API-Schlüssel ist ungültig oder wurde widerrufen.');
+  if (teacherId === null) throw new AppError(401, 'UNAUTHORIZED', 'err.apiKeyInvalid');
   c.set('teacherId', teacherId);
   await next();
 }

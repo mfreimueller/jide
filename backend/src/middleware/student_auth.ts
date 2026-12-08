@@ -24,8 +24,6 @@ export const STUDENT_MAX_FAILURES = 50;
 export const STUDENT_FAILURE_WINDOW_MS = 15 * 60 * 1000;
 const ACTIVITY_INTERVAL_MS = 60_000;
 
-const INVALID_CODE = 'Dieser Code ist ungültig. Bitte prüfe ihn oder frage deine Lehrkraft.';
-
 /** Resolves a raw code to its student; 401 for unknown codes or archived courses. Rate-limited per IP. */
 export async function authenticateStudent(c: Context, rawCode: string | null | undefined): Promise<Student> {
   const key = `student:${rateLimitKey(c)}`;
@@ -43,9 +41,9 @@ export async function authenticateStudent(c: Context, rawCode: string | null | u
     recordFailure(key);
     if (tooManyFailures(key, STUDENT_MAX_FAILURES, STUDENT_FAILURE_WINDOW_MS)) {
       await auditThrottled(c, { actorType: 'anonymous', event: 'student.rate_limited' });
-      throw new AppError(429, 'RATE_LIMITED', 'Zu viele falsche Versuche. Bitte warte ein paar Minuten.');
+      throw new AppError(429, 'RATE_LIMITED', 'err.tooManyAttempts');
     }
-    throw new AppError(401, 'UNAUTHORIZED', INVALID_CODE);
+    throw new AppError(401, 'UNAUTHORIZED', 'err.invalidCode');
   }
   const now = new Date();
   await getDb()`

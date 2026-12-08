@@ -10,11 +10,7 @@ import type { LoginCore } from './provider.js';
 export const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function noAccountError(): AppError {
-  return new AppError(
-    401,
-    'NO_ACCOUNT',
-    'Für diese Anmeldung gibt es kein J;DE-Konto. Bitte wende dich an die Administratorin oder den Administrator.'
-  );
+  return new AppError(401, 'NO_ACCOUNT', 'err.noAccount');
 }
 
 // The core handed to one provider: it only accepts identities of that provider.

@@ -69,7 +69,7 @@ export async function exerciseForTeacher(db: SQLInstance, teacherId: number, slu
     FROM exercises WHERE teacher_id = ${teacherId} AND slug = ${slug}
   `;
   const r = rows[0];
-  if (!r) throw new AppError(404, 'NOT_FOUND', 'Aufgabe nicht gefunden.');
+  if (!r) throw new AppError(404, 'NOT_FOUND', 'err.exerciseNotFound');
   return { ...toView(r), rowId: r.rowId };
 }
 
@@ -96,7 +96,7 @@ export async function exerciseUsage(db: SQLInstance, teacherId: number, slug: st
 /** Hard delete; the foreign keys cascade to course links, hand-ins and hand-in files. */
 export async function deleteExercise(db: SQLInstance, teacherId: number, slug: string): Promise<void> {
   const res = await db`DELETE FROM exercises WHERE teacher_id = ${teacherId} AND slug = ${slug}`;
-  if (!res.affectedRows) throw new AppError(404, 'NOT_FOUND', 'Aufgabe nicht gefunden.');
+  if (!res.affectedRows) throw new AppError(404, 'NOT_FOUND', 'err.exerciseNotFound');
 }
 
 /** Inserts the exercise, or replaces the package of the teacher's exercise with the same id (unlocks stay). */
@@ -105,8 +105,8 @@ export async function saveExercise(
   teacherId: number,
   pkg: ValidatedPackage
 ): Promise<{ exercise: ExerciseView; replaced: boolean }> {
-  if (pkg.id.length > 100) throw new AppError(400, 'INVALID_EXERCISE', 'Die id in exercise.yaml ist zu lang (höchstens 100 Zeichen).');
-  if (pkg.title.length > 255) throw new AppError(400, 'INVALID_EXERCISE', 'Der title in exercise.yaml ist zu lang (höchstens 255 Zeichen).');
+  if (pkg.id.length > 100) throw new AppError(400, 'INVALID_EXERCISE', 'err.exerciseIdTooLong');
+  if (pkg.title.length > 255) throw new AppError(400, 'INVALID_EXERCISE', 'err.exerciseTitleTooLong');
   const existing = await db<{ id: number }[]>`SELECT id FROM exercises WHERE teacher_id = ${teacherId} AND slug = ${pkg.id}`;
   const now = new Date();
   const data = Buffer.from(pkg.zip);
@@ -227,6 +227,6 @@ export async function setMatrixVisibility(
 ): Promise<void> {
   const { rowId } = await exerciseForTeacher(db, teacherId, slug);
   const link = await db<{ n: number }[]>`SELECT 1 AS n FROM course_exercises WHERE course_id = ${courseId} AND exercise_id = ${rowId}`;
-  if (!link[0]) throw new AppError(404, 'NOT_FOUND', 'Aufgabe nicht gefunden.');
+  if (!link[0]) throw new AppError(404, 'NOT_FOUND', 'err.exerciseNotFound');
   await db`UPDATE course_exercises SET matrix_visibility = ${visibility} WHERE course_id = ${courseId} AND exercise_id = ${rowId}`;
 }

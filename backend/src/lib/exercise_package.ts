@@ -18,7 +18,8 @@ export interface ValidatedPackage {
   version: string;
 }
 
-const invalid = (message: string) => new AppError(400, 'INVALID_EXERCISE', message);
+// Parser messages come from @jide/shared and are German only; our own messages are translated.
+const invalid = (message: string) => AppError.raw(400, 'INVALID_EXERCISE', message);
 
 /** Validates an uploaded zip with the shared exercise parser and returns the normalised package. */
 export async function validatePackage(upload: Uint8Array): Promise<ValidatedPackage> {
@@ -31,7 +32,7 @@ export async function validatePackage(upload: Uint8Array): Promise<ValidatedPack
   }
   const { exercise, files: inner } = pkg;
   if (exercise.id.startsWith('scratch-')) {
-    throw invalid('Die id darf nicht mit „scratch-“ beginnen. Dieser Anfang ist für die Scratch-Programme der Schüler reserviert.');
+    throw new AppError(400, 'INVALID_EXERCISE', 'err.exerciseScratchId');
   }
 
   // Deterministic re-pack (sorted, fixed timestamps): identical content gives an identical version.

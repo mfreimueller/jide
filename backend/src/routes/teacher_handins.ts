@@ -9,6 +9,6 @@ teacherHandInRoutes.use('*', teacherAuth);
 
 teacherHandInRoutes.get('/:handinId', async (c) => {
   const n = Number(c.req.param('handinId'));
-  if (!Number.isInteger(n) || n <= 0) throw new AppError(404, 'NOT_FOUND', 'Abgabe nicht gefunden.');
+  if (!Number.isInteger(n) || n <= 0) throw new AppError(404, 'NOT_FOUND', 'err.handInNotFound');
   return c.json({ handin: await handInDetail(getDb(), c.get('teacher').id, n) });
 });

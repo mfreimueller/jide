@@ -23,9 +23,9 @@ studentExerciseRoutes.get('/:id/grade', async (c) => {
   const db = getDb();
   const { id: studentId, courseId } = c.get('student');
   const ex = await unlockedExerciseRef(db, courseId, c.req.param('id'));
-  if (!ex) throw new AppError(404, 'NOT_FOUND', 'Diese Aufgabe ist nicht verfügbar.');
+  if (!ex) throw new AppError(404, 'NOT_FOUND', 'err.exerciseUnavailable');
   const grade = await gradeForStudent(db, studentId, ex.rowId);
-  if (!grade) throw new AppError(404, 'NOT_FOUND', 'Diese Aufgabe ist noch nicht beurteilt.');
+  if (!grade) throw new AppError(404, 'NOT_FOUND', 'err.exerciseNotGraded');
   return c.json(grade satisfies StudentGradeResponse);
 });
 
@@ -39,7 +39,7 @@ studentExerciseRoutes.get('/:id', async (c) => {
   const db = getDb();
   const { courseId } = c.get('student');
   const id = c.req.param('id');
-  const notFound = new AppError(404, 'NOT_FOUND', 'Diese Aufgabe ist nicht verfügbar.');
+  const notFound = new AppError(404, 'NOT_FOUND', 'err.exerciseUnavailable');
 
   const version = await unlockedVersion(db, courseId, id);
   if (!version) throw notFound;

@@ -11,7 +11,7 @@ export const apiKeyRoutes = new Hono<{ Variables: TeacherVariables }>();
 apiKeyRoutes.use('*', teacherAuth);
 
 const createSchema = z.object({
-  name: z.string({ message: 'Bitte einen Namen eingeben.' }).trim().min(1, 'Bitte einen Namen eingeben.').max(100, 'Der Name ist zu lang (höchstens 100 Zeichen).'),
+  name: z.string({ message: 'enterName' }).trim().min(1, 'enterName').max(100, 'nameTooLong100'),
 });
 
 apiKeyRoutes.get('/', async (c) => c.json({ apiKeys: await listApiKeys(getDb(), c.get('teacher').id) }));
@@ -26,7 +26,7 @@ apiKeyRoutes.post('/', async (c) => {
 
 apiKeyRoutes.delete('/:id', async (c) => {
   const id = Number(c.req.param('id'));
-  if (!Number.isInteger(id) || id <= 0) throw new AppError(404, 'NOT_FOUND', 'Schlüssel nicht gefunden.');
+  if (!Number.isInteger(id) || id <= 0) throw new AppError(404, 'NOT_FOUND', 'err.keyNotFound');
   await revokeApiKey(getDb(), c.get('teacher').id, id);
   await audit(c, { actorType: 'teacher', actorId: c.get('teacher').id, event: 'api_key.revoked', detail: { apiKeyId: id } });
   return c.body(null, 204);

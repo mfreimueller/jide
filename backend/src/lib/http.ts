@@ -1,24 +1,33 @@
 import { isIPv4, isIPv6 } from 'node:net';
 import { getConnInfo } from '@hono/node-server/conninfo';
 import type { Context } from 'hono';
-import type { ZodType } from 'zod';
+import { z, type ZodType } from 'zod';
 import { config } from '../config.js';
 import { AppError } from '../errors.js';
+import { translateSchemaMessage } from '../i18n.js';
 
 export async function parseJson<T>(c: Context, schema: ZodType<T>): Promise<T> {
   let raw: unknown;
   try {
     raw = await c.req.json();
   } catch {
-    throw new AppError(400, 'VALIDATION', 'Request body must be valid JSON.');
+    throw new AppError(400, 'VALIDATION', 'err.invalidJson');
   }
-  const result = schema.safeParse(raw);
-  if (!result.success) {
-    const first = result.error.issues[0];
-    const where = first?.path.join('.') || 'body';
-    throw new AppError(400, 'VALIDATION', `${where}: ${first?.message ?? 'invalid'}`);
+  // zod's own messages (those not set in the schema) follow the request language. Both the parse and reading the
+  // message are synchronous, so switching the global locale around them cannot leak into another request.
+  const lang = c.get('lang') ?? 'de';
+  z.config(lang === 'en' ? z.locales.en() : z.locales.de());
+  try {
+    const result = schema.safeParse(raw);
+    if (!result.success) {
+      const first = result.error.issues[0];
+      const where = first?.path.join('.') || 'body';
+      throw AppError.raw(400, 'VALIDATION', `${where}: ${translateSchemaMessage(lang, first?.message ?? 'invalid')}`);
+    }
+    return result.data;
+  } finally {
+    z.config(z.locales.en());
   }
-  return result.data;
 }
 
 // X-Forwarded-For is client-controlled at its left end: every proxy only appends the address it saw.

@@ -12,7 +12,7 @@ import {
 
 export const studentRoutes = new Hono<{ Variables: StudentVariables }>();
 
-const loginSchema = z.object({ code: z.string({ message: 'Bitte gib deinen Code ein.' }).max(50, 'Dieser Code ist ungültig.') });
+const loginSchema = z.object({ code: z.string({ message: 'enterCode' }).max(50, 'codeInvalid') });
 
 function view(s: Student) {
   return { name: s.name, course: { subject: s.subject, className: s.className } };

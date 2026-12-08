@@ -3,7 +3,9 @@ import { z } from 'zod';
 import { getDb } from '../../db/connection.js';
 import type { SQLInstance } from '../../db/sql.js';
 import { AppError } from '../../errors.js';
+import type { Lang } from '@jide/shared/i18n';
 import { config } from '../../config.js';
+import { translate } from '../../i18n.js';
 import { audit, auditThrottled } from '../../lib/audit.js';
 import { hashToken } from '../../lib/hash.js';
 import { parseJson, rateLimitKey } from '../../lib/http.js';
@@ -23,7 +25,7 @@ const verifySchema = z.object({ token: z.string().min(10).max(200) });
 // Creates a link for a known teacher and mails it. Does nothing for unknown emails.
 // The caller answers 202 in both cases; mail is sent in the background so response
 // time does not reveal whether the address exists.
-export async function requestLoginLink(db: SQLInstance, email: string): Promise<void> {
+export async function requestLoginLink(db: SQLInstance, email: string, lang: Lang = 'de'): Promise<void> {
   const rows = await db<Teacher[]>`
     SELECT t.id, t.email, t.display_name AS displayName
     FROM teacher_identities i JOIN teachers t ON t.id = i.teacher_id
@@ -42,13 +44,13 @@ export async function requestLoginLink(db: SQLInstance, email: string): Promise<
   const link = `${config().publicTeacherUrl}/auth/verify?token=${token}`;
   void sendMail({
     to: email,
-    subject: 'Dein J;DE-Anmeldelink',
+    subject: translate(lang, 'mail.loginSubject'),
     text:
-      `Hallo ${teacher.displayName},\n\nmit diesem Link meldest du dich bei J;DE an:\n${link}\n\n` +
-      `Der Link funktioniert nur einmal und ist 15 Minuten gültig. Wenn du ihn nicht angefordert hast, kannst du diese E-Mail ignorieren.`,
+      `${translate(lang, 'mail.loginGreeting', { name: teacher.displayName })}\n\n${translate(lang, 'mail.loginIntro')}\n${link}\n\n` +
+      translate(lang, 'mail.loginFooter'),
     html:
-      `<p>Hallo ${escapeHtml(teacher.displayName)},</p><p><a href="${link}">Bei J;DE anmelden</a></p>` +
-      `<p>Der Link funktioniert nur einmal und ist 15 Minuten gültig. Wenn du ihn nicht angefordert hast, kannst du diese E-Mail ignorieren.</p>`,
+      `<p>${escapeHtml(translate(lang, 'mail.loginGreeting', { name: teacher.displayName }))}</p><p><a href="${link}">${translate(lang, 'mail.loginButton')}</a></p>` +
+      `<p>${translate(lang, 'mail.loginFooter')}</p>`,
   }).catch((err) => console.error('sign-in mail failed', err));
 }
 
@@ -72,9 +74,9 @@ export async function claimLoginLink(db: SQLInstance, token: string): Promise<st
     `;
     const row = rows[0];
     if (row && !row.usedAt && row.expiresAt <= now) {
-      throw new AppError(410, 'LINK_EXPIRED', 'This sign-in link has expired.');
+      throw new AppError(410, 'LINK_EXPIRED', 'err.linkExpired');
     }
-    throw new AppError(400, 'LINK_INVALID', 'This sign-in link is not valid or was already used.');
+    throw new AppError(400, 'LINK_INVALID', 'err.linkInvalid');
   }
 
   const rows = await db<{ subject: string }[]>`
@@ -106,9 +108,9 @@ export const emailProvider: LoginProvider = {
       // Limits apply whether or not the address exists, so they reveal nothing.
       if (!hit(`link-ip:${rateLimitKey(c)}`, 20, LINK_WINDOW_MS) || !hit(`link-email:${email}`, 5, LINK_WINDOW_MS)) {
         await auditThrottled(c, { actorType: 'anonymous', event: 'teacher.rate_limited', detail: { limiter: 'request-link' } });
-        throw new AppError(429, 'RATE_LIMITED', 'Too many sign-in requests. Please try again in a few minutes.');
+        throw new AppError(429, 'RATE_LIMITED', 'err.tooManyLinkRequests');
       }
-      await requestLoginLink(getDb(), email);
+      await requestLoginLink(getDb(), email, c.get('lang'));
       // Also for unknown addresses: that is what makes probing visible.
       await audit(c, { actorType: 'anonymous', event: 'teacher.link_requested', detail: { email } });
       return c.json({ ok: true }, 202);

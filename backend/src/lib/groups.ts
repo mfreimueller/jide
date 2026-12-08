@@ -9,7 +9,7 @@ export interface ExerciseGroupView {
   name: string;
 }
 
-const groupNotFound = () => new AppError(404, 'NOT_FOUND', 'Gruppe nicht gefunden.');
+const groupNotFound = () => new AppError(404, 'NOT_FOUND', 'err.groupNotFound');
 
 /** The course's groups, sorted by name (the teacher's page). */
 export async function listGroups(db: SQLInstance, courseId: number): Promise<ExerciseGroupView[]> {
@@ -38,7 +38,7 @@ async function requireGroup(db: SQLInstance, courseId: number, groupId: number):
 
 async function assertNameFree(db: SQLInstance, courseId: number, name: string, exceptId: number | null): Promise<void> {
   const rows = await db<{ id: number }[]>`SELECT id FROM exercise_groups WHERE course_id = ${courseId} AND name = ${name}`;
-  if (rows.some((r) => r.id !== exceptId)) throw new AppError(409, 'DUPLICATE_GROUP', 'Diese Gruppe gibt es schon.');
+  if (rows.some((r) => r.id !== exceptId)) throw new AppError(409, 'DUPLICATE_GROUP', 'err.groupDuplicate');
 }
 
 export async function createGroup(db: SQLInstance, courseId: number, name: string): Promise<ExerciseGroupView> {

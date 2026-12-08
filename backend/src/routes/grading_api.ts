@@ -13,7 +13,7 @@ gradingApiRoutes.use('*', apiKeyAuth);
 
 function parseId(raw: string | undefined): number {
   const n = Number(raw);
-  if (!Number.isInteger(n) || n <= 0) throw new AppError(404, 'NOT_FOUND', 'Nicht gefunden.');
+  if (!Number.isInteger(n) || n <= 0) throw new AppError(404, 'NOT_FOUND', 'err.notFound');
   return n;
 }
 
@@ -28,7 +28,7 @@ gradingApiRoutes.get('/courses/:courseId/exercises', async (c) => {
 
 gradingApiRoutes.get('/exercises/:exerciseId/package', async (c) => {
   const pkg = await v1Package(getDb(), c.get('teacherId'), parseId(c.req.param('exerciseId')));
-  if (!pkg) throw new AppError(404, 'NOT_FOUND', 'Aufgabe nicht gefunden.');
+  if (!pkg) throw new AppError(404, 'NOT_FOUND', 'err.exerciseNotFound');
   return c.body(new Uint8Array(pkg.zip), 200, {
     ETag: `"${pkg.version}"`,
     'Cache-Control': 'private, no-cache',
@@ -45,23 +45,23 @@ gradingApiRoutes.get('/courses/:courseId/exercises/:exerciseId/handins', async (
   const rows = await db<{ deadline: Date | null }[]>`
     SELECT deadline FROM course_exercises WHERE course_id = ${courseId} AND exercise_id = ${exerciseId} AND unlocked = 1
   `;
-  if (!rows[0]) throw new AppError(404, 'NOT_FOUND', 'Aufgabe nicht gefunden.');
+  if (!rows[0]) throw new AppError(404, 'NOT_FOUND', 'err.exerciseNotFound');
   return c.json(await v1HandIns(db, courseId, exerciseId, rows[0].deadline));
 });
 
 const gradeSchema = z.object({
   symbol: z.enum(GRADE_SYMBOLS, { message: 'symbol muss PLUS, PLUS_WELLE, WELLE, MINUS_WELLE oder MINUS sein.' }),
-  comment: z.string({ message: 'comment muss ein Text sein.' }).max(2000, 'Der Kommentar ist zu lang (höchstens 2000 Zeichen).'),
+  comment: z.string({ message: 'commentText' }).max(2000, 'commentTooLong'),
   lineComments: z
     .array(
       z.object({
-        path: z.string({ message: 'path muss ein Text sein.' }).max(255, 'Der Dateipfad ist zu lang.'),
-        line: z.number({ message: 'line muss eine Zahl sein.' }).int('line muss eine ganze Zahl sein.').min(1, 'line beginnt bei 1.').max(1_000_000, 'line ist zu groß.'),
-        text: z.string({ message: 'text muss ein Text sein.' }).min(1, 'Der Zeilenkommentar darf nicht leer sein.').max(1000, 'Der Zeilenkommentar ist zu lang (höchstens 1000 Zeichen).'),
+        path: z.string({ message: 'pathText' }).max(255, 'pathTooLong'),
+        line: z.number({ message: 'lineNumber' }).int('lineInt').min(1, 'lineMin').max(1_000_000, 'lineTooBig'),
+        text: z.string({ message: 'textText' }).min(1, 'lineCommentEmpty').max(1000, 'lineCommentTooLong'),
       }),
       { message: 'lineComments muss eine Liste sein.' }
     )
-    .max(200, 'Zu viele Zeilenkommentare (höchstens 200).'),
+    .max(200, 'lineCommentsTooMany'),
 });
 
 gradingApiRoutes.put('/handins/:handinId/grade', async (c) => {

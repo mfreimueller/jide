@@ -22,7 +22,7 @@ export function bearerToken(c: Context): string | null {
 
 export async function teacherAuth(c: Context, next: Next) {
   const token = bearerToken(c);
-  if (!token) throw new AppError(401, 'UNAUTHORIZED', 'Please sign in.');
+  if (!token) throw new AppError(401, 'UNAUTHORIZED', 'err.signIn');
 
   const db = getDb();
   const hash = hashToken(token);
@@ -33,7 +33,7 @@ export async function teacherAuth(c: Context, next: Next) {
     WHERE s.token_hash = ${hash} AND s.expires_at > ${now}
   `;
   const row = rows[0];
-  if (!row) throw new AppError(401, 'UNAUTHORIZED', 'Your session has expired. Please sign in again.');
+  if (!row) throw new AppError(401, 'UNAUTHORIZED', 'err.sessionExpired');
   const { expiresAt, ...teacher } = row;
 
   // Sliding session: valid until SESSION_MS after the last use.

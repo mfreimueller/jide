@@ -22,8 +22,8 @@ studentHandInRoutes.use('*', studentAuth);
 const bodySchema = z.object({
   files: z.array(
     z.object({
-      path: z.string({ message: 'path muss ein Text sein.' }).max(255, 'Der Dateipfad ist zu lang.'),
-      content: z.string({ message: 'content muss ein Text sein.' }),
+      path: z.string({ message: 'pathText' }).max(255, 'pathTooLong'),
+      content: z.string({ message: 'contentText' }),
     }),
     { message: 'files muss eine Liste sein.' }
   ),
@@ -31,8 +31,8 @@ const bodySchema = z.object({
     .union([
       z
         .object({
-          passed: z.number().int('passed muss eine ganze Zahl sein.').min(0).max(100_000),
-          total: z.number().int('total muss eine ganze Zahl sein.').min(0).max(100_000),
+          passed: z.number().int('passedInt').min(0).max(100_000),
+          total: z.number().int('totalInt').min(0).max(100_000),
         })
         .refine((s) => s.passed <= s.total, { message: 'passed darf nicht größer als total sein.' }),
       z.null(),
@@ -40,18 +40,18 @@ const bodySchema = z.object({
     .optional(),
 });
 
-const notFound = () => new AppError(404, 'NOT_FOUND', 'Diese Aufgabe ist nicht verfügbar.');
+const notFound = () => new AppError(404, 'NOT_FOUND', 'err.exerciseUnavailable');
 
 studentHandInRoutes.post('/:id/handins', async (c) => {
   const db = getDb();
   const { id: studentId, courseId } = c.get('student');
   const declared = Number(c.req.header('content-length'));
-  if (declared > 2 * MAX_HANDIN_BYTES) throw new AppError(413, 'TOO_LARGE', 'Die Abgabe ist zu groß (höchstens 1 MB Quelltext).');
+  if (declared > 2 * MAX_HANDIN_BYTES) throw new AppError(413, 'TOO_LARGE', 'err.handInTooLarge', { mb: MAX_HANDIN_BYTES / 1024 / 1024 });
 
   const ex = await unlockedExerciseRef(db, courseId, c.req.param('id'));
   if (!ex) throw notFound();
   if (await isGraded(db, studentId, ex.rowId)) {
-    throw new AppError(409, 'GRADED', 'Diese Aufgabe ist bereits beurteilt. Du kannst sie nicht mehr abgeben.');
+    throw new AppError(409, 'GRADED', 'err.handInGraded');
   }
   const body = await parseJson(c, bodySchema);
   validateHandInFiles(body.files, editablePaths(ex.zip, c.req.param('id')));
@@ -65,6 +65,6 @@ studentHandInRoutes.get('/:id/handins/latest', async (c) => {
   const ex = await unlockedExerciseRef(db, c.get('student').courseId, c.req.param('id'));
   if (!ex) throw notFound();
   const latest = await latestForStudent(db, c.get('student').id, ex.rowId);
-  if (!latest) throw new AppError(404, 'NOT_FOUND', 'Du hast diese Aufgabe noch nicht abgegeben.');
+  if (!latest) throw new AppError(404, 'NOT_FOUND', 'err.handInNone');
   return c.json(latest satisfies LatestHandInResponse);
 });

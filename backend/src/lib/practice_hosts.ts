@@ -9,11 +9,11 @@ export function parsePracticeHosts(raw: string[]): string[] {
   for (const input of raw) {
     const host = normalisePracticeHost(input);
     if (!host) {
-      throw new AppError(400, 'VALIDATION', `„${input.slice(0, 60)}“ ist kein gültiger Hostname (z. B. die-spengergasse.github.io).`);
+      throw new AppError(400, 'VALIDATION', 'err.hostInvalid', { host: input.slice(0, 60) });
     }
     hosts.add(host);
   }
-  if (hosts.size > MAX_PRACTICE_HOSTS) throw new AppError(400, 'VALIDATION', `Höchstens ${MAX_PRACTICE_HOSTS} Hosts pro Kurs.`);
+  if (hosts.size > MAX_PRACTICE_HOSTS) throw new AppError(400, 'VALIDATION', 'err.hostsTooMany', { max: MAX_PRACTICE_HOSTS });
   return [...hosts].sort();
 }
 

@@ -34,7 +34,7 @@ export async function v1Courses(db: SQLInstance, teacherId: number): Promise<V1C
 /** 404 unless the course is an active course of the teacher. */
 export async function v1CourseOrThrow(db: SQLInstance, teacherId: number, courseId: number): Promise<void> {
   const rows = await db<{ id: number }[]>`SELECT id FROM courses WHERE id = ${courseId} AND teacher_id = ${teacherId} AND archived = 0`;
-  if (!rows[0]) throw new AppError(404, 'NOT_FOUND', 'Kurs nicht gefunden.');
+  if (!rows[0]) throw new AppError(404, 'NOT_FOUND', 'err.courseNotFound');
 }
 
 export interface V1Exercise {
@@ -131,12 +131,12 @@ export async function saveGrade(db: SQLInstance, teacherId: number, handinId: nu
     WHERE h.id = ${handinId}
   `;
   const h = rows[0];
-  if (!h) throw new AppError(404, 'NOT_FOUND', 'Abgabe nicht gefunden.');
+  if (!h) throw new AppError(404, 'NOT_FOUND', 'err.handInNotFound');
 
   const paths = new Set((await db<{ path: string }[]>`SELECT path FROM handin_files WHERE handin_id = ${handinId}`).map((f) => f.path));
   for (const lc of input.lineComments) {
     if (!paths.has(lc.path)) {
-      throw new AppError(400, 'INVALID_PATH', `Die Datei „${lc.path.slice(0, 100)}“ gehört nicht zu dieser Abgabe.`);
+      throw new AppError(400, 'INVALID_PATH', 'err.commentPathNotInHandIn', { path: lc.path.slice(0, 100) });
     }
   }
 
@@ -144,7 +144,7 @@ export async function saveGrade(db: SQLInstance, teacherId: number, handinId: nu
     SELECT id FROM handins WHERE student_id = ${h.studentId} AND exercise_id = ${h.exerciseId} AND id > ${handinId} LIMIT 1
   `;
   if (newer[0]) {
-    throw new AppError(409, 'NEWER_HANDIN', 'Die Person hat seither neu abgegeben. Bitte lade die Abgaben neu.');
+    throw new AppError(409, 'NEWER_HANDIN', 'err.newerHandIn');
   }
 
   const gradedAt = new Date();

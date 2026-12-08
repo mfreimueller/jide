@@ -29,7 +29,7 @@ export function rateLimit(name: string, max: number, windowMs: number, onLimited
   return async (c: Context, next: Next) => {
     if (!hit(`${name}:${rateLimitKey(c)}`, max, windowMs)) {
       await onLimited?.(c);
-      throw new AppError(429, 'RATE_LIMITED', 'Too many requests. Please wait a moment.');
+      throw new AppError(429, 'RATE_LIMITED', 'err.rateLimited');
     }
     await next();
   };

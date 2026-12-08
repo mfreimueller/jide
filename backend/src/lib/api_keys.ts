@@ -60,7 +60,7 @@ export async function createApiKey(db: SQLInstance, teacherId: number, name: str
 
 export async function revokeApiKey(db: SQLInstance, teacherId: number, id: number): Promise<void> {
   const res = await db`UPDATE api_keys SET revoked_at = ${new Date()} WHERE id = ${id} AND teacher_id = ${teacherId} AND revoked_at IS NULL`;
-  if (!res.affectedRows) throw new AppError(404, 'NOT_FOUND', 'Schlüssel nicht gefunden.');
+  if (!res.affectedRows) throw new AppError(404, 'NOT_FOUND', 'err.keyNotFound');
 }
 
 /** The teacher id of an active key, or null. Marks the key as used. */
