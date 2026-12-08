@@ -23,6 +23,7 @@ import {
   listGroups,
   renameGroup,
 } from '../lib/groups.js';
+import { audit } from '../lib/audit.js';
 import { parseJson } from '../lib/http.js';
 import { listPracticeHostsForTeacher, replacePracticeHosts } from '../lib/practice_hosts.js';
 import { teacherAuth, type TeacherVariables } from '../middleware/teacher_auth.js';
@@ -224,7 +225,9 @@ courseRoutes.post('/:id/students/:studentId/reset-code', async (c) => {
   const id = parseId(c.req.param('id'));
   const studentId = parseId(c.req.param('studentId'));
   await courseForTeacher(db, c.get('teacher').id, id);
-  return c.json({ student: await resetCode(db, id, studentId) });
+  const student = await resetCode(db, id, studentId);
+  await audit(c, { actorType: 'teacher', actorId: c.get('teacher').id, event: 'student.code_reset', detail: { studentId, courseId: id } });
+  return c.json({ student });
 });
 
 courseRoutes.delete('/:id/students/:studentId', async (c) => {

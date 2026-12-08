@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { getDb } from '../db/connection.js';
 import { deleteSession, createLoginCore } from './core.js';
 import type { LoginProvider } from './provider.js';
+import { audit } from '../lib/audit.js';
 import { teacherAuth, type TeacherVariables } from '../middleware/teacher_auth.js';
 
 // Mounted at /api/teacher. The `email` provider keeps the original paths (/auth/request-link, /auth/verify);
@@ -18,6 +19,7 @@ export function buildTeacherAuthRoutes(providers: LoginProvider[]): Hono<{ Varia
 
   routes.post('/auth/logout', teacherAuth, async (c) => {
     await deleteSession(getDb(), c.get('sessionToken'));
+    await audit(c, { actorType: 'teacher', actorId: c.get('teacher').id, event: 'teacher.logout' });
     return c.json({ ok: true });
   });
 

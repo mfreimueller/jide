@@ -24,9 +24,11 @@ export function resetRateLimits(): void {
   failures.clear();
 }
 
-export function rateLimit(name: string, max: number, windowMs: number) {
+// `onLimited` runs when a request is refused (e.g. to write an audit row).
+export function rateLimit(name: string, max: number, windowMs: number, onLimited?: (c: Context) => void | Promise<void>) {
   return async (c: Context, next: Next) => {
     if (!hit(`${name}:${clientIp(c)}`, max, windowMs)) {
+      await onLimited?.(c);
       throw new AppError(429, 'RATE_LIMITED', 'Too many requests. Please wait a moment.');
     }
     await next();
