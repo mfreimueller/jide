@@ -2,6 +2,10 @@
 
 Hono + MariaDB backend for J;DE (teacher sign-in, courses, students and exercises and hand-ins).
 
+## Language
+
+Every client sends `Accept-Language` (`de` or `en`; the first of the two wins, anything else falls back to German). The `message` of error responses and the teacher sign-in email are written in that language. The `error` codes (`NO_ACCOUNT`, `INVALID_EXERCISE`, ...) never change. Messages are keyed in `src/i18n.ts` (`AppError(status, code, 'err.key', params)`) with `de` as the source and `en` required to have the same keys; shared exercise errors come from `@jide/shared`. Details: SPEC section 3.8.
+
 ## Exercises API
 
 Teacher routes need the teacher `Bearer` token, student routes the student code. Exercises belong to the uploading teacher (others get 404). The API takes deadlines as ISO 8601 instants and stores UTC; the teacher UI converts from Vienna time.

@@ -14,7 +14,7 @@
 
 **Schüler:innen-App** (Windows und Linux)
 
-- Editor, der den Code nach kurzer Pause prüft; Fehlermeldungen des Compilers auf Deutsch
+- Editor, der den Code nach kurzer Pause prüft; Fehlermeldungen des Compilers in der Sprache der App
 - Programme starten, Eingaben (z. B. mit `Scanner`) direkt in der Konsole
 - „Testen“ führt die Tests der Lehrkraft aus und gibt Rückmeldung
 - Klassendiagramm und Objektbank für Aufgaben mit Objects-first (wie in BlueJ): Objekte erzeugen, Methoden aufrufen, Objekte inspizieren, ganz ohne `main`
@@ -22,6 +22,7 @@
 - Einmalige Anmeldung mit persönlichem Code, kein Herumschieben von Dateien
 - Scratch-Bereich für eigene Programme und zum Üben; Übungs-Links von der Kursseite öffnen sich mit einem Klick in der App
 - Automatische Updates, Dunkelmodus (Ansicht > Darstellung), Bereiche lassen sich in eigene Fenster abtrennen
+- Deutsch und Englisch: Die App übernimmt die Systemsprache, Ansicht > Sprache wechselt sofort
 - Der Installer bringt Java mit; keine Administratorrechte nötig
 
 **Lehrer-Web**
@@ -30,11 +31,13 @@
 - Aufgaben als ZIP hochladen, pro Kurs freischalten, in Gruppen ordnen, Fristen setzen
 - Abgabe-Matrix mit allen Abgaben eines Kurses, Beurteilungen, Zugriff über API-Schlüssel (z. B. für das Programm Grader)
 - Erlaubte Übungs-Hosts pro Kurs für Übungs-Links
+- Deutsch und Englisch: Umschalter „DE | EN“ in der Seitenleiste und auf der Anmeldeseite; Fehlermeldungen des Servers und die Anmelde-Mail folgen der Sprache (Standard Deutsch)
 
 **Prüfungsmodus**
 
 - Dieselbe App, vom schreibgeschützten Angabelaufwerk gestartet, ohne Internet
 - Die Aufgaben liegen als Ordner neben der App, die Abgabe wird auf das Laufwerk der Schüler:innen kopiert
+- Optional `"language": "de"` oder `"en"` in der `exam.json` legt die Sprache der Prüfung fest; dann entfällt der Sprach-Schalter
 
 ## Download
 
@@ -98,6 +101,8 @@ npm run teacher:add -w @jide/backend -- you@example.org "Ihr Name"   # erstes Le
 ```
 
 Solange `SMTP_HOST` leer ist, stehen die Anmelde-Links in der Konsole des Servers. Mehr in [backend/README.md](backend/README.md).
+
+Sprachen: Die App liest die Systemsprache (Deutsch oder Englisch, sonst Deutsch); für Tests erzwingt `JIDE_LANG=de` oder `JIDE_LANG=en` eine Sprache (die e2e-Tests laufen mit `de`). Im Lehrer-Web erzwingt `?lang=en` die Sprache, gespeichert in `localStorage` (`jide.lang`). Texte stehen in `app/src/i18n`, `teacher/src/lib/i18n` und `backend/src/i18n.ts`; Deutsch ist die Vorlage, Englisch braucht dieselben Schlüssel. Das Handbuch bleibt deutsch.
 
 Prüfungen, im Hauptordner:
 

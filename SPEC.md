@@ -41,22 +41,25 @@ They enter a personal code once. From then on they see the exercises the teacher
   "title": "1. Test POS – Jänner",
   "handInPath": "P:\\",
   "jdkPath": null,
-  "allowTests": true
+  "allowTests": true,
+  "language": "de"
 }
 ```
+
+`language` is optional (`"de"` or `"en"`, anything else is a validation error). If set, it fixes the UI language of the exam and the student cannot change it (see "Language (M19)"); if absent, the usual language resolution applies.
 
 ## 3. Functional requirements
 
 ### 3.1 Editor (both modes)
-- Monaco editor, German UI. Code font: JetBrains Mono, bundled with the app, ligatures off (editor, assignment code, console).
+- Monaco editor, UI in the app language (German or English, see "Language (M19)"). Code font: JetBrains Mono, bundled with the app, ligatures off (editor, assignment code, console).
 - Syntax colors as in the design; identifiers starting with an uppercase letter are colored as types (Monaco's Java grammar has no type tokens).
 - Autosave; if saving fails the student stays in the exercise and sees "Speichern fehlgeschlagen" (no code is ever discarded).
 - Syntax highlighting for Java.
 - File tree for multi-file exercises. Files can be marked read-only (e.g. a given class).
-- **Auto-compile**: compiles ~500 ms after the student stops typing. Errors and warnings show as red/yellow squiggles and in a "Probleme" list. javac messages are in German.
+- **Auto-compile**: compiles ~500 ms after the student stops typing. Errors and warnings show as red/yellow squiggles and in a "Probleme" list. javac messages are in the UI language (German or English).
 - **Auto-completion (Option A, no real code analysis)**:
   - Java keywords and snippets (`if`, `for`, `while`, `do`, `switch`, `void main()`, …).
-  - A curated catalogue of standard classes and methods used in the slides: `IO`, `System.out`, `String`, `Math`, `Scanner`, `Random`, `Integer`, `Double`, `Character`, `Arrays`, `ArrayList`, `Files`/`Path` (file operations), etc., with short German descriptions.
+  - A curated catalogue of standard classes and methods used in the slides: `IO`, `System.out`, `String`, `Math`, `Scanner`, `Random`, `Integer`, `Double`, `Character`, `Arrays`, `ArrayList`, `Files`/`Path` (file operations), etc., with short descriptions in the UI language (`doc` / `example` German, `doc_en` / `example_en` English).
   - Identifiers already present in the current file.
   - Heuristic member completion: `sc.` → `Scanner` methods if `Scanner sc = …` is declared in the file.
 - Assignment text is shown rendered (Markdown → HTML, never raw) in a side panel.
@@ -143,7 +146,7 @@ Optional per exercise (`objectBench: true`, §4), for object-first exercises in 
 | `Object` | any of the above (a whole number is an `int`, or a `long` if too big; a decimal a `double`) |
 | arrays, varargs | cannot be entered yet (the dialog says so) |
 
-The renderer sends typed arguments (`{"kind":"int","value":…}`, …) to the agent. The agent converts them by Java's method-invocation rules (widening, boxing, `null`, a bench object must be an instance of the parameter type) and finds the method by its exact parameter types. A type error comes back as a German message at the dialog. Protocol: `bench-agent/README.md`.
+The renderer sends typed arguments (`{"kind":"int","value":…}`, …) to the agent. The agent converts them by Java's method-invocation rules (widening, boxing, `null`, a bench object must be an instance of the parameter type) and finds the method by its exact parameter types. A type error comes back as a message in the UI language at the dialog. Protocol: `bench-agent/README.md`.
 
 **Konsole echo.** Every bench action is echoed in the Konsole: a grey `▶` line and a green result, e.g. `▶ new Konto("Anna") → konto1`, `▶ konto1.getStand() → 150.0`. Arguments are shown as typed. Results are printed as Java prints them (`150.0`, `"Anna"`, `'a'`, `null`); a returned object prints `→ Konto (Objekt)`; `void` prints no result. If the call printed nothing, the result stays on the `▶` line; output of the call starts on a new line and the result follows it. An exception is shown in red (`✕ IllegalArgumentException: Text`) with the student's location (`bei Konto.abheben (Konto.java, Zeile 18)`). While a call runs longer than a moment, the Konsole accepts input (stdin goes to the bench JVM).
 
@@ -175,7 +178,7 @@ The renderer sends typed arguments (`{"kind":"int","value":…}`, …) to the ag
 - Codes: 8 characters from an unambiguous alphabet (no 0/O, 1/I/L), shown as `XXXX-XXXX`, case-insensitive. They are stored readable (needed for the code sheet). Login and all student routes are rate-limited per IP (IPv6 clients per /64 block, so rotating addresses inside one home connection does not help), which makes guessing impractical.
 
 ### 3.6a `jide://practice` link (practice exercises from the course page, M11)
-- Format: `jide://practice?src=<https URL of a practice zip>` (exactly one non-empty `src`; `jide://practice/?src=…` also works). Any other action or a missing `src` shows a German error in the app ("Unbekannter J;DE-Link." / "Der Link enthält keine Übungsadresse.").
+- Format: `jide://practice?src=<https URL of a practice zip>` (exactly one non-empty `src`; `jide://practice/?src=…` also works). Any other action or a missing `src` shows an error in the app, in the UI language (German: "Unbekannter J;DE-Link." / "Der Link enthält keine Übungsadresse."; the German texts of §3.6a are quoted in German, the app shows the English equivalent in English).
 - Host rule (M12): `src` must be `https`, its host name (lower-cased) exactly one of the practice hosts the teacher set for the student's course (§3.7 "Übungs-Links"; no subdomain matching, there is no built-in default host), default port only, no credentials, and the path must end in `.zip` (case-insensitive) with a non-empty file name before it. Any path on such a host is fine (no `/practice/` rule). Encoded separators (`%2f`, `%5c`, backslash) in the path are refused; `..` is normalized by the URL parser before the check. Anything else: "Übungen können nur von Seiten geladen werden, die deine Lehrkraft für deinen Kurs freigegeben hat." and nothing is downloaded.
 - Login required (M12): practice links need a signed-in student (online mode with a stored personal code), because the host list comes from the backend. Not signed in (login screen, or local `JIDE_EXERCISES_DIR` mode, which has no account): the notice "Melde dich zuerst mit deinem persönlichen Code an und klick dann den Link noch einmal." and nothing else happens (no download, no switch to the Scratch-only view).
 - Registration: the installer / app bundle declares the scheme (`protocols` in electron-builder); at runtime `setAsDefaultProtocolClient("jide")` runs only in normal mode (not in tests, smoke runs or exam mode, so those never change the system handler). Linux AppImage (M13): an AppImage installs no desktop entry, so on every normal start with `APPIMAGE` set the app writes `~/.local/share/applications/jde-jide.desktop` (`Exec="<APPIMAGE path>" %u`, `MimeType=x-scheme-handler/jide;`, `Name=J;DE`, `Icon=` the icon copied to `~/.local/share/icons/hicolor/512x512/apps/jde.png`, `Terminal=false`, `Categories=Education;`) when it is missing or differs (an update or a moved file changes the path), then runs `update-desktop-database ~/.local/share/applications` and `xdg-mime default jde-jide.desktop x-scheme-handler/jide`. Missing tools and errors are only logged (console), never shown. On Linux with `APPIMAGE` `setAsDefaultProtocolClient` is not called.
@@ -200,6 +203,18 @@ The renderer sends typed arguments (`{"kind":"int","value":…}`, …) to the ag
 - Students list shows code, last activity ("noch nie angemeldet" highlighted) and hand-in count. Printable code sheet: A4 cut-out slips with name, class and code.
 - Designs: Figma file "jide – Screens" (https://www.figma.com/design/QiOYkq1KgnmpzIjeYYBCGL), pages "Schüler-App" and "Lehrer-Web".
 - Exam mode needs no export: the teacher copies exercise folders (§4) into `exercises/` by hand.
+
+### 3.8 Language (M19)
+J;DE speaks German (`de`, the source of all texts and the fallback) and English (`en`) in the student app, the teacher web and the backend messages. The manual (`manual/`) stays German. Strings live in a small own module (typed dictionaries, `de` defines the keys and `en` must have the same keys; `@jide/shared/i18n`: `pickLang`, `createT` with `{placeholders}`), no library.
+- **Student app, resolution order**: `language` in `exam.json` → env `JIDE_LANG` (tests only) → the stored setting (settings JSON next to the theme) → the system languages (first `de` or `en`) → German. A system language other than de/en therefore gives German.
+- **Menu Ansicht › Sprache** (English: View › Language): radio System / Deutsch / English, next to Ansicht › Darstellung (Hell / Dunkel / System; English: View › Appearance, Light / Dark / System). Language names are always in their own language, only "System" is translated. The entry is hidden when `exam.json` fixes the language. A switch applies live: the menu is rebuilt and the renderer store updates, no restart. Electron's role items (copy, paste, …) follow the OS locale.
+- **Teacher web**: resolution `?lang=` → localStorage `jide.lang` → browser languages → German. A small DE | EN toggle sits in the sidebar footer above "Abmelden" and on the login page. Dates are formatted from dictionary templates (German output unchanged). In English the grading symbols are shown as symbols only; the German names stay as tooltip and `aria-label`.
+- **Backend**: both clients send `Accept-Language` with every request. Error `message`s and the teacher sign-in email are written in that language, fallback German; the error `error` codes are unchanged. Messages are keyed (`AppError(status, code, 'err.key', params)`) and translated per request; validation messages come from zod's de/en locale. Exercise validation errors (`ExerciseError`, exam config errors, keyed in `shared/`) are translated the same way, also when shown through the backend as `INVALID_EXERCISE`. Both clients display the server's `message`.
+- **Java side**: java-helper and bench-agent take an optional `lang` (`"de"` | `"en"`) in every request (the app sends it with each one, so a switch applies to running processes; the bench agent also reads `-Djide.lang`, default German; unknown values are ignored). javac diagnostics and bench-agent messages follow that language. See `bench-agent/README.md`.
+- **Completion catalogue** (`app/catalogue.yaml`): every entry has `doc_en` and `example_en` next to `doc` / `example` (both required, checked by the parser); an entry may have `sig_en`, the signature with English parameter names, which must match `sig` in name, parameter types and return type. Completion shows `sig_en` in English and falls back to `sig`; keywords and snippets exist in both languages.
+- **Glossary** (the same in app, teacher web and backend): Abgabe = submission, abgeben = submit, Aufgabe = exercise, Schüler:in = student, Lehrkraft = teacher, Codezettel = code slip, Beurteilung = grading, beurteilt = graded, freischalten = unlock, Übung = practice exercise.
+- **Not translated on purpose**: the bug report and the event log stay German (the teacher reads them); the JVM locale of student programs is not changed (the decimal rule of §3.4 stays: `3,14` = `3.14`); the `/auth/providers` label stays German (the login page does not use it yet).
+- **Tests**: e2e runs are pinned to German (`JIDE_LANG=de`); `language.spec.ts` covers English, the switch and the `exam.json` override. Test ids do not depend on the language.
 
 ## 4. Exercise format
 
@@ -237,11 +252,11 @@ kind: pflicht         # optional: pflicht | uebung | bonus (default pflicht)
 objectBench: false    # optional: class diagram and object bench (BlueJ-like); with true, mainFile may be left out
 ```
 
-`objectBench: true` switches on the class diagram and object bench for the exercise (object-first exercises: several classes, students create objects and call methods; see §3.4a for the class diagram and object bench). `mainFile` is required unless `objectBench: true`; without `objectBench: true` a missing `mainFile` is a German validation error (`mainFile fehlt oder ist kein Text`). In an exercise without `mainFile` there is no Ausführen button and F5 does nothing; Testen still works for `check` tests. Because there is no main file, such an exercise must not have `io` tests (`io-Tests brauchen eine mainFile.`) and no `harness` (`harness braucht eine mainFile.`); both are rejected at teacher upload and Scratch import. `check` tests without a main file are compiled into a hidden generated class `JideChecks` (with `public static void main(String[])`) next to the student's classes, so `call` expressions are written fully qualified, e.g. `new Konto("A", 100).getStand()`, and see only non-private members. Errors in the generated class are reported as errors in the given code, not in the student's code. Exercises with a `mainFile` (with or without `objectBench`) keep the behaviour of §3.4: `check` code is appended to the main file, unqualified calls work, `io` tests and `harness` are allowed. Example: `examples/bankkonto`.
+`objectBench: true` switches on the class diagram and object bench for the exercise (object-first exercises: several classes, students create objects and call methods; see §3.4a for the class diagram and object bench). `mainFile` is required unless `objectBench: true`; without `objectBench: true` a missing `mainFile` is a validation error in the UI language (German: `mainFile fehlt oder ist kein Text`). In an exercise without `mainFile` there is no Ausführen button and F5 does nothing; Testen still works for `check` tests. Because there is no main file, such an exercise must not have `io` tests (`io-Tests brauchen eine mainFile.`) and no `harness` (`harness braucht eine mainFile.`); both are rejected at teacher upload and Scratch import. `check` tests without a main file are compiled into a hidden generated class `JideChecks` (with `public static void main(String[])`) next to the student's classes, so `call` expressions are written fully qualified, e.g. `new Konto("A", 100).getStand()`, and see only non-private members. Errors in the generated class are reported as errors in the given code, not in the student's code. Exercises with a `mainFile` (with or without `objectBench`) keep the behaviour of §3.4: `check` code is appended to the main file, unqualified calls work, `io` tests and `harness` are allowed. Example: `examples/bankkonto`.
 
-`kind` is the category of the exercise: Pflicht (needed for the grade), Bonus (counts as Mitarbeit) or Übung (voluntary). It is shown on the student's exercise card as a small outlined text pill ("Pflicht", "Übung", "Bonus"; green, orange, violet) and never in exam mode. Without `kind` a course exercise is Pflicht (pill shown). Any other value is rejected with a German error (`kind muss pflicht, uebung oder bonus sein`). The backend stores it at upload (`exercises.kind`, NULL = Pflicht, so packages uploaded before it existed show Pflicht until uploaded again) and returns it as `kind` (`pflicht` | `uebung` | `bonus`) in `GET /api/exercises`. Scratch: exercises made by "Aufgabe importieren …" or "In Scratch kopieren" show their yaml `kind` (default Pflicht); an exercise from a practice link (`jide://practice`) is always shown as Übung, whatever the yaml says (the rule is derived from the stored import `source`, so copies imported by older versions, whose yaml has no `kind`, show Übung too); own programs have no pill.
+`kind` is the category of the exercise: Pflicht (needed for the grade), Bonus (counts as Mitarbeit) or Übung (voluntary). It is shown on the student's exercise card as a small outlined text pill ("Pflicht", "Übung", "Bonus"; green, orange, violet) and never in exam mode. Without `kind` a course exercise is Pflicht (pill shown). Any other value is rejected with an error in the UI language (German: `kind muss pflicht, uebung oder bonus sein`). The backend stores it at upload (`exercises.kind`, NULL = Pflicht, so packages uploaded before it existed show Pflicht until uploaded again) and returns it as `kind` (`pflicht` | `uebung` | `bonus`) in `GET /api/exercises`. Scratch: exercises made by "Aufgabe importieren …" or "In Scratch kopieren" show their yaml `kind` (default Pflicht); an exercise from a practice link (`jide://practice`) is always shown as Übung, whatever the yaml says (the rule is derived from the stored import `source`, so copies imported by older versions, whose yaml has no `kind`, show Übung too); own programs have no pill.
 
-The former `difficulty` key (`newbie | advanced | pro`) no longer exists. It is rejected (German error: `difficulty gibt es nicht mehr – bitte kind: pflicht, uebung oder bonus verwenden`) only where a package enters the system strictly: the teacher upload and "Aufgabe importieren …" in Scratch. Everywhere else (packages already stored on the server and downloaded by the app, cached exercises, practice-link zips, local `JIDE_EXERCISES_DIR` folders) the key is silently ignored.
+The former `difficulty` key (`newbie | advanced | pro`) no longer exists. It is rejected (error in the UI language, German: `difficulty gibt es nicht mehr – bitte kind: pflicht, uebung oder bonus verwenden`) only where a package enters the system strictly: the teacher upload and "Aufgabe importieren …" in Scratch. Everywhere else (packages already stored on the server and downloaded by the app, cached exercises, practice-link zips, local `JIDE_EXERCISES_DIR` folders) the key is silently ignored.
 
 Working directory for running and testing: a temp copy of the exercise with `resources/` in it.
 
@@ -284,11 +299,11 @@ The backend and teacher app follow **parsonxam** (`~/git/Personal/_work/parsonxa
 | GET | `/api/exercises/:id/grade` | the graded hand-in with symbol and comments (404 if not graded) |
 | GET | `/api/student/practice-hosts` | hosts the student's course allows for practice zips: `{ hosts: string[] }` (sorted) |
 | GET | `/api/teacher/courses/:id/practice-hosts` | the course's practice hosts: `{ hosts: string[] }` (404 for another teacher's course) |
-| PUT | `/api/teacher/courses/:id/practice-hosts` | replace the list, body `{ hosts: string[] }`; normalised (trim, lower-case, de-duplicated, sorted), at most 20, German 400 on an invalid host; returns `{ hosts }` |
+| PUT | `/api/teacher/courses/:id/practice-hosts` | replace the list, body `{ hosts: string[] }`; normalised (trim, lower-case, de-duplicated, sorted), at most 20, 400 on an invalid host (message in the request language); returns `{ hosts }` |
 
 ### Grading API (grader's Gradeflow, M8)
 
-Auth: `Authorization: Bearer jide_<32 random chars>`, an API key created by a teacher in the teacher web app. Stored as SHA-256 hash; the key is shown once. A key sees only its teacher's courses. Archived courses and students are left out. Errors use the usual `{ error, message }` body with German messages.
+Auth: `Authorization: Bearer jide_<32 random chars>`, an API key created by a teacher in the teacher web app. Stored as SHA-256 hash; the key is shown once. A key sees only its teacher's courses. Archived courses and students are left out. Errors use the usual `{ error, message }` body; `message` follows `Accept-Language` (German fallback), `error` is the unchanged code.
 
 | Method | Path | Response / body |
 |---|---|---|
@@ -340,7 +355,7 @@ First exam: **2026-11-19**. The switch to the app follows right after. That leav
 
 ## 9. Boundaries
 
-- **Always**: German UI texts; server-side timestamps for hand-ins; student code runs only on the student's machine.
+- **Always**: UI texts in German and English (M19; German is the source and the fallback); server-side timestamps for hand-ins; student code runs only on the student's machine.
 - **Ask first**: new dependencies with native modules; changes to the exercise format once exercises exist.
 - **Never**: execute student code on the server; store more personal data than names and course membership.
 
