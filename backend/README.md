@@ -66,6 +66,20 @@ npm run teacher:add -w backend -- anna@school.example "Anna Berger"
 
 Then request a sign-in link via `POST /api/teacher/auth/request-link`; the link appears in the dev server console.
 
+## Anmeldung / login providers
+
+Teachers sign in through a login provider. `LOGIN_PROVIDERS` is a comma-separated list of provider ids (default `email`, the magic link). An unknown id, a duplicate or an empty list stops the server at startup. `GET /api/teacher/auth/providers` (public) lists the enabled ones as `{ providers: [{ id, label, kind }] }`, in config order.
+
+A provider's routes are mounted at `/api/teacher/auth/<id>`; `email` is the exception and keeps `/api/teacher/auth/request-link` and `/api/teacher/auth/verify`. If `email` is not enabled, these two answer 404. `POST /api/teacher/auth/logout` and `GET /api/teacher/me` do not depend on the provider. Student codes and grader API keys are not part of this.
+
+A provider only verifies a person and hands the result to the core: `core.completeLogin({ provider, subject, email?, displayName? })`. The core finds the teacher in `teacher_identities` (unique per `provider` + `subject`) and creates the session; without a matching identity it answers 401 `NO_ACCOUNT`. Teachers are never created by a login. `npm run teacher:add` creates the teacher with an `email` identity.
+
+To add a provider:
+
+1. Create `src/auth/providers/<id>.ts` exporting a `LoginProvider` (`src/auth/provider.ts`): `id` (`[a-z0-9-]`), German `label`, `kind` (`redirect`, `credentials` or `email-link`) and `routes(core)`, a Hono app with the provider's endpoints (start/callback, a POST endpoint for SAML, a credentials form, ...). Call `core.completeLogin` once the person is verified; the identity's `provider` must be the provider's own id.
+2. Add the id to `src/auth/provider_ids.ts` and register the provider in `src/auth/registry.ts`.
+3. Link teachers to the new login by inserting rows into `teacher_identities` (`teacher_id`, `provider`, `subject`).
+
 ## Tests
 
 ```sh
