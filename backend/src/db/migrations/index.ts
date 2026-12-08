@@ -11,6 +11,7 @@ import { MIGRATION_0010_GRADES } from './0010_grades.js';
 import { MIGRATION_0011_MATRIX_VISIBILITY } from './0011_matrix_visibility.js';
 import { MIGRATION_0012_PRACTICE_HOSTS } from './0012_practice_hosts.js';
 import { MIGRATION_0013_KIND } from './0013_kind.js';
+import { MIGRATION_0014_TEACHER_IDENTITIES } from './0014_teacher_identities.js';
 
 export interface Migration {
   version: number;
@@ -32,4 +33,5 @@ export const MIGRATIONS: Migration[] = [
   MIGRATION_0011_MATRIX_VISIBILITY,
   MIGRATION_0012_PRACTICE_HOSTS,
   MIGRATION_0013_KIND,
+  MIGRATION_0014_TEACHER_IDENTITIES,
 ];
