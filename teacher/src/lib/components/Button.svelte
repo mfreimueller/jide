@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+	type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-solid';
 	interface Props {
 		variant?: Variant;
 		size?: 'md' | 'sm';
@@ -91,6 +91,15 @@
 	}
 	.danger {
 		color: var(--danger);
+	}
+	.danger-solid {
+		background: var(--danger);
+		border-color: var(--danger);
+		color: var(--text-inverse);
+	}
+	.danger-solid:hover:not(:disabled) {
+		background: var(--danger);
+		filter: brightness(0.92);
 	}
 	.btn[aria-pressed='true'] {
 		background: var(--primary-soft);

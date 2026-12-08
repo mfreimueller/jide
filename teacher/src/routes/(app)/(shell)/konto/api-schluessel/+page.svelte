@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { invalidate } from '$app/navigation';
+	import { goto, invalidate } from '$app/navigation';
 	import { api } from '#lib/api.js';
+	import { auth } from '#lib/auth.svelte.js';
 	import Button from '#lib/components/Button.svelte';
 	import Dialog from '#lib/components/Dialog.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
@@ -23,6 +24,27 @@
 	let revokeOpen = $state(false);
 	let revoking = $state(false);
 	let revokeError = $state<string | null>(null);
+
+	let logoutAllOpen = $state(false);
+	let loggingOutAll = $state(false);
+
+	let logoutAllError = $state<string | null>(null);
+
+	// Unlike signOut in the shell layout, a failed request keeps us signed in: the other devices are still signed in,
+	// so pretending otherwise would be wrong. (A 401 is handled by api.ts, which signs out.)
+	async function logoutAll() {
+		loggingOutAll = true;
+		logoutAllError = null;
+		try {
+			await api('/teacher/auth/logout-all', { method: 'POST', body: {} });
+			auth.clear();
+			await goto('/login');
+		} catch {
+			logoutAllError = 'Das hat nicht geklappt – die anderen Geräte sind noch angemeldet. Bitte versuch es noch einmal.';
+		} finally {
+			loggingOutAll = false;
+		}
+	}
 
 	async function create(e: SubmitEvent) {
 		e.preventDefault();
@@ -129,6 +151,18 @@
 					macht ihn sofort ungültig.
 				</span>
 			</div>
+
+			<div class="panel card-pad">
+				<span class="card-title">Angemeldete Geräte</span>
+				<span class="muted">
+					Du bleibst auf jedem Gerät angemeldet, solange du J;DE mindestens einmal in 30 Tagen benutzt. Hast du dich auf einem fremden oder verlorenen Gerät nicht
+					abgemeldet? Dann meldest du dich hier überall ab – auch auf diesem Gerät.
+				</span>
+				<Button variant="danger" block onclick={() => {
+					logoutAllError = null;
+					logoutAllOpen = true;
+				}}>Auf allen Geräten abmelden …</Button>
+			</div>
 		</div>
 	</div>
 </div>
@@ -142,6 +176,15 @@
 	<div class="dialog-actions">
 		<Button onclick={() => (revokeOpen = false)}>Abbrechen</Button>
 		<Button variant="danger" loading={revoking} onclick={revoke}>Widerrufen</Button>
+	</div>
+</Dialog>
+
+<Dialog bind:open={logoutAllOpen} title="Auf allen Geräten abmelden?" width={460}>
+	<p class="muted">Alle Anmeldungen enden sofort, auch die auf diesem Gerät. Danach meldest du dich mit einem neuen Anmeldelink wieder an.</p>
+	{#if logoutAllError}<p class="alert" role="alert">{logoutAllError}</p>{/if}
+	<div class="dialog-actions">
+		<Button onclick={() => (logoutAllOpen = false)}>Abbrechen</Button>
+		<Button variant="danger-solid" loading={loggingOutAll} onclick={logoutAll}>Überall abmelden</Button>
 	</div>
 </Dialog>
 

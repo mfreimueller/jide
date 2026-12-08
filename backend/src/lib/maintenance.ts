@@ -9,6 +9,8 @@ const DAY_MS = 24 * HOUR_MS;
 export async function runMaintenance(db: SQLInstance, now = new Date()): Promise<void> {
   const cutoff = new Date(now.getTime() - config().auditRetentionDays * DAY_MS);
   await db`DELETE FROM audit_log WHERE created_at < ${cutoff}`;
+  await db`DELETE FROM teacher_sessions WHERE expires_at < ${now}`;
+  await db`DELETE FROM login_tokens WHERE expires_at < ${new Date(now.getTime() - DAY_MS)}`;
 }
 
 /** Runs once now and then hourly. Errors are logged, never thrown. The timer does not keep the process alive. */

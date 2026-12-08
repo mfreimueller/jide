@@ -8,6 +8,7 @@ export type AuditEvent =
   | 'teacher.login'
   | 'teacher.login_failed'
   | 'teacher.logout'
+  | 'teacher.logout_all'
   | 'teacher.rate_limited'
   | 'student.rate_limited'
   | 'student.code_reset'

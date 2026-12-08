@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { getDb } from '../db/connection.js';
-import { deleteSession, createLoginCore } from './core.js';
+import { deleteSession, deleteAllSessions, createLoginCore } from './core.js';
 import type { LoginProvider } from './provider.js';
 import { audit } from '../lib/audit.js';
 import { teacherAuth, type TeacherVariables } from '../middleware/teacher_auth.js';
@@ -8,7 +8,7 @@ import { teacherAuth, type TeacherVariables } from '../middleware/teacher_auth.j
 // Mounted at /api/teacher. The `email` provider keeps the original paths (/auth/request-link, /auth/verify);
 // every other provider lives under /auth/<id>.
 const UNPREFIXED_PROVIDER = 'email';
-const RESERVED_IDS = ['providers', 'logout'];
+const RESERVED_IDS = ['providers', 'logout', 'logout-all'];
 
 export function buildTeacherAuthRoutes(providers: LoginProvider[]): Hono<{ Variables: TeacherVariables }> {
   const routes = new Hono<{ Variables: TeacherVariables }>();
@@ -23,7 +23,14 @@ export function buildTeacherAuthRoutes(providers: LoginProvider[]): Hono<{ Varia
     return c.json({ ok: true });
   });
 
-  routes.get('/me', teacherAuth, (c) => c.json({ teacher: c.get('teacher') }));
+  routes.post('/auth/logout-all', teacherAuth, async (c) => {
+    const teacher = c.get('teacher');
+    await deleteAllSessions(getDb(), teacher.id);
+    await audit(c, { actorType: 'teacher', actorId: teacher.id, event: 'teacher.logout_all' });
+    return c.json({ ok: true });
+  });
+
+  routes.get('/me', teacherAuth, (c) => c.json({ teacher: c.get('teacher'), expiresAt: c.get('sessionExpiresAt') }));
 
   for (const provider of providers) {
     if (!/^[a-z0-9-]+$/.test(provider.id) || RESERVED_IDS.includes(provider.id)) {
