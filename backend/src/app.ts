@@ -1,4 +1,6 @@
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { secureHeaders } from 'hono/secure-headers';
 import { AppError } from './errors.js';
 import { corsMiddleware } from './middleware/cors.js';
 import { gradingApiRoutes } from './routes/grading_api.js';
@@ -15,6 +17,21 @@ import { teacherAuthRoutes } from './routes/teacher_auth.js';
 export const app = new Hono();
 
 app.use('/api/*', corsMiddleware);
+// The API only serves JSON and file downloads. Cross-Origin-Resource-Policy defaults to same-origin, but the
+// teacher app and the student app (other origins, see ALLOWED_ORIGINS) load these responses, so it must be
+// cross-origin; who may read them is decided by CORS.
+app.use('/api/*', secureHeaders({ crossOriginResourcePolicy: 'cross-origin' }));
+
+export const MAX_JSON_BYTES = 3 * 1024 * 1024;
+const jsonLimit = bodyLimit({
+  maxSize: MAX_JSON_BYTES,
+  onError: (c) =>
+    c.json({ error: 'PAYLOAD_TOO_LARGE', message: `Die Anfrage ist zu groß (höchstens ${MAX_JSON_BYTES / 1024 / 1024} MB).` }, 413),
+});
+// The exercise upload (POST /api/teacher/exercises) has its own, larger limit in its route.
+app.use('/api/*', (c, next) =>
+  c.req.method === 'POST' && c.req.path === '/api/teacher/exercises' ? next() : jsonLimit(c, next)
+);
 
 app.route('/api/health', health);
 app.route('/api/teacher', teacherAuthRoutes);
