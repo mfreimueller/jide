@@ -12,6 +12,8 @@ mvn -q -B verify          # or: npm run build -w bench-agent / npm test -w bench
 java -cp <runDir><pathSep><bench-agent.jar> at.jide.bench.Agent <port> <token> [<studentFile>...]
 ```
 
+Optional JVM option `-Djide.lang=de|en`: language of the agent's messages until a request says otherwise (default `de`).
+
 - `<runDir>`: the directory with the compiled student classes (default package).
 - `<port>`: the app listens on `127.0.0.1:<port>`; the agent connects (loopback only) and sends `hello`.
 - `<token>`: random per start; the app must close the connection if the token in `hello` is wrong.
@@ -28,7 +30,9 @@ Agent to app, first line: `{"op":"hello","token":"<token>"}`.
 Requests: `{"id":<number>,"op":"...", ...}`. Responses carry the same `id`:
 
 - success: `{"id":1,"ok":true, ...}`
-- error: `{"id":1,"ok":false,"error":"<code>","message":"<German text>", ...}`
+- error: `{"id":1,"ok":false,"error":"<code>","message":"<text>", ...}`
+
+**Language.** The texts the agent writes itself (`message` of errors; not the message of a student exception) are German or English. Start with `-Djide.lang=en` (default German); every request may carry `"lang":"de"|"en"`, which switches the language from then on (the app sends it with every request, so a language switch applies to a running bench). Unknown values are ignored. The examples below show German texts.
 
 Calls run one at a time on a worker thread. A request that arrives while one is running is answered immediately with `busy`; the control thread stays responsive. Every op (also `inspect`/`release`) goes through the worker.
 

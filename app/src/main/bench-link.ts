@@ -1,4 +1,4 @@
-import { t } from "./i18n";
+import { currentLang, t } from "./i18n";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { createServer, type Server, type Socket } from "node:net";
@@ -136,6 +136,7 @@ export async function startLink(opts: LinkOptions, hooks: LinkHooks): Promise<Ag
       "-Dstdout.encoding=UTF-8",
       "-Dstderr.encoding=UTF-8",
       "-Dstdin.encoding=UTF-8",
+      `-Djide.lang=${currentLang()}`, // language of the agent's messages at start; every request repeats it (live switch)
       "-cp",
       opts.runDir + delimiter + opts.agentJar,
       "at.jide.bench.Agent",
@@ -203,7 +204,7 @@ export async function startLink(opts: LinkOptions, hooks: LinkHooks): Promise<Ag
         }
         const id = nextId++;
         pending.set(id, { resolve, reject });
-        socket.write(JSON.stringify({ id, ...msg }) + "\n");
+        socket.write(JSON.stringify({ id, lang: currentLang(), ...msg }) + "\n");
       });
     },
     writeInput(text) {

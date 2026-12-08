@@ -25,7 +25,7 @@ final class Json {
         r.skipWs();
         Object v = r.value();
         r.skipWs();
-        if (r.pos != text.length()) throw new ParseException("Unerwartete Zeichen nach dem JSON-Wert.");
+        if (r.pos != text.length()) throw new ParseException(Msg.t("Unerwartete Zeichen nach dem JSON-Wert.", "Unexpected characters after the JSON value."));
         return v;
     }
 
@@ -46,7 +46,7 @@ final class Json {
         }
 
         Object value() {
-            if (pos >= s.length()) throw new ParseException("Unerwartetes Ende des JSON-Texts.");
+            if (pos >= s.length()) throw new ParseException(Msg.t("Unerwartetes Ende des JSON-Texts.", "Unexpected end of the JSON text."));
             char c = s.charAt(pos);
             switch (c) {
                 case '{':
@@ -63,12 +63,12 @@ final class Json {
                     return literal("null", null);
                 default:
                     if (c == '-' || (c >= '0' && c <= '9')) return number();
-                    throw new ParseException("Unerwartetes Zeichen '" + c + "' an Position " + pos + ".");
+                    throw new ParseException(Msg.t("Unerwartetes Zeichen '" + c + "' an Position " + pos + ".", "Unexpected character '" + c + "' at position " + pos + "."));
             }
         }
 
         Object literal(String word, Object v) {
-            if (!s.startsWith(word, pos)) throw new ParseException("Ungültiges JSON bei Position " + pos + ".");
+            if (!s.startsWith(word, pos)) throw new ParseException(Msg.t("Ungültiges JSON bei Position " + pos + ".", "Invalid JSON at position " + pos + "."));
             pos += word.length();
             return v;
         }
@@ -83,10 +83,10 @@ final class Json {
             }
             while (true) {
                 skipWs();
-                if (peek() != '"') throw new ParseException("Objektschlüssel erwartet bei Position " + pos + ".");
+                if (peek() != '"') throw new ParseException(Msg.t("Objektschlüssel erwartet bei Position " + pos + ".", "Object key expected at position " + pos + "."));
                 String k = string();
                 skipWs();
-                if (peek() != ':') throw new ParseException("':' erwartet bei Position " + pos + ".");
+                if (peek() != ':') throw new ParseException(Msg.t("':' erwartet bei Position " + pos + ".", "':' expected at position " + pos + "."));
                 pos++;
                 skipWs();
                 m.put(k, value());
@@ -94,7 +94,7 @@ final class Json {
                 char c = peek();
                 pos++;
                 if (c == '}') return m;
-                if (c != ',') throw new ParseException("',' oder '}' erwartet bei Position " + (pos - 1) + ".");
+                if (c != ',') throw new ParseException(Msg.t("',' oder '}' erwartet bei Position " + (pos - 1) + ".", "',' or '}' expected at position " + (pos - 1) + "."));
             }
         }
 
@@ -113,12 +113,12 @@ final class Json {
                 char c = peek();
                 pos++;
                 if (c == ']') return l;
-                if (c != ',') throw new ParseException("',' oder ']' erwartet bei Position " + (pos - 1) + ".");
+                if (c != ',') throw new ParseException(Msg.t("',' oder ']' erwartet bei Position " + (pos - 1) + ".", "',' or ']' expected at position " + (pos - 1) + "."));
             }
         }
 
         char peek() {
-            if (pos >= s.length()) throw new ParseException("Unerwartetes Ende des JSON-Texts.");
+            if (pos >= s.length()) throw new ParseException(Msg.t("Unerwartetes Ende des JSON-Texts.", "Unexpected end of the JSON text."));
             return s.charAt(pos);
         }
 
@@ -126,14 +126,14 @@ final class Json {
             pos++; // opening quote
             StringBuilder b = new StringBuilder();
             while (true) {
-                if (pos >= s.length()) throw new ParseException("Zeichenkette nicht beendet.");
+                if (pos >= s.length()) throw new ParseException(Msg.t("Zeichenkette nicht beendet.", "String is not terminated."));
                 char c = s.charAt(pos++);
                 if (c == '"') return b.toString();
                 if (c != '\\') {
                     b.append(c);
                     continue;
                 }
-                if (pos >= s.length()) throw new ParseException("Zeichenkette nicht beendet.");
+                if (pos >= s.length()) throw new ParseException(Msg.t("Zeichenkette nicht beendet.", "String is not terminated."));
                 char e = s.charAt(pos++);
                 switch (e) {
                     case '"' -> b.append('"');
@@ -145,15 +145,15 @@ final class Json {
                     case 'r' -> b.append('\r');
                     case 't' -> b.append('\t');
                     case 'u' -> {
-                        if (pos + 4 > s.length()) throw new ParseException("Ungültiges \\u-Escape.");
+                        if (pos + 4 > s.length()) throw new ParseException(Msg.t("Ungültiges \\u-Escape.", "Invalid \\u escape."));
                         try {
                             b.append((char) Integer.parseInt(s.substring(pos, pos + 4), 16));
                         } catch (NumberFormatException ex) {
-                            throw new ParseException("Ungültiges \\u-Escape.");
+                            throw new ParseException(Msg.t("Ungültiges \\u-Escape.", "Invalid \\u escape."));
                         }
                         pos += 4;
                     }
-                    default -> throw new ParseException("Ungültiges Escape '\\" + e + "'.");
+                    default -> throw new ParseException(Msg.t("Ungültiges Escape '\\" + e + "'.", "Invalid escape '\\" + e + "'."));
                 }
             }
         }
@@ -167,7 +167,7 @@ final class Json {
                 if (t.indexOf('.') < 0 && t.indexOf('e') < 0 && t.indexOf('E') < 0) return Long.parseLong(t);
                 return Double.parseDouble(t);
             } catch (NumberFormatException ex) {
-                throw new ParseException("Ungültige Zahl '" + t + "'.");
+                throw new ParseException(Msg.t("Ungültige Zahl '" + t + "'.", "Invalid number '" + t + "'."));
             }
         }
     }

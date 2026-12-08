@@ -77,17 +77,18 @@ public final class Agent {
             Map<String, Object> req;
             try {
                 Object parsed = Json.parse(line);
-                if (!(parsed instanceof Map<?, ?>)) throw new Json.ParseException("JSON-Objekt erwartet.");
+                if (!(parsed instanceof Map<?, ?>)) throw new Json.ParseException(Msg.t("JSON-Objekt erwartet.", "JSON object expected."));
                 @SuppressWarnings("unchecked")
                 Map<String, Object> m = (Map<String, Object>) parsed;
                 req = m;
                 id = req.get("id");
+                Msg.setLang(req.get("lang"));
             } catch (Json.ParseException e) {
                 send(error(null, BenchError.badRequest(e.getMessage())));
                 continue;
             }
             if (!busy.compareAndSet(false, true)) {
-                send(error(id, new BenchError("busy", "Der Objektbank-Prozess ist gerade beschäftigt. Bitte warte, bis der laufende Aufruf fertig ist.")));
+                send(error(id, new BenchError("busy", Msg.t("Der Objektbank-Prozess ist gerade beschäftigt. Bitte warte, bis der laufende Aufruf fertig ist.", "The object bench process is busy. Please wait until the running call has finished."))));
                 continue;
             }
             final Object rid = id;
@@ -106,7 +107,7 @@ public final class Agent {
         } catch (BenchError e) {
             resp = error(id, e);
         } catch (Throwable t) {
-            resp = error(id, new BenchError("internal", "Interner Fehler im Objektbank-Agenten: " + t));
+            resp = error(id, new BenchError("internal", Msg.t("Interner Fehler im Objektbank-Agenten: ", "Internal error in the object bench agent: ") + t));
         }
         // Output of the student's code must reach the app before the result.
         System.out.flush();

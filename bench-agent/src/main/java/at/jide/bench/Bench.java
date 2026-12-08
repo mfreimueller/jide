@@ -31,7 +31,7 @@ final class Bench {
     /** Executes one request and returns the response body (without id/ok). Throws BenchError for errors. */
     Map<String, Object> handle(Map<String, Object> req) {
         Object op = req.get("op");
-        if (!(op instanceof String name)) throw BenchError.badRequest("'op' fehlt.");
+        if (!(op instanceof String name)) throw BenchError.badRequest(Msg.t("'op' fehlt.", "'op' is missing."));
         try {
             return switch (name) {
                 case "new" -> doNew(req);
@@ -39,14 +39,14 @@ final class Bench {
                 case "inspect" -> doInspect(req);
                 case "statics" -> doStatics(req);
                 case "release" -> doRelease(req);
-                default -> throw BenchError.badRequest("Unbekannte Operation: '" + name + "'.");
+                default -> throw BenchError.badRequest(Msg.t("Unbekannte Operation: '" + name + "'.", "Unknown operation: '" + name + "'."));
             };
         } catch (BenchError e) {
             throw e;
         } catch (InvocationTargetException e) {
             throw mapException(e.getCause() != null ? e.getCause() : e);
         } catch (ClassNotFoundException e) {
-            throw BenchError.notFound("Die Klasse '" + e.getMessage() + "' wurde nicht gefunden. Wurde das Projekt übersetzt?");
+            throw BenchError.notFound(Msg.t("Die Klasse '" + e.getMessage() + "' wurde nicht gefunden. Wurde das Projekt übersetzt?", "The class '" + e.getMessage() + "' was not found. Was the project compiled?"));
         } catch (Throwable t) {
             // exceptions of the student's static initialisers, StackOverflowError, LinkageError ...
             throw mapException(t);
@@ -58,8 +58,10 @@ final class Bench {
     private Map<String, Object> doNew(Map<String, Object> req) throws Exception {
         Class<?> c = loadClass(str(req, "class"));
         if (c.isInterface() || Modifier.isAbstract(c.getModifiers())) {
-            throw BenchError.argument("Von " + (c.isInterface() ? "dem Interface " : "der abstrakten Klasse ")
-                    + c.getSimpleName() + " kann kein Objekt erzeugt werden.");
+            throw BenchError.argument(Msg.t("Von " + (c.isInterface() ? "dem Interface " : "der abstrakten Klasse ")
+                    + c.getSimpleName() + " kann kein Objekt erzeugt werden.",
+                    "Cannot create an object of the " + (c.isInterface() ? "interface " : "abstract class ")
+                    + c.getSimpleName() + "."));
         }
         List<String> types = strList(req, "paramTypes");
         Constructor<?> ctor = null;
@@ -71,8 +73,10 @@ final class Bench {
             }
         }
         if (ctor == null) {
-            throw BenchError.notFound("Der Konstruktor " + c.getSimpleName() + "(" + String.join(", ", types)
-                    + ") wurde in der Klasse " + c.getSimpleName() + " nicht gefunden.");
+            throw BenchError.notFound(Msg.t("Der Konstruktor " + c.getSimpleName() + "(" + String.join(", ", types)
+                    + ") wurde in der Klasse " + c.getSimpleName() + " nicht gefunden.",
+                    "The constructor " + c.getSimpleName() + "(" + String.join(", ", types)
+                    + ") was not found in the class " + c.getSimpleName() + "."));
         }
         Object[] args = convertArgs(req, ctor.getParameterTypes(), types);
         trySetAccessible(ctor);
@@ -95,12 +99,14 @@ final class Bench {
         }
         Method m = findMethod(c, method, types);
         if (m == null) {
-            throw BenchError.notFound("Die Methode " + method + "(" + String.join(", ", types) + ") wurde in der Klasse "
-                    + c.getSimpleName() + " nicht gefunden.");
+            throw BenchError.notFound(Msg.t("Die Methode " + method + "(" + String.join(", ", types) + ") wurde in der Klasse "
+                    + c.getSimpleName() + " nicht gefunden.",
+                    "The method " + method + "(" + String.join(", ", types) + ") was not found in the class "
+                    + c.getSimpleName() + "."));
         }
         boolean isStatic = Modifier.isStatic(m.getModifiers());
         if (target == null && !isStatic) {
-            throw BenchError.argument("Die Methode " + method + " ist nicht statisch. Dafür wird ein Objekt gebraucht.");
+            throw BenchError.argument(Msg.t("Die Methode " + method + " ist nicht statisch. Dafür wird ein Objekt gebraucht.", "The method " + method + " is not static. An object is needed for it."));
         }
         Object[] args = convertArgs(req, m.getParameterTypes(), types);
         trySetAccessible(m);
@@ -163,10 +169,10 @@ final class Bench {
 
     private Map<String, Object> doRelease(Map<String, Object> req) {
         Object list = req.get("refs");
-        if (!(list instanceof List<?> l)) throw BenchError.badRequest("'refs' (Liste) fehlt.");
+        if (!(list instanceof List<?> l)) throw BenchError.badRequest(Msg.t("'refs' (Liste) fehlt.", "'refs' (list) is missing."));
         int n = 0;
         for (Object x : l) {
-            if (!(x instanceof Number num)) throw BenchError.badRequest("'refs' darf nur Zahlen enthalten.");
+            if (!(x instanceof Number num)) throw BenchError.badRequest(Msg.t("'refs' darf nur Zahlen enthalten.", "'refs' may only contain numbers."));
             Object o = handles.remove(num.intValue());
             if (o != null) {
                 refs.remove(o);
@@ -286,9 +292,9 @@ final class Bench {
     // ---------- lookup & matching ----------
 
     private Object lookup(Object ref) {
-        if (!(ref instanceof Number n)) throw BenchError.badRequest("'ref' fehlt.");
+        if (!(ref instanceof Number n)) throw BenchError.badRequest(Msg.t("'ref' fehlt.", "'ref' is missing."));
         Object o = handles.get(n.intValue());
-        if (o == null) throw BenchError.notFound("Das Objekt #" + n.intValue() + " gibt es nicht (mehr).");
+        if (o == null) throw BenchError.notFound(Msg.t("Das Objekt #" + n.intValue() + " gibt es nicht (mehr).", "The object #" + n.intValue() + " does not exist (any more)."));
         return o;
     }
 
@@ -298,17 +304,17 @@ final class Bench {
 
     private static String str(Map<String, Object> req, String key) {
         Object v = req.get(key);
-        if (!(v instanceof String s) || s.isEmpty()) throw BenchError.badRequest("'" + key + "' fehlt.");
+        if (!(v instanceof String s) || s.isEmpty()) throw BenchError.badRequest(Msg.t("'" + key + "' fehlt.", "'" + key + "' is missing."));
         return s;
     }
 
     private static List<String> strList(Map<String, Object> req, String key) {
         Object v = req.get(key);
         if (v == null) return List.of();
-        if (!(v instanceof List<?> l)) throw BenchError.badRequest("'" + key + "' muss eine Liste sein.");
+        if (!(v instanceof List<?> l)) throw BenchError.badRequest(Msg.t("'" + key + "' muss eine Liste sein.", "'" + key + "' must be a list."));
         List<String> out = new ArrayList<>();
         for (Object x : l) {
-            if (!(x instanceof String s)) throw BenchError.badRequest("'" + key + "' darf nur Zeichenketten enthalten.");
+            if (!(x instanceof String s)) throw BenchError.badRequest(Msg.t("'" + key + "' darf nur Zeichenketten enthalten.", "'" + key + "' may only contain strings."));
             out.add(s);
         }
         return out;
@@ -381,14 +387,14 @@ final class Bench {
     private Object[] convertArgs(Map<String, Object> req, Class<?>[] params, List<String> types) {
         Object a = req.get("args");
         List<?> args = a == null ? List.of() : a instanceof List<?> l ? l : null;
-        if (args == null) throw BenchError.badRequest("'args' muss eine Liste sein.");
+        if (args == null) throw BenchError.badRequest(Msg.t("'args' muss eine Liste sein.", "'args' must be a list."));
         if (args.size() != params.length) {
-            throw BenchError.argument("Es werden " + params.length + " Argument(e) erwartet, übergeben wurden " + args.size() + ".");
+            throw BenchError.argument(Msg.t("Es werden " + params.length + " Argument(e) erwartet, übergeben wurden " + args.size() + ".", params.length + " argument(s) expected, but " + args.size() + " given."));
         }
         List<String> names = req.get("paramNames") instanceof List<?> pn ? strListOrEmpty(pn) : List.of();
         Object[] out = new Object[params.length];
         for (int i = 0; i < params.length; i++) {
-            if (!(args.get(i) instanceof Map<?, ?> arg)) throw BenchError.badRequest("Argument " + (i + 1) + " ist kein Objekt.");
+            if (!(args.get(i) instanceof Map<?, ?> arg)) throw BenchError.badRequest(Msg.t("Argument " + (i + 1) + " ist kein Objekt.", "Argument " + (i + 1) + " is not an object."));
             @SuppressWarnings("unchecked")
             Map<String, Object> typed = (Map<String, Object>) arg;
             String who = "Parameter " + (i + 1) + (i < names.size() ? " '" + names.get(i) + "'" : "") + " (" + typeName(params[i]) + ")";
@@ -405,58 +411,61 @@ final class Bench {
 
     private Object convert(Map<String, Object> arg, Class<?> p, String who) {
         Object kindObj = arg.get("kind");
-        if (!(kindObj instanceof String kind)) throw BenchError.badRequest(who + ": 'kind' fehlt.");
+        if (!(kindObj instanceof String kind)) throw BenchError.badRequest(who + Msg.t(": 'kind' fehlt.", ": 'kind' is missing."));
         Object raw = arg.get("value");
         Object natural;
         String kindText;
         switch (kind) {
             case "int" -> {
                 natural = (int) integral(raw, Integer.MIN_VALUE, Integer.MAX_VALUE, who);
-                kindText = "ein int";
+                kindText = Msg.t("ein int", "an int");
             }
             case "long" -> {
                 natural = integral(raw, Long.MIN_VALUE, Long.MAX_VALUE, who);
-                kindText = "ein long";
+                kindText = Msg.t("ein long", "a long");
             }
             case "double" -> {
                 natural = decimal(raw, who);
-                kindText = "ein double";
+                kindText = Msg.t("ein double", "a double");
             }
             case "float" -> {
                 natural = (float) decimal(raw, who);
-                kindText = "ein float";
+                kindText = Msg.t("ein float", "a float");
             }
             case "boolean" -> {
-                if (!(raw instanceof Boolean)) throw BenchError.badRequest(who + ": 'value' muss true oder false sein.");
+                if (!(raw instanceof Boolean)) throw BenchError.badRequest(who + Msg.t(": 'value' muss true oder false sein.", ": 'value' must be true or false."));
                 natural = raw;
-                kindText = "ein boolean";
+                kindText = Msg.t("ein boolean", "a boolean");
             }
             case "char" -> {
-                if (!(raw instanceof String s) || s.length() != 1) throw BenchError.badRequest(who + ": 'value' muss genau ein Zeichen sein.");
+                if (!(raw instanceof String s) || s.length() != 1) throw BenchError.badRequest(who + Msg.t(": 'value' muss genau ein Zeichen sein.", ": 'value' must be exactly one character."));
                 natural = s.charAt(0);
-                kindText = "ein char";
+                kindText = Msg.t("ein char", "a char");
             }
             case "string" -> {
-                if (!(raw instanceof String)) throw BenchError.badRequest(who + ": 'value' muss ein Text sein.");
+                if (!(raw instanceof String)) throw BenchError.badRequest(who + Msg.t(": 'value' muss ein Text sein.", ": 'value' must be a string."));
                 natural = raw;
-                kindText = "ein String";
+                kindText = Msg.t("ein String", "a String");
             }
             case "null" -> {
-                if (p.isPrimitive()) throw BenchError.argument(who + ": null ist für einen primitiven Typ nicht erlaubt.");
+                if (p.isPrimitive()) throw BenchError.argument(who + Msg.t(": null ist für einen primitiven Typ nicht erlaubt.", ": null is not allowed for a primitive type."));
                 return null;
             }
             case "ref" -> {
                 Object o = lookup(raw);
                 if (!p.isInstance(o)) {
-                    throw BenchError.argument(who + ": Das Objekt #" + raw + " ist ein " + className(o.getClass())
-                            + " und passt nicht zum Typ " + typeName(p) + ".");
+                    throw BenchError.argument(who + Msg.t(": Das Objekt #" + raw + " ist ein " + className(o.getClass())
+                            + " und passt nicht zum Typ " + typeName(p) + ".",
+                            ": The object #" + raw + " is a " + className(o.getClass())
+                            + " and does not match the type " + typeName(p) + "."));
                 }
                 return o;
             }
-            default -> throw BenchError.badRequest(who + ": unbekannte Art '" + kind + "'.");
+            default -> throw BenchError.badRequest(who + Msg.t(": unbekannte Art '" + kind + "'.", ": unknown kind '" + kind + "'."));
         }
         Object converted = p.isPrimitive() ? widenToPrimitive(natural, p) : p.isInstance(natural) ? natural : null;
-        if (converted == null) throw BenchError.argument(who + ": Erwartet wird " + typeName(p) + ", übergeben wurde aber " + kindText + ".");
+        if (converted == null) throw BenchError.argument(who + Msg.t(": Erwartet wird " + typeName(p) + ", übergeben wurde aber " + kindText + ".",
+                ": " + typeName(p) + " expected, but " + kindText + " was given."));
         return converted;
     }
 
@@ -467,10 +476,10 @@ final class Bench {
             try {
                 v = Long.parseLong(s.trim());
             } catch (NumberFormatException e) {
-                throw BenchError.badRequest(who + ": '" + s + "' ist keine ganze Zahl.");
+                throw BenchError.badRequest(who + Msg.t(": '" + s + "' ist keine ganze Zahl.", ": '" + s + "' is not an integer."));
             }
-        } else throw BenchError.badRequest(who + ": 'value' muss eine ganze Zahl sein.");
-        if (v < min || v > max) throw BenchError.argument(who + ": Die Zahl " + v + " ist zu groß oder zu klein.");
+        } else throw BenchError.badRequest(who + Msg.t(": 'value' muss eine ganze Zahl sein.", ": 'value' must be an integer."));
+        if (v < min || v > max) throw BenchError.argument(who + Msg.t(": Die Zahl " + v + " ist zu groß oder zu klein.", ": The number " + v + " is too large or too small."));
         return v;
     }
 
@@ -480,10 +489,10 @@ final class Bench {
             try {
                 return Double.parseDouble(s.trim());
             } catch (NumberFormatException e) {
-                throw BenchError.badRequest(who + ": '" + s + "' ist keine Zahl.");
+                throw BenchError.badRequest(who + Msg.t(": '" + s + "' ist keine Zahl.", ": '" + s + "' is not a number."));
             }
         }
-        throw BenchError.badRequest(who + ": 'value' muss eine Zahl sein.");
+        throw BenchError.badRequest(who + Msg.t(": 'value' muss eine Zahl sein.", ": 'value' must be a number."));
     }
 
     /** Java's widening primitive conversions; returns null when {@code v} does not fit {@code p}. */

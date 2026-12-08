@@ -306,6 +306,23 @@ class AgentTest {
     }
 
     @Test
+    void messagesFollowTheLangOfTheRequest() throws Exception {
+        Map<String, Object> r = req("\"lang\":\"en\",\"op\":\"tanzen\"");
+        assertEquals("Invalid request: Unknown operation: 'tanzen'.", r.get("message"));
+        r = req("\"lang\":\"de\",\"op\":\"tanzen\"");
+        assertEquals("Ungültige Anfrage: Unbekannte Operation: 'tanzen'.", r.get("message"));
+        r = req("\"lang\":\"en\",\"op\":\"new\",\"class\":\"Gibtsnicht\",\"paramTypes\":[],\"args\":[]");
+        assertEquals("The class 'Gibtsnicht' was not found. Was the project compiled?", r.get("message"));
+        // a request without lang keeps the last language (the app sends it on every request)
+        r = req("\"op\":\"tanzen\"");
+        assertTrue(((String) r.get("message")).startsWith("Invalid request"));
+        // back to German (the language is a static of the JVM: leave it as the other tests expect it)
+        req("\"lang\":\"de\",\"op\":\"tanzen\"");
+        r = req("\"op\":\"tanzen\"");
+        assertTrue(((String) r.get("message")).startsWith("Ungültige Anfrage"));
+    }
+
+    @Test
     void badRequests() throws Exception {
         out.write("das ist kein json\n");
         out.flush();
