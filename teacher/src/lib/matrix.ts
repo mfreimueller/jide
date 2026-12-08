@@ -1,4 +1,4 @@
-import { t } from './i18n.svelte.js';
+import { locale, t } from './i18n.svelte.js';
 import type { GradeSymbol, MatrixCell, MatrixExercise } from './types.js';
 
 export type CellTone = 'ok' | 'part' | 'late' | 'none' | 'plain';
@@ -40,6 +40,11 @@ const SYMBOLS: Record<GradeSymbol, { text: string; name: SymbolNameKey; tone: 'g
 export const symbolText = (s: GradeSymbol): string => SYMBOLS[s].text;
 /** "Plus", "Plus-Welle", "Welle", "Minus-Welle", "Minus". */
 export const symbolName = (s: GradeSymbol): string => t(SYMBOLS[s].name);
+/** English UI: the symbol alone is the visible text; the name is only tooltip and aria-label. German keeps the name next to it. */
+export const symbolNameVisible = (): boolean => locale.lang !== 'en';
+/** Attributes for an element that shows only the symbol (English): tooltip and aria-label carry the name. */
+export const symbolLabelAttrs = (s: GradeSymbol): Record<string, string> =>
+	symbolNameVisible() ? {} : { title: symbolName(s), 'aria-label': symbolName(s), role: 'img' };
 /** + and +~ green, ~ amber, −~ and − red. */
 export const symbolTone = (s: GradeSymbol): 'good' | 'mid' | 'bad' => SYMBOLS[s].tone;
 

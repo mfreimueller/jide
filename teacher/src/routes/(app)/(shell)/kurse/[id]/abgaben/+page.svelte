@@ -15,6 +15,7 @@
 		norm,
 		popoverCaption,
 		reasonLabel,
+		symbolLabelAttrs,
 		symbolText,
 		symbolTone
 	} from '#lib/matrix.js';
@@ -224,7 +225,7 @@
 											<span class="top">
 												<span>{cellLabel(c)}</span>
 												{#if c.grade}
-													<span class="pill" title={t('matrix.gradedLocked')}>🔒 <b class={symbolTone(c.grade.symbol)}>{symbolText(c.grade.symbol)}</b></span>
+													<span class="pill" title={t('matrix.gradedLocked')}>🔒 <b class={symbolTone(c.grade.symbol)} {...symbolLabelAttrs(c.grade.symbol)}>{symbolText(c.grade.symbol)}</b></span>
 												{/if}
 											</span>
 											<span class="ts">{formatShort(c.submittedAt)}</span>

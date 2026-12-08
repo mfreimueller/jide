@@ -3,7 +3,7 @@
 	import { t } from '#lib/i18n.svelte.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { highlightJava, splitHighlightedLines } from '#lib/highlight.js';
-	import { lineCommentsText, symbolName, symbolText, symbolTone } from '#lib/matrix.js';
+	import { lineCommentsText, symbolLabelAttrs, symbolName, symbolNameVisible, symbolText, symbolTone } from '#lib/matrix.js';
 	import { formatDateTime } from '#lib/time.js';
 
 	let { data } = $props();
@@ -38,7 +38,7 @@
 <PageHeader title={h.student.name} crumb={t('handin.breadcrumb', { title: h.exercise.title })} crumbHref="/kurse/{course.id}/abgaben">
 	{#snippet badge()}
 		{#if h.late}<span class="chip late">{t('handin.late')}</span>{/if}
-		{#if grade}<span class="chip grade {symbolTone(grade.symbol)}">{t('handin.graded', { symbol: symbolText(grade.symbol) })}</span>{/if}
+		{#if grade}<span class="chip grade {symbolTone(grade.symbol)}" {...symbolLabelAttrs(grade.symbol)}>{t('handin.graded', { symbol: symbolText(grade.symbol) })}</span>{/if}
 	{/snippet}
 	{#snippet actions()}
 		{#if h.previous}
@@ -82,7 +82,7 @@
 					<span class="card-title">{t('handin.gradeTitle')}</span>
 					<div class="kv">
 						<span>{t('handin.grade')}</span>
-						<span class="sym {symbolTone(grade.symbol)}">{symbolText(grade.symbol)}&nbsp; {symbolName(grade.symbol)}</span>
+						<span class="sym {symbolTone(grade.symbol)}" {...symbolLabelAttrs(grade.symbol)}>{symbolText(grade.symbol)}{#if symbolNameVisible()}&nbsp; {symbolName(grade.symbol)}{/if}</span>
 					</div>
 					<div class="kv"><span>{t('handin.gradedAt')}</span><span>{formatDateTime(grade.gradedAt)}</span></div>
 					<div class="kv"><span>{t('handin.submission')}</span><span class="locked">{t('handin.locked')}</span></div>

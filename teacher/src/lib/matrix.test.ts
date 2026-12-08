@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { locale } from './i18n.svelte.js';
 import {
 	cellLabel,
 	cellTone,
@@ -11,7 +12,9 @@ import {
 	newestFirst,
 	norm,
 	popoverCaption,
+	symbolLabelAttrs,
 	symbolName,
+	symbolNameVisible,
 	symbolText,
 	symbolTone
 } from './matrix.js';
@@ -57,6 +60,23 @@ const ex = (over: Partial<MatrixExercise>): MatrixExercise => ({
 	visibility: null,
 	unlockedAt: '2026-11-01T10:00:00.000Z',
 	...over
+});
+
+describe('grade symbol names by language', () => {
+	afterEach(() => locale.set('de'));
+	it('German shows the name, no extra attributes', () => {
+		locale.set('de');
+		expect(symbolNameVisible()).toBe(true);
+		expect(symbolLabelAttrs('PLUS_WELLE')).toEqual({});
+	});
+	it('English hides the name from the visible text and keeps it as tooltip and aria-label', () => {
+		locale.set('en');
+		expect(symbolNameVisible()).toBe(false);
+		const names = ['Plus', 'Plus-tilde', 'Tilde', 'Minus-tilde', 'Minus'];
+		(['PLUS', 'PLUS_WELLE', 'WELLE', 'MINUS_WELLE', 'MINUS'] as const).forEach((s, i) => {
+			expect(symbolLabelAttrs(s)).toEqual({ title: names[i], 'aria-label': names[i], role: 'img' });
+		});
+	});
 });
 
 describe('grade symbols', () => {
