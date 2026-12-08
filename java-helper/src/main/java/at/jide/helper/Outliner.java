@@ -60,14 +60,18 @@ public final class Outliner {
                         String file, CompilationUnitTree unit, String source, Set<String> typeParams) {}
 
     public Outline outline(List<SourceFile> files) throws IOException {
-        if (compiler == null) throw new IllegalStateException(HelperCompiler.NO_COMPILER);
+        return outline(files, Locale.GERMAN);
+    }
+
+    public Outline outline(List<SourceFile> files, Locale locale) throws IOException {
+        if (compiler == null) throw new IllegalStateException(HelperCompiler.noCompiler(locale));
         if (files.isEmpty()) return new Outline(true, List.of());
 
         List<Src> sources = new ArrayList<>();
         for (SourceFile f : files) sources.add(new Src(f.path(), f.content()));
         DiagnosticCollector<JavaFileObject> collector = new DiagnosticCollector<>();
         try (StandardJavaFileManager fm =
-                     compiler.getStandardFileManager(collector, Locale.GERMAN, StandardCharsets.UTF_8)) {
+                     compiler.getStandardFileManager(collector, HelperCompiler.javacLocale(locale), StandardCharsets.UTF_8)) {
             JavacTask task = (JavacTask) compiler.getTask(null, fm, collector,
                     List.of("--release", "25", "-proc:none", "-encoding", "UTF-8"), null, sources);
             Iterable<? extends CompilationUnitTree> units = task.parse();

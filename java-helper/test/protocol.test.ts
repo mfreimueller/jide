@@ -84,6 +84,32 @@ describe('java-helper protocol', () => {
     })
   })
 
+  it('follows "lang" per request: English, German, absent or unknown = German', async () => {
+    helper = new Helper()
+    const files = [{ path: 'A.java', content: 'void main() {\n    int x = y;\n}\n' }]
+    const en = await helper.request({ id: 20, op: 'compile', lang: 'en', files })
+    expect(en.diagnostics[0].message).toMatch(/^cannot find symbol\n\s+symbol:\s+variable y/)
+    const de = await helper.request({ id: 21, op: 'compile', lang: 'de', files })
+    expect(de.diagnostics[0].message).toMatch(/^Symbol nicht gefunden\n\s+Symbol: Variable y/)
+    const absent = await helper.request({ id: 22, op: 'compile', files })
+    expect(absent.diagnostics[0].message).toMatch(/^Symbol nicht gefunden\n\s+Symbol: Variable y/)
+    const unknown = await helper.request({ id: 23, op: 'compile', lang: 'fr', files })
+    expect(unknown.diagnostics[0].message).toMatch(/^Symbol nicht gefunden\n\s+Symbol: Variable y/)
+    // a live switch: the next request after an English one is German again
+    const back = await helper.request({ id: 24, op: 'compile', lang: 'de', files })
+    expect(back.diagnostics[0].message).toMatch(/^Symbol nicht gefunden\n\s+Symbol: Variable y/)
+  })
+
+  it('translates its own protocol errors', async () => {
+    helper = new Helper()
+    const en = await helper.request({ id: 30, op: 'frobnicate', lang: 'en' })
+    expect(en.error).toBe("Unknown operation: 'frobnicate'.")
+    const de = await helper.request({ id: 31, op: 'frobnicate' })
+    expect(de.error).toBe("Unbekannte Operation: 'frobnicate'.")
+    const bad = await helper.request({ id: 32, op: 'compile', lang: 'en' })
+    expect(bad.error).toBe("Invalid request: 'files' is missing.")
+  })
+
   it('compiles the unchanged example cleanly', async () => {
     helper = new Helper()
     const content = readFileSync(join(repoRoot, 'examples/summe/files/Summe.java'), 'utf8')

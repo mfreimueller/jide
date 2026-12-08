@@ -31,6 +31,17 @@ class HelperCompilerTest {
     }
 
     @Test
+    void englishLocaleGivesEnglishMessagesAndHarnessPrefix() throws IOException {
+        CompileResult r = compiler.compile(List.of(new SourceFile("A.java", "void main() {\n    int x = y;\n}\n")),
+                null, null, java.util.Locale.ENGLISH);
+        assertTrue(r.diagnostics().get(0).message().startsWith("cannot find symbol"), r.diagnostics().get(0).message());
+        CompileResult h = compiler.compile(List.of(new SourceFile("A.java", MAX_STUDENT)),
+                new Harness("A.java", "void main() { IO.println(nope(1)); }\n"), null, java.util.Locale.ENGLISH);
+        assertTrue(h.diagnostics().get(0).message().startsWith(HelperCompiler.HARNESS_PREFIX_EN),
+                h.diagnostics().get(0).message());
+    }
+
+    @Test
     void syntaxErrorHasLineColumnAndGermanMessage() throws IOException {
         CompileResult r = compile("void main() {\n    int x = 5\n}\n", null);
         assertFalse(r.success());

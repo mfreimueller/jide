@@ -1,4 +1,4 @@
-import { t } from "./i18n";
+import { currentLang, t } from "./i18n";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { existsSync } from "node:fs";
 import type { Diagnostic } from "../shared-types/api";
@@ -33,6 +33,7 @@ interface Pending {
 
 /**
  * Client of the long-running java-helper process (JSON lines over stdin/stdout).
+ * Every request carries `lang` (the app language, read per request so a live switch applies to the next compile).
  * Started lazily; if it dies it is started again with the next request (max. 3 restarts per minute).
  */
 export class HelperClient {
@@ -136,7 +137,7 @@ export class HelperClient {
       }
       const id = this.nextId++;
       this.pending.set(id, { resolve, reject });
-      proc.stdin.write(JSON.stringify({ id, ...payload }) + "\n");
+      proc.stdin.write(JSON.stringify({ id, lang: currentLang(), ...payload }) + "\n");
     });
   }
 }

@@ -28,6 +28,7 @@ public final class HelperCompiler {
 
     static final String STUB = "\nvoid main() {}\n";
     static final String HARNESS_PREFIX = "Fehler im vorgegebenen Code: ";
+    static final String HARNESS_PREFIX_EN = "Error in the provided code: ";
     private static final List<String> OPTIONS =
             List.of("--release", "25", "-proc:none", "-encoding", "UTF-8");
 
@@ -37,12 +38,41 @@ public final class HelperCompiler {
         this.compiler = compiler;
     }
 
+    /** German diagnostics (default). */
     public CompileResult compile(List<SourceFile> files, Harness harness, Path outDir) throws IOException {
+        return compile(files, harness, outDir, Locale.GERMAN);
+    }
+
+    /** True for English; every other locale means German. */
+    static boolean english(Locale locale) {
+        return locale != null && "en".equals(locale.getLanguage());
+    }
+
+    /** Locale of the app language ("en" or anything else = German). */
+    static Locale localeOf(String lang) {
+        return "en".equals(lang) ? Locale.ENGLISH : Locale.GERMAN;
+    }
+
+    /**
+     * The locale handed to javac. English must be ROOT: javac's resource bundles fall back to the JVM default
+     * locale (German on a German machine) before the English base bundle when asked for Locale.ENGLISH.
+     */
+    static Locale javacLocale(Locale locale) {
+        return english(locale) ? Locale.ROOT : Locale.GERMAN;
+    }
+
+    static String noCompiler(Locale locale) {
+        return english(locale) ? NO_COMPILER_EN : NO_COMPILER;
+    }
+
+    /** javac diagnostics and the texts of this class follow {@code locale} (German or English). */
+    public CompileResult compile(List<SourceFile> files, Harness harness, Path outDir, Locale locale)
+            throws IOException {
         if (compiler == null) {
-            throw new IllegalStateException(NO_COMPILER);
+            throw new IllegalStateException(noCompiler(locale));
         }
         if (harness == null) {
-            Run r = run(files, outDir);
+            Run r = run(files, outDir, locale);
             return new CompileResult(r.success, r.diags);
         }
 
@@ -51,14 +81,15 @@ public final class HelperCompiler {
             if (f.path().equals(harness.appendTo())) target = f;
         }
         if (target == null) {
-            throw new IllegalArgumentException(
-                    "Die Datei '" + harness.appendTo() + "' für den vorgegebenen Code wurde nicht gefunden.");
+            throw new IllegalArgumentException(english(locale)
+                    ? "The file '" + harness.appendTo() + "' for the provided code was not found."
+                    : "Die Datei '" + harness.appendTo() + "' für den vorgegebenen Code wurde nicht gefunden.");
         }
         String student = target.content();
         int n = Math.max(1, countLines(student));
         String appendTo = harness.appendTo();
 
-        Run first = run(replace(files, target, student + "\n" + harness.content()), outDir);
+        Run first = run(replace(files, target, student + "\n" + harness.content()), outDir, locale);
         List<Diag> studentDiags = new ArrayList<>();
         List<Diag> harnessDiags = new ArrayList<>();
         for (Diag d : first.diags) {
@@ -70,7 +101,7 @@ public final class HelperCompiler {
         }
 
         // Is the problem in the student's file after all (e.g. an unclosed brace swallowing the harness)?
-        Run stub = run(replace(files, target, student + STUB), null);
+        Run stub = run(replace(files, target, student + STUB), null, locale);
         boolean stubHasErrors = stub.diags.stream()
                 .anyMatch(d -> "error".equals(d.severity()) && appendTo.equals(d.file()));
         Set<Diag> out = new LinkedHashSet<>();
@@ -84,7 +115,7 @@ public final class HelperCompiler {
         } else {
             out.addAll(studentDiags);
             for (Diag d : harnessDiags) {
-                out.add(atLine(d, student, n, HARNESS_PREFIX + d.message(), "harness"));
+                out.add(atLine(d, student, n, (english(locale) ? HARNESS_PREFIX_EN : HARNESS_PREFIX) + d.message(), "harness"));
             }
         }
         return new CompileResult(false, clampAll(new ArrayList<>(out), appendTo, student, n));
@@ -92,6 +123,8 @@ public final class HelperCompiler {
 
     static final String NO_COMPILER =
             "Kein Java-Compiler verfügbar: Der Helfer läuft nicht auf einem JDK (Modul jdk.compiler fehlt).";
+    static final String NO_COMPILER_EN =
+            "No Java compiler available: the helper is not running on a JDK (module jdk.compiler is missing).";
 
     // ---- helpers -------------------------------------------------------------------------
 
@@ -199,7 +232,7 @@ public final class HelperCompiler {
         }
     }
 
-    private Run run(List<SourceFile> files, Path outDir) throws IOException {
+    private Run run(List<SourceFile> files, Path outDir, Locale locale) throws IOException {
         Map<URI, MemSource> byUri = new HashMap<>();
         List<MemSource> sources = new ArrayList<>();
         for (SourceFile f : files) {
@@ -211,7 +244,7 @@ public final class HelperCompiler {
 
         DiagnosticCollector<JavaFileObject> collector = new DiagnosticCollector<>();
         try (StandardJavaFileManager std =
-                     compiler.getStandardFileManager(collector, Locale.GERMAN, StandardCharsets.UTF_8)) {
+                     compiler.getStandardFileManager(collector, javacLocale(locale), StandardCharsets.UTF_8)) {
             JavaFileManager fm = new ForwardingJavaFileManager<>(std) {
                 @Override
                 public JavaFileObject getJavaFileForOutput(Location location, String className,
@@ -224,21 +257,21 @@ public final class HelperCompiler {
 
             List<Diag> diags = new ArrayList<>();
             for (Diagnostic<? extends JavaFileObject> d : collector.getDiagnostics()) {
-                Diag mapped = map(d, byUri);
+                Diag mapped = map(d, byUri, locale);
                 if (mapped != null) diags.add(mapped);
             }
             return new Run(ok, diags);
         }
     }
 
-    private static Diag map(Diagnostic<? extends JavaFileObject> d, Map<URI, MemSource> byUri) {
+    private static Diag map(Diagnostic<? extends JavaFileObject> d, Map<URI, MemSource> byUri, Locale locale) {
         String severity;
         switch (d.getKind()) {
             case ERROR -> severity = "error";
             case WARNING, MANDATORY_WARNING -> severity = "warning";
             default -> { return null; }
         }
-        String message = d.getMessage(Locale.GERMAN);
+        String message = d.getMessage(javacLocale(locale));
         MemSource src = d.getSource() == null ? null : byUri.get(d.getSource().toUri());
         if (src == null) {
             // No source file: only errors are reported, as a general error.
