@@ -118,6 +118,7 @@ const text = z.string().trim().min(1, "darf nicht leer sein");
 
 const memberSchema = z.strictObject({
   sig: text,
+  sig_en: text.optional(),
   doc: text,
   example: text,
   doc_en: text,
@@ -145,20 +146,44 @@ function textsOf(e: { doc: string; example: string; doc_en: string; example_en: 
   return { doc: e.doc, example: e.example, docEn: e.doc_en, exampleEn: e.example_en };
 }
 
+/** Parses `sig_en` and checks it differs from `sig` in parameter names only; returns its parameters. */
+function englishParams(p: ParsedSignature, sigEn: string): Param[] | undefined {
+  let q: ParsedSignature;
+  try {
+    q = parseSignature(sigEn);
+  } catch (err) {
+    throw new Error(`sig_en "${sigEn}": ${(err as Error).message}`);
+  }
+  const bad = (why: string) => new Error(`sig_en "${sigEn}" passt nicht zu sig: ${why} (nur Parameternamen dürfen sich unterscheiden)`);
+  if (p.form === "field") {
+    if (q.form !== "field" || q.name !== p.name || q.type !== p.type) throw bad("Name oder Typ weicht ab");
+    return undefined; // a field has no parameters
+  }
+  if (q.form !== "method") throw bad("keine Methode");
+  if (q.name !== p.name) throw bad(`Name "${q.name}" statt "${p.name}"`);
+  if (q.returns !== p.returns) throw bad(`Rückgabetyp "${q.returns}" statt "${p.returns}"`);
+  if (q.params.length !== p.params.length) throw bad(`${q.params.length} statt ${p.params.length} Parameter`);
+  q.params.forEach(([type], i) => {
+    if (type !== p.params[i][0]) throw bad(`Parameter ${i + 1} hat Typ "${type}" statt "${p.params[i][0]}"`);
+  });
+  return q.params;
+}
+
 function buildMember(className: string, section: Section, e: MemberEntry): Member {
   const p = parseSignature(e.sig);
   const texts = textsOf(e);
+  const en = e.sig_en === undefined ? undefined : englishParams(p, e.sig_en);
   if (section === "constructors") {
     if (p.form !== "method" || p.returns !== "") throw new Error('Konstruktor muss die Form "Klasse(Parameter)" haben (ohne Rückgabetyp)');
     if (p.name !== className) throw new Error(`Konstruktor muss "${className}" heißen, nicht "${p.name}"`);
     if (e.constant) throw new Error('"constant" ist nur bei Feldern erlaubt');
-    return ctor(className, p.params, texts);
+    return ctor(className, p.params, texts, en);
   }
   if (p.form === "field") return field(p.name, p.type, texts, e.constant ? "constant" : "field");
   if (e.constant) throw new Error('"constant: true" ist nur bei Feldern ("NAME: Typ") erlaubt');
   if (p.returns === "") throw new Error('Rückgabetyp fehlt (z. B. "name(): void")');
   if (p.params.some(([type]) => type === "")) throw new Error('Jeder Parameter muss "Typ name" sein');
-  return method(p.name, p.params, p.returns, texts);
+  return method(p.name, p.params, p.returns, texts, en);
 }
 
 function describePath(item: unknown, path: PropertyKey[]): string {

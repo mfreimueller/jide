@@ -51,10 +51,10 @@ export function matchesPrefix(label: string, prefix: string): boolean {
   return label.toLowerCase().startsWith(prefix.toLowerCase());
 }
 
-function signatureOf(owner: string, m: Member, constructor: boolean): string {
-  if (constructor) return `new ${m.name}(${m.params})`;
+function signatureOf(owner: string, m: Member, constructor: boolean, params: string): string {
+  if (constructor) return `new ${m.name}(${params})`;
   if (m.kind !== "method") return `${m.returns} ${owner}.${m.name}`;
-  return `${m.returns} ${owner}.${m.name}(${m.params})`;
+  return `${m.returns} ${owner}.${m.name}(${params})`;
 }
 
 /** The German or the English text. */
@@ -63,12 +63,13 @@ function pick(lang: Lang, de: string, en: string): string {
 }
 
 function fromMember(m: Member, index: number, owner: string, lang: Lang, constructor = false): Suggestion {
+  const sig = (lang === "en" && m.en) || m; // English parameter names (sig_en) if the catalogue has them
   return {
-    signature: signatureOf(owner === "[]" ? "array" : owner, m, constructor),
+    signature: signatureOf(owner === "[]" ? "array" : owner, m, constructor, sig.params),
     label: m.name,
     kind: m.kind === "method" ? "method" : m.kind === "constant" ? "constant" : "field",
-    detail: m.detail,
-    insert: m.insert,
+    detail: sig.detail,
+    insert: sig.insert,
     snippet: m.kind === "method",
     doc: pick(lang, m.doc, m.docEn),
     example: pick(lang, m.example, m.exampleEn),

@@ -34,7 +34,17 @@
 # Englisch: Jeder Eintrag (Klasse, Konstruktor, static, instance) braucht doc_en und example_en,
 # sonst schlägt "npm test" fehl. Die App zeigt den Text in der eingestellten Sprache (Ansicht >
 # Sprache), auch während sie läuft. Das Beispiel auf Englisch verwendet englische Variablennamen und
-# Texte (alter -> age, "Hallo" -> "Hello"). Die Signatur (sig) bleibt für beide Sprachen gleich.
+# Texte (alter -> age, "Hallo" -> "Hello").
+#
+# Englische Signatur: Hat eine Signatur Parameter mit deutschen Namen, steht direkt unter sig ein
+# zweites Feld sig_en mit denselben Parametern und englischen Namen, z. B.
+#     - sig: "indexOf(String suche): int"
+#       sig_en: "indexOf(String str): int"
+# Die englischen Namen folgen möglichst dem JDK-Javadoc. sig_en ist optional (ohne Feld, ohne
+# Parameter oder bei Platzhaltern wie "Scanner(System.in)" und bei Namen wie a/b, die schon passen,
+# weglassen) und darf sich von sig NUR in den Parameternamen unterscheiden: gleicher Name, gleiche
+# Typen in gleicher Reihenfolge, gleiche "..."-Parameter, gleicher Rückgabetyp; sonst schlägt "npm test"
+# fehl. Die englische Oberfläche zeigt sig_en (Anzeige und eingefügter Text), sonst gilt sig.
 #
 # Signaturen: Parameter mit Komma trennen ("Map<K, V> karte" und "Object... werte" sind erlaubt,
 # ebenso Arrays wie "int[] zahlen"). Nur bei Konstruktoren darf ein Parameter ein reiner Platzhalter
@@ -54,16 +64,19 @@
   example_en: IO.println("Hello");
   static:
     - sig: "println(Object wert): void"
+      sig_en: "println(Object x): void"
       doc: Gibt etwas aus und springt danach in eine neue Zeile.
       example: IO.println("Hallo Welt");
       doc_en: Prints something and then moves to a new line.
       example_en: IO.println("Hello world");
     - sig: "print(Object wert): void"
+      sig_en: "print(Object x): void"
       doc: Gibt etwas aus, ohne in eine neue Zeile zu springen.
       example: 'IO.print("Name: ");'
       doc_en: Prints something without moving to a new line.
       example_en: "IO.print(\"Name: \");"
     - sig: "readln(String frage): String"
+      sig_en: "readln(String prompt): String"
       doc: Zeigt die Frage an und liest eine Zeile Text von der Tastatur.
       example: 'String name = IO.readln("Name: ");'
       doc_en: Shows the question and reads a line of text from the keyboard.
@@ -95,16 +108,19 @@
   example_en: System.out.println("Hello");
   static:
     - sig: "println(Object wert): void"
+      sig_en: "println(Object x): void"
       doc: Gibt etwas aus und springt danach in eine neue Zeile.
       example: 'System.out.println("Summe: " + summe);'
       doc_en: Prints something and then moves to a new line.
       example_en: "System.out.println(\"Sum: \" + sum);"
     - sig: "print(Object wert): void"
+      sig_en: "print(Object x): void"
       doc: Gibt etwas aus, ohne in eine neue Zeile zu springen.
       example: 'System.out.print("Zahl: ");'
       doc_en: Prints something without moving to a new line.
       example_en: "System.out.print(\"Number: \");"
     - sig: "printf(String format, Object... werte): PrintStream"
+      sig_en: "printf(String format, Object... args): PrintStream"
       doc: Gibt formatierten Text aus (%d ganze Zahl, %s Text, %.2f Kommazahl, %n neue Zeile).
       example: 'System.out.printf("Alter: %d%n", alter);'
       doc_en: Prints formatted text (%d integer, %s text, %.2f decimal number, %n new line).
@@ -129,16 +145,19 @@
       doc_en: The character at the given index (the first character has index 0).
       example_en: char first = text.charAt(0);
     - sig: "equals(String anderer): boolean"
+      sig_en: "equals(String other): boolean"
       doc: Vergleicht zwei Texte auf Gleichheit. Niemals == für Texte verwenden!
       example: if (eingabe.equals("exit")) { }
       doc_en: Compares two texts for equality. Never use == for texts!
       example_en: if (input.equals("exit")) { }
     - sig: "startsWith(String anfang): boolean"
+      sig_en: "startsWith(String prefix): boolean"
       doc: Prüft, ob der Text mit anfang beginnt.
       example: befehl.startsWith("gehe")
       doc_en: Checks whether the text starts with the given text.
       example_en: command.startsWith("go")
     - sig: "endsWith(String ende): boolean"
+      sig_en: "endsWith(String suffix): boolean"
       doc: Prüft, ob der Text mit ende aufhört.
       example: frage.endsWith("?")
       doc_en: Checks whether the text ends with the given text.
@@ -159,6 +178,7 @@
       doc_en: Converts all letters to lower case.
       example_en: String lower = text.toLowerCase();
     - sig: "replace(char alt, char neu): String"
+      sig_en: "replace(char oldChar, char newChar): String"
       doc: Ersetzt jedes Vorkommen von alt durch neu.
       example: eingabe = eingabe.replace(',', '.');
       doc_en: Replaces every occurrence of the old character with the new one.
@@ -169,26 +189,31 @@
       doc_en: Checks whether the text is empty (length 0).
       example_en: if (name.isEmpty()) { }
     - sig: "split(String trenner): String[]"
+      sig_en: "split(String delimiter): String[]"
       doc: Zerlegt den Text an jedem trenner in ein Array von Teilen.
       example: String[] teile = eingabe.split(" ");
       doc_en: Splits the text at every separator into an array of parts.
       example_en: String[] parts = input.split(" ");
     - sig: "substring(int von, int bis): String"
+      sig_en: "substring(int beginIndex, int endIndex): String"
       doc: Teil des Textes von Index von bis vor Index bis.
       example: String teil = text.substring(0, 3);
       doc_en: The part of the text from the first index up to (not including) the second index.
       example_en: String part = text.substring(0, 3);
     - sig: "indexOf(String suche): int"
+      sig_en: "indexOf(String str): int"
       doc: Stelle des ersten Vorkommens von suche oder -1, wenn nicht gefunden.
       example: int pos = text.indexOf("a");
       doc_en: Position of the first occurrence of the search text, or -1 if not found.
       example_en: int pos = text.indexOf("a");
     - sig: "contains(String teil): boolean"
+      sig_en: "contains(String s): boolean"
       doc: Prüft, ob der Text teil enthält.
       example: if (text.contains("Java")) { }
       doc_en: Checks whether the text contains the given part.
       example_en: if (text.contains("Java")) { }
     - sig: "equalsIgnoreCase(String anderer): boolean"
+      sig_en: "equalsIgnoreCase(String other): boolean"
       doc: Wie equals, aber Groß- und Kleinschreibung wird ignoriert.
       example: if (antwort.equalsIgnoreCase("ja")) { }
       doc_en: Like equals, but upper and lower case are ignored.
@@ -212,31 +237,37 @@
       doc_en: The smaller of two numbers.
       example_en: int smaller = Math.min(a, b);
     - sig: "abs(int zahl): int"
+      sig_en: "abs(int a): int"
       doc: Der Betrag einer Zahl (ohne Vorzeichen).
       example: int betrag = Math.abs(-5); // 5
       doc_en: The absolute value of a number (without sign).
       example_en: int amount = Math.abs(-5); // 5
     - sig: "sqrt(double zahl): double"
+      sig_en: "sqrt(double a): double"
       doc: Die Quadratwurzel einer Zahl.
       example: double w = Math.sqrt(16); // 4.0
       doc_en: The square root of a number.
       example_en: double root = Math.sqrt(16); // 4.0
     - sig: "pow(double basis, double exponent): double"
+      sig_en: "pow(double base, double exponent): double"
       doc: "Potenz: basis hoch exponent."
       example: double q = Math.pow(2, 3); // 8.0
       doc_en: "Power: base raised to the exponent."
       example_en: double p = Math.pow(2, 3); // 8.0
     - sig: "round(double zahl): long"
+      sig_en: "round(double a): long"
       doc: Rundet auf die nächste ganze Zahl.
       example: long r = Math.round(2.5); // 3
       doc_en: Rounds to the nearest whole number.
       example_en: long r = Math.round(2.5); // 3
     - sig: "floor(double zahl): double"
+      sig_en: "floor(double a): double"
       doc: Rundet ab.
       example: double r = Math.floor(2.9); // 2.0
       doc_en: Rounds down.
       example_en: double r = Math.floor(2.9); // 2.0
     - sig: "ceil(double zahl): double"
+      sig_en: "ceil(double a): double"
       doc: Rundet auf.
       example: double r = Math.ceil(2.1); // 3.0
       doc_en: Rounds up.
@@ -326,6 +357,7 @@
       example_en: Random r = new Random();
   instance:
     - sig: "nextInt(int grenze): int"
+      sig_en: "nextInt(int bound): int"
       doc: Zufällige ganze Zahl von 0 bis grenze - 1.
       example: int wuerfel = r.nextInt(6) + 1; // 1 bis 6
       doc_en: Random whole number from 0 to the limit minus 1.
@@ -349,16 +381,19 @@
   example_en: int number = Integer.parseInt("42");
   static:
     - sig: "parseInt(String text): int"
+      sig_en: "parseInt(String s): int"
       doc: Wandelt einen Text in eine ganze Zahl um.
       example: int alter = Integer.parseInt("42");
       doc_en: Converts a text to a whole number.
       example_en: int age = Integer.parseInt("42");
     - sig: "valueOf(String text): Integer"
+      sig_en: "valueOf(String s): Integer"
       doc: Wandelt einen Text in eine ganze Zahl um (als Objekt).
       example: Integer z = Integer.valueOf("7");
       doc_en: Converts a text to a whole number (as an object).
       example_en: Integer n = Integer.valueOf("7");
     - sig: "toString(int zahl): String"
+      sig_en: "toString(int i): String"
       doc: Wandelt eine Zahl in Text um.
       example: String s = Integer.toString(42);
       doc_en: Converts a number to text.
@@ -384,16 +419,19 @@
   example_en: double d = Double.parseDouble("3.14");
   static:
     - sig: "parseDouble(String text): double"
+      sig_en: "parseDouble(String s): double"
       doc: Wandelt einen Text (mit Punkt) in eine Kommazahl um.
       example: double d = Double.parseDouble("3.14");
       doc_en: Converts a text (with a dot) to a decimal number.
       example_en: double d = Double.parseDouble("3.14");
     - sig: "valueOf(String text): Double"
+      sig_en: "valueOf(String s): Double"
       doc: Wandelt einen Text in eine Kommazahl um (als Objekt).
       example: Double d = Double.valueOf("2.5");
       doc_en: Converts a text to a decimal number (as an object).
       example_en: Double d = Double.valueOf("2.5");
     - sig: "toString(double zahl): String"
+      sig_en: "toString(double d): String"
       doc: Wandelt eine Kommazahl in Text um.
       example: String s = Double.toString(2.5);
       doc_en: Converts a decimal number to text.
@@ -419,6 +457,7 @@
   example_en: boolean b = Boolean.parseBoolean("true");
   static:
     - sig: "parseBoolean(String text): boolean"
+      sig_en: "parseBoolean(String s): boolean"
       doc: Wandelt den Text "true" oder "false" in einen boolean um.
       example: boolean ok = Boolean.parseBoolean("true");
       doc_en: Converts the text "true" or "false" to a boolean.
@@ -432,41 +471,49 @@
   example_en: boolean d = Character.isDigit('7');
   static:
     - sig: "isDigit(char zeichen): boolean"
+      sig_en: "isDigit(char ch): boolean"
       doc: Prüft, ob das Zeichen eine Ziffer ist.
       example: Character.isDigit('7') // true
       doc_en: Checks whether the character is a digit.
       example_en: Character.isDigit('7') // true
     - sig: "isLetter(char zeichen): boolean"
+      sig_en: "isLetter(char ch): boolean"
       doc: Prüft, ob das Zeichen ein Buchstabe ist.
       example: Character.isLetter('a') // true
       doc_en: Checks whether the character is a letter.
       example_en: Character.isLetter('a') // true
     - sig: "isLetterOrDigit(char zeichen): boolean"
+      sig_en: "isLetterOrDigit(char ch): boolean"
       doc: Prüft, ob das Zeichen ein Buchstabe oder eine Ziffer ist.
       example: Character.isLetterOrDigit('_') // false
       doc_en: Checks whether the character is a letter or a digit.
       example_en: Character.isLetterOrDigit('_') // false
     - sig: "isUpperCase(char zeichen): boolean"
+      sig_en: "isUpperCase(char ch): boolean"
       doc: Prüft, ob das Zeichen ein Großbuchstabe ist.
       example: Character.isUpperCase('A') // true
       doc_en: Checks whether the character is an upper-case letter.
       example_en: Character.isUpperCase('A') // true
     - sig: "isLowerCase(char zeichen): boolean"
+      sig_en: "isLowerCase(char ch): boolean"
       doc: Prüft, ob das Zeichen ein Kleinbuchstabe ist.
       example: Character.isLowerCase('a') // true
       doc_en: Checks whether the character is a lower-case letter.
       example_en: Character.isLowerCase('a') // true
     - sig: "isWhitespace(char zeichen): boolean"
+      sig_en: "isWhitespace(char ch): boolean"
       doc: Prüft, ob das Zeichen ein Leerzeichen, Tab oder Zeilenumbruch ist.
       example: Character.isWhitespace(' ') // true
       doc_en: Checks whether the character is a space, tab or line break.
       example_en: Character.isWhitespace(' ') // true
     - sig: "toUpperCase(char zeichen): char"
+      sig_en: "toUpperCase(char ch): char"
       doc: Wandelt ein Zeichen in einen Großbuchstaben um.
       example: char g = Character.toUpperCase('a'); // 'A'
       doc_en: Converts a character to upper case.
       example_en: char up = Character.toUpperCase('a'); // 'A'
     - sig: "toLowerCase(char zeichen): char"
+      sig_en: "toLowerCase(char ch): char"
       doc: Wandelt ein Zeichen in einen Kleinbuchstaben um.
       example: char k = Character.toLowerCase('A'); // 'a'
       doc_en: Converts a character to lower case.
@@ -480,21 +527,25 @@
   example_en: Arrays.sort(numbers);
   static:
     - sig: "toString(int[] array): String"
+      sig_en: "toString(int[] a): String"
       doc: Wandelt ein Array in Text um, z. B. [1, 2, 3].
       example: IO.println(Arrays.toString(zahlen));
       doc_en: Converts an array to text, e.g. [1, 2, 3].
       example_en: IO.println(Arrays.toString(numbers));
     - sig: "sort(int[] array): void"
+      sig_en: "sort(int[] a): void"
       doc: Sortiert ein Array aufsteigend.
       example: Arrays.sort(zahlen);
       doc_en: Sorts an array in ascending order.
       example_en: Arrays.sort(numbers);
     - sig: "fill(int[] array, int wert): void"
+      sig_en: "fill(int[] a, int val): void"
       doc: Setzt alle Elemente auf denselben Wert.
       example: Arrays.fill(zahlen, 0);
       doc_en: Sets all elements to the same value.
       example_en: Arrays.fill(numbers, 0);
     - sig: "copyOf(int[] array, int laenge): int[]"
+      sig_en: "copyOf(int[] original, int newLength): int[]"
       doc: Kopiert ein Array in ein neues Array der gegebenen Länge.
       example: int[] kopie = Arrays.copyOf(zahlen, zahlen.length);
       doc_en: Copies an array into a new array of the given length.
@@ -514,6 +565,7 @@
   example_en: FileReader fr = new FileReader("file.txt");
   constructors:
     - sig: FileReader(String dateiname)
+      sig_en: "FileReader(String fileName)"
       doc: Öffnet eine Datei zum Lesen.
       example: FileReader fr = new FileReader("datei.txt");
       doc_en: Opens a file for reading.
@@ -555,11 +607,13 @@
   example_en: FileWriter fw = new FileWriter("output.txt");
   constructors:
     - sig: FileWriter(String dateiname)
+      sig_en: "FileWriter(String fileName)"
       doc: Öffnet eine Datei zum Schreiben (überschreibt den alten Inhalt).
       example: FileWriter fw = new FileWriter("ausgabe.txt");
       doc_en: Opens a file for writing (overwrites the old content).
       example_en: FileWriter fw = new FileWriter("output.txt");
     - sig: FileWriter(String dateiname, boolean anhaengen)
+      sig_en: "FileWriter(String fileName, boolean append)"
       doc: Öffnet eine Datei zum Schreiben; mit true wird angehängt statt überschrieben.
       example: FileWriter fw = new FileWriter("datei.txt", true);
       doc_en: Opens a file for writing; with true it appends instead of overwriting.
@@ -584,16 +638,19 @@
       example_en: PrintWriter pw = new PrintWriter(new FileWriter("output.txt"));
   instance:
     - sig: "println(Object wert): void"
+      sig_en: "println(Object x): void"
       doc: Schreibt eine Zeile in die Datei.
       example: pw.println("Zeile 1");
       doc_en: Writes a line to the file.
       example_en: pw.println("Line 1");
     - sig: "print(Object wert): void"
+      sig_en: "print(Object x): void"
       doc: Schreibt Text ohne Zeilenumbruch in die Datei.
       example: pw.print("Text");
       doc_en: Writes text to the file without a line break.
       example_en: pw.print("Text");
     - sig: "printf(String format, Object... werte): PrintWriter"
+      sig_en: "printf(String format, Object... args): PrintWriter"
       doc: Schreibt formatierten Text in die Datei.
       example: 'pw.printf("Zahl: %d%n", 42);'
       doc_en: Writes formatted text to the file.

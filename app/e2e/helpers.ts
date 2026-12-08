@@ -77,7 +77,7 @@ export function card(page: Page, title: string) {
 
 export async function openExercise(page: Page, title: string): Promise<void> {
   await card(page, title)
-    .getByRole("button", { name: /Öffnen|Weiterarbeiten|Ansehen/ })
+    .getByRole("button", { name: /Öffnen|Weiterarbeiten|Ansehen|Open|Continue|View/ })
     .click();
   // objectBench exercises open on the "▦ Klassen" tab: the editor is there but hidden
   await expect(page.locator('.monaco-editor .view-lines, [data-testid="class-diagram"]').filter({ visible: true }).first()).toBeVisible();

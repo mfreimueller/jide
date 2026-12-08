@@ -146,6 +146,45 @@ describe("parseCatalogue", () => {
     fails(ok(`  static:\n    - sig: "run(): void"\n      constant: true\n      doc: d\n      example: e`), 'Signatur "run(): void"', "constant");
     fails(ok(`  static:\n    - sig: "run(Scanner.in): void"\n      doc: d\n      example: e`), 'Signatur "run(Scanner.in): void"', "Typ name");
   });
+  it("sig_en: English parameter names for detail and insert, optional", () => {
+    const c = parseCatalogue(
+      ok(`  constructors:
+    - sig: "Demo(String datei, boolean neu)"
+      sig_en: "Demo(String file, boolean fresh)"
+      doc: d
+      example: e
+  static:
+    - sig: "of(String suche, Object... rest): Demo"
+      sig_en: "of(String query, Object... others): Demo"
+      doc: d
+      example: e
+    - sig: "plain(int a): int"
+      doc: d
+      example: e
+    - sig: "MAX: int"
+      sig_en: "MAX: int"
+      doc: d
+      example: e`)
+    );
+    const demo = c.classes[0];
+    expect(demo.constructors[0]).toMatchObject({ detail: "(String datei, boolean neu)", insert: "Demo(${1:datei}, ${2:neu})" });
+    expect(demo.constructors[0].en).toEqual({ detail: "(String file, boolean fresh)", params: "String file, boolean fresh", insert: "Demo(${1:file}, ${2:fresh})" });
+    expect(demo.statics[0].en).toEqual({ detail: "(String query, Object... others): Demo", params: "String query, Object... others", insert: "of(${1:query}, ${2:others})" });
+    expect(demo.statics[1].en).toBeUndefined();
+    expect(demo.statics[2].en).toBeUndefined();
+  });
+  it("sig_en must differ from sig only in parameter names", () => {
+    const st = (sig: string, sigEn: string) => ok(`  static:\n    - sig: "${sig}"\n      sig_en: "${sigEn}"\n      doc: d\n      example: e`);
+    const msg = (sig: string, sigEn: string, ...parts: string[]) => fails(st(sig, sigEn), `Signatur "${sig}"`, `sig_en "${sigEn}"`, ...parts);
+    msg("f(int a, int b): int", "f(long x, int y): int", "Parameter 1", "long");
+    msg("f(int a, int b): int", "f(int x): int", "1 statt 2");
+    msg("f(int a): int", "g(int x): int", "Name");
+    msg("f(int a): int", "f(int x): long", "Rückgabetyp");
+    msg("f(Object... a): int", "f(Object x): int", "Parameter 1");
+    msg("f(int a): int", "f(int x", "Klammer");
+    msg("f(int a): int", "f: int", "keine Methode");
+    fails(st("MAX: int", "MAX: long"), 'Signatur "MAX: int"', "Typ");
+  });
   it("reports every problem, duplicates, missing array and bad YAML", () => {
     fails(ok(`  static:\n    - sig: "a("\n      doc: d\n      example: e\n    - sig: "b("\n      doc: d\n      example: e`), 'Signatur "a("', 'Signatur "b("');
     fails(ok() + "- class: Demo\n  doc: d\n  example: e\n", "mehrfach");

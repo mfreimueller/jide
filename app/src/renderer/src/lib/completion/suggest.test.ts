@@ -183,6 +183,18 @@ describe("language of descriptions", () => {
       }
     }
   });
+  it("English signatures (sig_en): detail, insert and signature use English parameter names", () => {
+    const t = '"abc".';
+    const idx = (lang: "de" | "en") => getCompletions(t, t.length, lang).items.find((i) => i.label === "indexOf")!;
+    expect(idx("de")).toMatchObject({ detail: "(String suche): int", insert: "indexOf(${1:suche})", signature: "int String.indexOf(String suche)" });
+    expect(idx("en")).toMatchObject({ detail: "(String str): int", insert: "indexOf(${1:str})", signature: "int String.indexOf(String str)" });
+    const sub = getCompletions(t, t.length, "en").items.find((i) => i.label === "substring")!;
+    expect(sub.insert).toBe("substring(${1:beginIndex}, ${2:endIndex})");
+    const ctor = getCompletions("new ", 4, "en").items.find((i) => i.label === "FileWriter" && i.detail.includes("append"))!;
+    expect(ctor.insert).toBe("FileWriter(${1:fileName}, ${2:append})");
+    // no sig_en: English falls back to sig
+    expect(getCompletions("Math.", 5, "en").items.find((i) => i.label === "max")!.detail).toBe("(int a, int b): int");
+  });
   it("keywords, snippets and class names follow the language", () => {
     expect(general("de", "while").detail).toBe("while-Schleife");
     expect(general("en", "while").detail).toBe("while loop");

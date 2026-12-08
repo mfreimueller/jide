@@ -13,6 +13,8 @@ export interface Member {
   returns: string;
   /** Monaco snippet text with placeholders for parameters. */
   insert: string;
+  /** English parameter names (catalogue.yaml `sig_en`); absent when `sig` is used for both languages. */
+  en?: { detail: string; params: string; insert: string };
   /** Short German description. */
   doc: string;
   /** One-line example. */
@@ -47,18 +49,26 @@ export interface Texts {
   exampleEn: string;
 }
 
-export function method(name: string, params: Param[], returns: string, texts: Texts): Member {
+function methodForm(name: string, params: Param[], returns: string) {
   const list = params.map(([t, n]) => `${t} ${n}`.trim()).join(", ");
   const detail = `(${list})` + (returns ? `: ${returns}` : "");
   const insert = `${name}(${params.map(([, n], i) => `\${${i + 1}:${n}}`).join(", ")})`;
-  return { name, kind: "method", detail, params: list, returns, insert, ...texts };
+  return { detail, params: list, insert };
+}
+
+/** `paramsEn`: the same parameters with English names (`sig_en`), if the catalogue gives them. */
+export function method(name: string, params: Param[], returns: string, texts: Texts, paramsEn?: Param[]): Member {
+  const { detail, params: list, insert } = methodForm(name, params, returns);
+  const m: Member = { name, kind: "method", detail, params: list, returns, insert, ...texts };
+  if (paramsEn) m.en = methodForm(name, paramsEn, returns);
+  return m;
 }
 
 export function field(name: string, type: string, texts: Texts, kind: MemberKind = "field"): Member {
   return { name, kind, detail: `: ${type}`, params: "", returns: type, insert: name, ...texts };
 }
 
-export function ctor(className: string, params: Param[], texts: Texts): Member {
-  const m = method(className, params, "", texts);
+export function ctor(className: string, params: Param[], texts: Texts, paramsEn?: Param[]): Member {
+  const m = method(className, params, "", texts, paramsEn);
   return { ...m, name: className };
 }
