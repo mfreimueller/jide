@@ -20,10 +20,10 @@ function workspaceDir(exercise: Exercise, workspaceRoot: string): string {
 function requireEditable(exercise: Exercise, filePath: string): void {
   const entry = exercise.files.find((f) => f.path === filePath);
   if (!entry) {
-    throw new ExerciseError(`Aufgabe "${exercise.id}": Datei ${filePath} gehört nicht zur Aufgabe.`);
+    throw new ExerciseError("workspace.notInExercise", { id: exercise.id, path: filePath });
   }
   if (!entry.editable) {
-    throw new ExerciseError(`Aufgabe "${exercise.id}": Datei ${filePath} ist schreibgeschützt.`);
+    throw new ExerciseError("workspace.readOnly", { id: exercise.id, path: filePath });
   }
 }
 

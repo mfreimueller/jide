@@ -13,7 +13,8 @@ export class AppError extends Error {
     public readonly code: string,
     public readonly key: MsgKey | null,
     public readonly params?: Params,
-    rawText?: string
+    rawText?: string,
+    private readonly translateRaw?: (lang: Lang) => string
   ) {
     super(key ? translate('de', key, params) : (rawText ?? code));
   }
@@ -23,7 +24,13 @@ export class AppError extends Error {
     return new AppError(status, code, null, undefined, text);
   }
 
+  /** An error from @jide/shared (ExerciseError ...): German `.message`, translated by the error itself. */
+  static keyed(status: ContentfulStatusCode, code: string, e: { message: string; translate(lang: Lang): string }): AppError {
+    return new AppError(status, code, null, undefined, e.message, (lang) => e.translate(lang));
+  }
+
   localized(lang: Lang): string {
+    if (this.translateRaw) return this.translateRaw(lang);
     return this.key ? translate(lang, this.key, this.params) : this.message;
   }
 }

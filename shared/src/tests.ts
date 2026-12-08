@@ -1,6 +1,7 @@
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 import { ExerciseError } from "./errors.js";
+import { ref } from "./i18n/messages.js";
 import { normaliseLoose, normaliseNewlines, normaliseNumeric } from "./output-normalise.js";
 
 export type MatchMode = "exact" | "contains" | "trimmed" | "lines";
@@ -25,23 +26,23 @@ export const MAX_TEST_TIMEOUT_MS = 30_000;
 
 const unknownKeys = (iss: { code: string; keys?: string[] }): string | undefined =>
   iss.code === "unrecognized_keys"
-    ? `Unbekannter Schlüssel ${(iss.keys ?? []).map((k) => `"${k}"`).join(", ")}`
+    ? ref("schema.unknownKey", { keys: (iss.keys ?? []).map((k) => `"${k}"`).join(", ") })
     : undefined;
 
 const nameSchema = z
-  .string({ error: "name fehlt oder ist kein Text" })
-  .refine((s) => s.trim().length > 0, { error: "name darf nicht leer sein" });
+  .string({ error: ref("tests.nameText") })
+  .refine((s) => s.trim().length > 0, { error: ref("tests.nameEmpty") });
 
 const expectedSchema = z
-  .union([z.string(), z.number(), z.boolean()], { error: "expected fehlt oder ist kein Text, keine Zahl und kein true/false" })
+  .union([z.string(), z.number(), z.boolean()], { error: ref("tests.expectedType") })
   .transform(String);
 
 const timeoutSchema = z
-  .string({ error: 'timeout muss Text wie "2s" oder "500ms" sein' })
-  .regex(/^\d+(ms|s)$/, { error: 'timeout muss die Form "2s" oder "500ms" haben' })
+  .string({ error: ref("tests.timeoutText") })
+  .regex(/^\d+(ms|s)$/, { error: ref("tests.timeoutForm") })
   .transform((s) => (s.endsWith("ms") ? Number(s.slice(0, -2)) : Number(s.slice(0, -1)) * 1000))
-  .refine((ms) => ms > 0, { error: "timeout muss größer als 0 sein" })
-  .refine((ms) => ms <= MAX_TEST_TIMEOUT_MS, { error: "timeout darf höchstens 30s sein" })
+  .refine((ms) => ms > 0, { error: ref("tests.timeoutPositive") })
+  .refine((ms) => ms <= MAX_TEST_TIMEOUT_MS, { error: ref("tests.timeoutMax") })
   .default(DEFAULT_TEST_TIMEOUT_MS);
 
 const ioSchema = z
@@ -49,10 +50,10 @@ const ioSchema = z
     {
       name: nameSchema,
       type: z.literal("io"),
-      input: z.string({ error: "input muss Text sein" }).default(""),
+      input: z.string({ error: ref("tests.inputText") }).default(""),
       expected: expectedSchema,
       match: z
-        .enum(["exact", "contains", "trimmed", "lines"], { error: "match muss exact, contains, trimmed oder lines sein" })
+        .enum(["exact", "contains", "trimmed", "lines"], { error: ref("tests.matchEnum") })
         .default("trimmed"),
       timeout: timeoutSchema,
     },
@@ -61,7 +62,7 @@ const ioSchema = z
   .superRefine((t, ctx) => {
     // An empty expected would match any output in contains/lines; in exact/trimmed it means "prints nothing".
     if ((t.match === "contains" || t.match === "lines") && normaliseLoose(t.expected) === "") {
-      ctx.addIssue({ code: "custom", message: "expected darf bei match: contains oder lines nicht leer sein", path: ["expected"] });
+      ctx.addIssue({ code: "custom", message: ref("tests.expectedEmpty"), path: ["expected"] });
     }
   });
 
@@ -70,29 +71,29 @@ const checkSchema = z
     {
       name: nameSchema,
       type: z.literal("check"),
-      call: z.string({ error: "call muss Text sein" }).min(1, { error: "call darf nicht leer sein" }).optional(),
-      code: z.string({ error: "code muss Text sein" }).min(1, { error: "code darf nicht leer sein" }).optional(),
+      call: z.string({ error: ref("tests.callText") }).min(1, { error: ref("tests.callEmpty") }).optional(),
+      code: z.string({ error: ref("tests.codeText") }).min(1, { error: ref("tests.codeEmpty") }).optional(),
       expected: expectedSchema.optional(),
       timeout: timeoutSchema,
     },
     {
       error: (iss) =>
         iss.code === "unrecognized_keys" && iss.keys.includes("match")
-          ? "match gibt es nur bei Tests vom Typ io"
+          ? ref("tests.matchOnlyIo")
           : unknownKeys(iss),
     },
   )
   .superRefine((t, ctx) => {
     if (t.call === undefined && t.code === undefined) {
-      ctx.addIssue({ code: "custom", message: "Ein check-Test braucht call oder code" });
+      ctx.addIssue({ code: "custom", message: ref("tests.checkNeeds") });
     } else if (t.call !== undefined && t.code !== undefined) {
-      ctx.addIssue({ code: "custom", message: "Ein check-Test darf nicht call und code gleichzeitig haben" });
+      ctx.addIssue({ code: "custom", message: ref("tests.checkBoth") });
     } else if (t.call !== undefined && t.expected === undefined) {
-      ctx.addIssue({ code: "custom", message: "expected fehlt (call braucht einen erwarteten Wert)", path: ["expected"] });
+      ctx.addIssue({ code: "custom", message: ref("tests.expectedMissing"), path: ["expected"] });
     } else if (t.code !== undefined && t.expected !== undefined) {
       ctx.addIssue({
         code: "custom",
-        message: "expected ist bei code nicht erlaubt (der Code gibt true oder false zurück)",
+        message: ref("tests.expectedWithCode"),
         path: ["expected"],
       });
     }
@@ -101,25 +102,25 @@ const checkSchema = z
 const testsSchema = z.strictObject(
   {
     tests: z
-      .array(z.discriminatedUnion("type", [ioSchema, checkSchema], { error: "type muss io oder check sein" }), {
-        error: "tests fehlt oder ist keine Liste",
+      .array(z.discriminatedUnion("type", [ioSchema, checkSchema], { error: ref("tests.typeEnum") }), {
+        error: ref("tests.testsList"),
       })
-      .min(1, { error: "tests darf nicht leer sein" }),
+      .min(1, { error: ref("tests.testsEmpty") }),
   },
-  { error: (iss) => unknownKeys(iss) ?? "tests fehlt oder ist keine Liste" },
+  { error: (iss) => unknownKeys(iss) ?? ref("tests.testsList") },
 );
 
 /** Parses and validates the text of a tests.yaml (no file access). Throws ExerciseError with a German message. */
 export function parseTestsConfig(raw: string, name = "?"): TestCase[] {
   const fail = (problem: string): never => {
-    throw new ExerciseError(`Aufgabe "${name}": ${problem}`);
+    throw new ExerciseError("exercise.scoped", { name, problem });
   };
   let data: unknown;
   try {
     data = parseYaml(raw);
   } catch (e) {
-    const detail = e instanceof Error ? e.message.split("\n")[0] : String(e);
-    return fail(`tests.yaml ist kein gültiges YAML (${detail}).`);
+    const detail = e instanceof Error ? e.message.split("\n")[0]! : String(e);
+    return fail(ref("tests.yamlSyntax", { detail }));
   }
 
   const parsed = testsSchema.safeParse(data);
@@ -127,13 +128,13 @@ export function parseTestsConfig(raw: string, name = "?"): TestCase[] {
     // A misspelt key (exepcted) also leaves the real key missing; the typo is the more useful message.
     const issue = parsed.error.issues.find((i) => i.code === "unrecognized_keys") ?? parsed.error.issues[0]!;
     const where = issue.path.length > 0 ? ` (${issue.path.join(".")})` : "";
-    return fail(`tests.yaml ist ungültig: ${issue.message}${where}.`);
+    return fail(ref("tests.yamlInvalid", { issue: issue.message, where }));
   }
 
   const seen = new Set<string>();
   const result: TestCase[] = [];
   for (const t of parsed.data.tests) {
-    if (seen.has(t.name)) fail(`tests.yaml ist ungültig: Testname "${t.name}" kommt doppelt vor.`);
+    if (seen.has(t.name)) fail(ref("tests.duplicateName", { name: t.name }));
     seen.add(t.name);
     if (t.type === "io") {
       result.push({ type: "io", name: t.name, input: t.input, expected: t.expected, match: t.match, timeoutMs: t.timeout });

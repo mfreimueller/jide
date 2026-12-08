@@ -50,7 +50,7 @@ export function hasSymlink(zip: Uint8Array): boolean {
 }
 
 function unpack(zip: Uint8Array): Map<string, Uint8Array> {
-  if (hasSymlink(zip)) throw new ExerciseError('Das ZIP enthält symbolische Links. Diese sind nicht erlaubt.');
+  if (hasSymlink(zip)) throw new ExerciseError("package.symlinks");
   let entries = 0;
   let total = 0;
   let raw: Record<string, Uint8Array>;
@@ -61,25 +61,25 @@ function unpack(zip: Uint8Array): Map<string, Uint8Array> {
         const name = entryName(file.name);
         if (name.endsWith('/')) return false;
         if (unsafeName(name)) {
-          throw new ExerciseError(`Ungültiger Dateipfad im ZIP: „${file.name}“. Pfade müssen relativ sein und dürfen kein „..“ enthalten.`);
+          throw new ExerciseError("package.badPathLong", { name: file.name });
         }
         if (isJunk(name)) return false;
-        if (++entries > MAX_ENTRIES) throw new ExerciseError(`Das ZIP enthält zu viele Dateien (höchstens ${MAX_ENTRIES}).`);
+        if (++entries > MAX_ENTRIES) throw new ExerciseError("package.tooManyFiles", { max: MAX_ENTRIES });
         total += file.originalSize;
         if (total > MAX_UNCOMPRESSED_BYTES) {
-          throw new ExerciseError(`Das ZIP ist entpackt zu groß (höchstens ${MAX_UNCOMPRESSED_BYTES / 1024 / 1024} MB).`);
+          throw new ExerciseError("package.tooBigUnzipped", { mb: MAX_UNCOMPRESSED_BYTES / 1024 / 1024 });
         }
         return true;
       },
     });
   } catch (e) {
     if (e instanceof ExerciseError) throw e;
-    throw new ExerciseError('Die Datei ist kein gültiges ZIP-Archiv.');
+    throw new ExerciseError("package.notZip");
   }
   const files = new Map<string, Uint8Array>();
   for (const [rawName, data] of Object.entries(raw)) {
     const name = entryName(rawName);
-    if (files.has(name)) throw new ExerciseError(`Die Datei „${name}“ kommt im ZIP doppelt vor.`);
+    if (files.has(name)) throw new ExerciseError("package.duplicate", { name });
     files.set(name, data);
   }
   return files;
@@ -91,9 +91,7 @@ function exercisePrefix(files: Map<string, Uint8Array>): string {
   const tops = new Set([...files.keys()].map((n) => n.split('/')[0]!));
   const top = tops.size === 1 ? [...tops][0]! : undefined;
   if (top && files.has(`${top}/exercise.yaml`)) return `${top}/`;
-  throw new ExerciseError(
-    'Datei exercise.yaml fehlt. Sie muss im ZIP direkt oder in genau einem Aufgabenordner liegen (z. B. summe/exercise.yaml).'
-  );
+  throw new ExerciseError("package.yamlMissing");
 }
 
 export interface ReadPackage {
@@ -109,7 +107,7 @@ export interface ReadPackage {
  */
 export async function readExerciseZip(zip: Uint8Array, opts: ParseOptions = {}): Promise<ReadPackage> {
   const files = unpack(zip);
-  if (files.size === 0) throw new ExerciseError("Das ZIP ist leer.");
+  if (files.size === 0) throw new ExerciseError("package.empty");
   const prefix = exercisePrefix(files);
 
   const tmp = await mkdtemp(path.join(tmpdir(), "jide-package-"));
@@ -120,7 +118,7 @@ export async function readExerciseZip(zip: Uint8Array, opts: ParseOptions = {}):
       if (!name.startsWith(prefix)) continue;
       const rel = name.slice(prefix.length);
       const target = path.resolve(dir, rel);
-      if (!target.startsWith(path.resolve(dir) + path.sep)) throw new ExerciseError(`Ungültiger Dateipfad im ZIP: „${name}“.`);
+      if (!target.startsWith(path.resolve(dir) + path.sep)) throw new ExerciseError("package.badPath", { name });
       await mkdir(path.dirname(target), { recursive: true });
       await writeFile(target, data);
       inner.set(rel, data);
@@ -165,7 +163,7 @@ export function buildExerciseZip(ex: Exercise, current: Record<string, string>, 
 
   const zip = zipSync(entries);
   if (zip.byteLength > MAX_PACKAGE_BYTES) {
-    throw new ExerciseError(`Das Programm ist zu groß für eine ZIP-Datei (höchstens ${MAX_PACKAGE_BYTES / 1024 / 1024} MB).`);
+    throw new ExerciseError("package.tooBigZip", { mb: MAX_PACKAGE_BYTES / 1024 / 1024 });
   }
   return zip;
 }

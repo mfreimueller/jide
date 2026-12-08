@@ -188,6 +188,13 @@ describe('upload validation (400, German)', () => {
 
   it('rejects an empty body', async () => expectBad(await upload(anna, new Uint8Array(0)), 'keine Datei'));
   it('rejects a file that is not a zip', async () => expectBad(await upload(anna, 'hallo welt'), 'kein gültiges ZIP'));
+  it('answers parser errors in English for Accept-Language: en', async () => {
+    const res = await rawRequest(anna, 'POST', '/api/teacher/exercises', minimalZip({ 'files/Mini.java': null }), { 'Accept-Language': 'en' });
+    expect(res.status).toBe(400);
+    const body = await json(res);
+    expect(body.error).toBe('INVALID_EXERCISE');
+    expect(body.message).toBe('Exercise "aufgabe": File files/Mini.java is missing.');
+  });
   it('rejects a zip without exercise.yaml', async () =>
     expectBad(await upload(anna, minimalZip({ 'exercise.yaml': null })), 'exercise.yaml fehlt'));
   it('rejects a zip with several top-level folders and no exercise.yaml', async () =>

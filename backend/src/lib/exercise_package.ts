@@ -18,16 +18,13 @@ export interface ValidatedPackage {
   version: string;
 }
 
-// Parser messages come from @jide/shared and are German only; our own messages are translated.
-const invalid = (message: string) => AppError.raw(400, 'INVALID_EXERCISE', message);
-
-/** Validates an uploaded zip with the shared exercise parser and returns the normalised package. */
+/** Validates an uploaded zip with the shared exercise parser and returns the normalised package. Parser errors keep their key, so they are translated per request. */
 export async function validatePackage(upload: Uint8Array): Promise<ValidatedPackage> {
   let pkg;
   try {
     pkg = await readExerciseZip(upload, { strict: true });
   } catch (e) {
-    if (e instanceof ExerciseError) throw invalid(e.message);
+    if (e instanceof ExerciseError) throw AppError.keyed(400, 'INVALID_EXERCISE', e);
     throw e;
   }
   const { exercise, files: inner } = pkg;
