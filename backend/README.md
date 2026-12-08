@@ -70,7 +70,9 @@ Then request a sign-in link via `POST /api/teacher/auth/request-link`; the link 
 
 Teachers sign in through a login provider. `LOGIN_PROVIDERS` is a comma-separated list of provider ids (default `email`, the magic link). An unknown id, a duplicate or an empty list stops the server at startup. `GET /api/teacher/auth/providers` (public) lists the enabled ones as `{ providers: [{ id, label, kind }] }`, in config order.
 
-A provider's routes are mounted at `/api/teacher/auth/<id>`; `email` is the exception and keeps `/api/teacher/auth/request-link` and `/api/teacher/auth/verify`. If `email` is not enabled, these two answer 404. `POST /api/teacher/auth/logout` and `GET /api/teacher/me` do not depend on the provider. Student codes and grader API keys are not part of this.
+A provider's routes are mounted at `/api/teacher/auth/<id>`; `email` is the exception and keeps `/api/teacher/auth/request-link` and `/api/teacher/auth/verify`. If `email` is not enabled, these two answer 404. `POST /api/teacher/auth/logout`, `POST /api/teacher/auth/logout-all` and `GET /api/teacher/me` do not depend on the provider. Student codes and grader API keys are not part of this.
+
+A teacher session stays valid until 30 days after its last use (pushed forward at most once a minute). `logout-all` ends every session of the calling teacher, including the current one. Expired sessions and login links are deleted hourly.
 
 A provider only verifies a person and hands the result to the core: `core.completeLogin({ provider, subject, email?, displayName? })`. The core finds the teacher in `teacher_identities` (unique per `provider` + `subject`) and creates the session; without a matching identity it answers 401 `NO_ACCOUNT`. Teachers are never created by a login. `npm run teacher:add` creates the teacher with an `email` identity.
 
@@ -90,6 +92,7 @@ Security-relevant events go to the table `audit_log`. It is for the operator onl
 | `teacher.login` | teacher | `provider` |
 | `teacher.login_failed` | anonymous | `provider`, `reason` (`no_account`, `link_invalid`, `link_expired`) |
 | `teacher.logout` | teacher | |
+| `teacher.logout_all` | teacher | |
 | `teacher.rate_limited` | anonymous | `limiter` (`request-link`, `verify`); at most once per minute per address and limiter |
 | `student.rate_limited` | anonymous | answered 429 after too many wrong codes (ordinary wrong codes are not logged); like `teacher.rate_limited`, recorded at most once per minute per address |
 | `student.code_reset` | teacher | `studentId`, `courseId` |

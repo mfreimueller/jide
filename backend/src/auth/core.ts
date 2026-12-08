@@ -55,3 +55,7 @@ export async function createSession(db: SQLInstance, teacherId: number) {
 export async function deleteSession(db: SQLInstance, token: string): Promise<void> {
   await db`DELETE FROM teacher_sessions WHERE token_hash = ${hashToken(token)}`;
 }
+
+export async function deleteAllSessions(db: SQLInstance, teacherId: number): Promise<void> {
+  await db`DELETE FROM teacher_sessions WHERE teacher_id = ${teacherId}`;
+}
