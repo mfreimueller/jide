@@ -353,3 +353,27 @@ Decisions (user, 2026-12-03):
 
 - [x] **T80 Reference files (#13)** – main: IPC `jide:list-reference-files` (worked-on exercises + Scratch with their Java files, open one excluded, refused in exam mode) and `jide:read-reference-file(exerciseId, path)` (workspace copy, or graded hand-in for graded exercises; only paths the exercise lists; size limit as save); renderer: dialog, Dateien section, read-only tabs with their own models kept out of compile/markers/save, Code window mirror; light + dark; unit + e2e (open, copy-only, close, leave exercise, exam mode without button).
 - [x] **T81 Docs + release** (manual 236e5d6, 0.19.0 ac79404, v0.19.0 released 2026-12-03, #13 closed) – manual app.md, GitHub comment on #13, version bump, user releases.
+
+## M18 – Backend hardening + pluggable teacher login (2026-12-08)
+
+Why: other institutions (own school, Uni Wien) may run J;DE later.
+
+Decisions (user, 2026-12-08):
+- Each institution runs its own backend; no multi-tenancy. Login providers are chosen in the backend config (env `LOGIN_PROVIDERS`, default `email`).
+- Teacher login only. Student codes stay exactly as they are; grader API keys stay outside the login interface.
+- Generic interface, no concrete external system yet: it must allow redirect flows (OIDC/SAML style: start → external page → callback) and credential flows (LDAP style: form → check). This round implements only the current magic link as provider `email`.
+- New table `teacher_identities(provider, subject, teacher_id)`, unique (provider, subject); every existing teacher gets an `email` identity (subject = normalised email) in the migration. A provider returns a verified identity; the core finds the teacher by identity (no auto-creating teachers) and creates the session.
+- Teacher sessions: 30 days **sliding** (each use extends, written at most once a minute like `last_activity_at`); "log out on all devices" endpoint; expired sessions and login tokens are deleted.
+- Audit log: table `audit_log` (time, actor type + id, event, IP, small JSON detail), operator-only, no UI; old rows deleted.
+- No change to the teacher login page; `GET /api/teacher/auth/providers` lists the enabled providers for later.
+
+Open (ask before the task that needs it):
+- T85: should the teacher app get a "Auf allen Geräten abmelden" button (needs Figma first), or only the endpoint for now?
+- T86: how long to keep audit rows (e.g. 180 days / 1 year)?
+
+- [ ] **T82 Hardening basics** – `clientIp()`: take the client from the right end of `X-Forwarded-For`, skipping `TRUSTED_PROXY_HOPS` (default 1, Uberspace nginx); no header → socket address; tests for spoofed headers (rate limits can no longer be bypassed). `config()`: with `NODE_ENV=production`, refuse to start if `DATABASE_URL`, `ALLOWED_ORIGINS`, `PUBLIC_TEACHER_URL` or SMTP settings are missing (no dev fallbacks). Hono `secureHeaders` on `/api/*`; global `bodyLimit` (3 MB) on JSON routes, exercise upload keeps its 10 MB. Unit + route tests.
+- [ ] **T83 Authorization review** – Opus reviews every teacher, student and grading route for ownership checks (course/exercise/hand-in/group/API key belong to the caller); each gap → fix (Sonnet) + a cross-teacher test (teacher B gets 404 on teacher A's resources).
+- [ ] **T84 Login provider interface** – `LoginProvider` (id, kind `redirect` | `credentials`, start/complete → `{ provider, subject, email?, displayName? }`), registry from `LOGIN_PROVIDERS`, migration `teacher_identities` + backfill; magic link moved behind it as `email` (existing endpoints `/auth/request-link`, `/auth/verify` keep their shape, teacher app untouched); `add_teacher` also creates the `email` identity; `GET /api/teacher/auth/providers`. Backend README: how to add a provider. All existing auth tests green + new ones (unknown identity → no session, disabled provider → 404).
+- [ ] **T85 Sessions** – sliding 30 days; `POST /api/teacher/auth/logout-all`; hourly cleanup of expired `teacher_sessions` / `login_tokens` (in-process timer, started in `index.ts`, not in tests). Tests.
+- [ ] **T86 Audit log** – migration `audit_log`; events: teacher link requested / login / login failed / logout / logout-all, student login failed (rate-limited) and code reset, API key created / revoked; cleanup with T85's timer. Tests.
+- [ ] **T87 Docs** – SPEC (auth section), backend README (running J;DE for another institution: env vars, `TRUSTED_PROXY_HOPS`, `LOGIN_PROVIDERS`, audit log), deploy on Uberspace with the new required env vars.
