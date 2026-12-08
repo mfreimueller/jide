@@ -71,7 +71,7 @@ describe("saveProject", () => {
   it("is refused in exam mode, before anything is read or asked", async () => {
     const pick = vi.fn(async () => "x.zip");
     const find = vi.fn(async () => ex);
-    expect(await saveProject(ex.id, deps({ examMode: () => true, pick, find }))).toEqual({ ok: false, message: PROJECT_SAVE_NOT_ALLOWED_MESSAGE });
+    expect(await saveProject(ex.id, deps({ examMode: () => true, pick, find }))).toEqual({ ok: false, message: PROJECT_SAVE_NOT_ALLOWED_MESSAGE() });
     expect(pick).not.toHaveBeenCalled();
     expect(find).not.toHaveBeenCalled();
   });

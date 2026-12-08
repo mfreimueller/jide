@@ -1,3 +1,4 @@
+import type { Lang } from "@jide/shared/i18n";
 import type { BenchApi } from "./bench";
 import type { GradeLineComment, GradeSymbol } from "./grade";
 import type { ClassPositions } from "./class-positions";
@@ -376,6 +377,11 @@ export interface JideApi {
   editorFontSize: () => Promise<number>;
   /** Called when the menu changed the editor font size. */
   onEditorFontSize: (handler: (size: number) => void) => () => void;
+  /** The UI language (Ansicht > Sprache, exam.json, system): the latest value, and a subscription to changes. */
+  language: {
+    get: () => Lang;
+    onChange: (handler: (lang: Lang) => void) => () => void;
+  };
   /** Quits the app (exam error screens). */
   quit: () => void;
   /** Online mode: checks the code (case-insensitive) with the server and stores it. */

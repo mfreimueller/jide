@@ -213,8 +213,8 @@ describe("BenchSession lifecycle", () => {
     const slow = t.session.call({ ...FILES, target: { className: "Eingabe" }, method: "frage", paramTypes: [], paramNames: [], args: [], argTexts: [] });
     expect(t.session.state().busy).toBe(true);
     const second = await t.session.call({ ...FILES, target: { object: "konto1" }, method: "getStand", paramTypes: [], paramNames: [], args: [], argTexts: [] });
-    expect(second).toEqual({ ok: false, message: MSG_BENCH_BUSY });
-    expect(await t.session.inspect(1)).toEqual({ ok: false, message: MSG_BENCH_BUSY });
+    expect(second).toEqual({ ok: false, message: MSG_BENCH_BUSY() });
+    expect(await t.session.inspect(1)).toEqual({ ok: false, message: MSG_BENCH_BUSY() });
     await new Promise((r) => setTimeout(r, 60));
     expect(t.console_().at(-1)).toEqual({ op: "running", running: true });
     finish({ id: 3, ok: true, value: { kind: "value", type: "String", text: '"Ben"' } });
@@ -268,8 +268,8 @@ describe("BenchSession lifecycle", () => {
     expect(t.texts().some((x) => x.includes("beendet"))).toBe(false);
     t.session.setProgramRunning(true);
     expect(t.lastState()?.programRunning).toBe(true);
-    expect(await t.session.newObject(newKonto("konto1"))).toEqual({ ok: false, message: MSG_PROGRAM_RUNNING });
-    expect(await t.session.statics({ ...FILES, className: "Konto" })).toEqual({ ok: false, message: MSG_PROGRAM_RUNNING });
+    expect(await t.session.newObject(newKonto("konto1"))).toEqual({ ok: false, message: MSG_PROGRAM_RUNNING() });
+    expect(await t.session.statics({ ...FILES, className: "Konto" })).toEqual({ ok: false, message: MSG_PROGRAM_RUNNING() });
     t.session.setProgramRunning(false);
     expect(t.lastState()?.programRunning).toBe(false);
   });

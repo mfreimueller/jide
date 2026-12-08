@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { tmpdir } from "node:os";
 import { app, ipcMain } from "electron";
 import type { ExamSession, ExamStartResult } from "../shared-types/api";
@@ -47,7 +48,7 @@ export async function initExam(): Promise<void> {
   const exam = examMode();
   if (!exam) return;
   if (!exam.config) {
-    session = { status: "config-error", message: exam.configError ?? "exam.json konnte nicht gelesen werden.", programDir: exam.dir };
+    session = { status: "config-error", message: exam.configError ?? t("msg.examConfigUnreadable"), programDir: exam.dir };
     return;
   }
   const { title, handInPath, jdkPath, allowTests } = exam.config;
@@ -81,13 +82,13 @@ export function testsAllowed(): boolean {
   return !exam || exam.config?.allowTests !== false;
 }
 
-export const TESTS_NOT_ALLOWED_MESSAGE = "Testen ist in dieser Prüfung nicht erlaubt.";
+export const TESTS_NOT_ALLOWED_MESSAGE = (): string => t("msg.testsNotAllowed");
 
 export function registerExamIpc(): void {
   ipcMain.handle("jide:exam-start", (_e, name: unknown): ExamStartResult => {
-    if (session?.status !== "ok") return { ok: false, message: "Die Prüfung kann nicht gestartet werden." };
+    if (session?.status !== "ok") return { ok: false, message: t("msg.examCannotStart") };
     const clean = cleanExamName(name);
-    if (!clean) return { ok: false, message: "Bitte gib deinen Namen ein." };
+    if (!clean) return { ok: false, message: t("msg.examEnterName") };
     studentName = clean;
     return { ok: true, name: clean };
   });

@@ -65,8 +65,8 @@ export function chips(set: readonly DetachablePanel[]): PanelChip[] {
 }
 
 /** Native window title: "J;DE – Angabe – Summe". */
-export function windowTitle(panel: DetachablePanel, exerciseTitle: string): string {
-  return `J;DE – ${PANEL_LABEL[panel]} – ${exerciseTitle}`;
+export function windowTitle(panel: DetachablePanel, exerciseTitle: string, labels: Record<DetachablePanel, string> = PANEL_LABEL): string {
+  return `J;DE – ${labels[panel]} – ${exerciseTitle}`;
 }
 
 /** The tabs the bottom panel of the main window still shows (Tests only for exercises with tests). */

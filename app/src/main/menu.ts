@@ -2,6 +2,8 @@ import { app, BaseWindow, BrowserWindow, dialog, Menu } from "electron";
 import { changeEditorFont } from "./editor-font";
 import { context } from "./context";
 import { examMode } from "./exam-state";
+import { chooseLanguage, languageFixedByExam, storedLanguage } from "./app-language";
+import { currentLang, t } from "./i18n";
 import { buildMenuTemplate } from "./menu-template";
 import { chooseTheme, storedTheme } from "./theme";
 
@@ -12,11 +14,11 @@ async function logout(): Promise<void> {
   const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
   const options = {
     type: "question" as const,
-    buttons: ["Abmelden", "Abbrechen"],
+    buttons: [t("dialog.logoutButton"), t("dialog.cancel")],
     defaultId: 1,
     cancelId: 1,
-    message: "Wirklich abmelden?",
-    detail: "Du brauchst deinen Code, um dich wieder anzumelden."
+    message: t("dialog.logoutMessage"),
+    detail: t("dialog.logoutDetail")
   };
   const { response } = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options);
   if (response !== 0) return;
@@ -32,7 +34,7 @@ function requestSaveProject(from?: BaseWindow): void {
   if (win && !win.isDestroyed()) win.webContents.send("jide:save-project-request");
 }
 
-/** The application menu of every mode: Electron's default plus Ansicht > Darstellung, and "Abmelden…" online. */
+/** The application menu of every mode: Electron's default plus Ansicht > Darstellung and Sprache, and "Abmelden…" online. Rebuilt when the language changes. */
 export function installAppMenu(): void {
   const template = buildMenuTemplate({
     platform: process.platform,
@@ -40,6 +42,10 @@ export function installAppMenu(): void {
     online: !examMode() && !!context().session,
     theme: storedTheme(),
     onTheme: chooseTheme,
+    lang: currentLang(),
+    language: storedLanguage(),
+    onLanguage: chooseLanguage,
+    languageSwitch: !languageFixedByExam(),
     onLogout: () => void logout(),
     exam: !!examMode(),
     onSaveAs: requestSaveProject,

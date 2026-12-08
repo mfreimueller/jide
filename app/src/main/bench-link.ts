@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { createServer, type Server, type Socket } from "node:net";
@@ -38,8 +39,8 @@ export interface LinkOptions {
 
 export const HANDSHAKE_TIMEOUT_MS = 15_000;
 export const SYNC_TIMEOUT_MS = 2_000;
-const MSG_START_FAILED = "Die Objektbank konnte nicht gestartet werden.";
-const MSG_START_TIMEOUT = "Die Objektbank hat sich nicht gemeldet und wurde beendet. Bitte versuche es noch einmal.";
+const MSG_START_FAILED = (): string => t("msg.benchStartFailed");
+const MSG_START_TIMEOUT = (): string => t("msg.benchStartTimeout");
 
 const MARKER_START = Buffer.from("\u0001JIDESYNC:", "utf8");
 const MARKER_END = 0x02;
@@ -225,11 +226,11 @@ export async function startLink(opts: LinkOptions, hooks: LinkHooks): Promise<Ag
       proc.kill();
       rejectStart(new BenchStartError(message));
     };
-    const handshakeTimer = setTimeout(() => startFailed(MSG_START_TIMEOUT), opts.handshakeMs ?? HANDSHAKE_TIMEOUT_MS);
+    const handshakeTimer = setTimeout(() => startFailed(MSG_START_TIMEOUT()), opts.handshakeMs ?? HANDSHAKE_TIMEOUT_MS);
 
     proc.on("error", (e: NodeJS.ErrnoException) => {
       exited = true;
-      startFailed(e.code === "ENOENT" ? "Java wurde nicht gefunden." : MSG_START_FAILED);
+      startFailed(e.code === "ENOENT" ? t("msg.javaNotFound") : MSG_START_FAILED());
     });
     proc.on("close", (code) => {
       exited = true;
@@ -239,7 +240,7 @@ export async function startLink(opts: LinkOptions, hooks: LinkHooks): Promise<Ag
       socket?.destroy();
       failPending("closed");
       for (const w of [...syncWaiters]) w();
-      if (!ready) startFailed(MSG_START_FAILED);
+      if (!ready) startFailed(MSG_START_FAILED());
       else hooks.onExit(code);
     });
 
@@ -264,7 +265,7 @@ export async function startLink(opts: LinkOptions, hooks: LinkHooks): Promise<Ag
           }
           if (!connected) {
             if (msg["op"] !== "hello" || msg["token"] !== token) {
-              startFailed(MSG_START_FAILED);
+              startFailed(MSG_START_FAILED());
               return;
             }
             connected = true;

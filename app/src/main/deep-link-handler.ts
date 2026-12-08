@@ -51,7 +51,7 @@ async function runLink(raw: string, win: BrowserWindow): Promise<void> {
  */
 export function dispatchDeepLink(raw: string, win: BrowserWindow): Promise<void> {
   chain = chain.then(() => runLink(raw, win)).catch(() => {
-    if (!win.isDestroyed()) pushNotice(win, { kind: "error", text: MSG_OFFLINE });
+    if (!win.isDestroyed()) pushNotice(win, { kind: "error", text: MSG_OFFLINE() });
   });
   return chain;
 }

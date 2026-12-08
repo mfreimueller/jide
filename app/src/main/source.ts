@@ -1,4 +1,5 @@
 import { stat } from "node:fs/promises";
+import { t } from "./i18n";
 import { resolve } from "node:path";
 import type { RemoteHandIn } from "./handin-sync";
 import { listExercises, type Exercise, type ExerciseKind, type HandInFile, type StudentExerciseGroup, type StudentGrade, type StudentGradeResponse, type TestSummary } from "@jide/shared";
@@ -95,7 +96,7 @@ export class LocalSource implements ExerciseSource {
 
   private async loadAll(): Promise<{ exercises: Exercise[]; errors: string[] }> {
     if (!(await dirExists(this.root))) {
-      return { exercises: [], errors: [`Aufgabenordner nicht gefunden: ${this.root}`] };
+      return { exercises: [], errors: [t("msg.exercisesFolderMissing", { path: this.root })] };
     }
     const { exercises, errors } = await listExercises(this.root);
     return { exercises, errors: errors.map((e) => e.message) };

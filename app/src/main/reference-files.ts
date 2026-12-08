@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { ExerciseError, type Exercise } from "@jide/shared";
@@ -5,10 +6,10 @@ import type { ReferenceExercise, ReferenceListResult, ReferenceReadResult, Refer
 import { gradedExercise } from "./graded";
 import type { GradedViewResult, SourceEntry, SourceListing } from "./source";
 
-export const REFERENCE_NOT_ALLOWED_MESSAGE = "Dateien anderer Aufgaben gibt es in der Prüfung nicht.";
-const UNKNOWN = "Diese Aufgabe gibt es nicht.";
-const NOT_LISTED = "Diese Datei gibt es nicht.";
-const UNREADABLE = "Deine Dateien konnten nicht gelesen werden.";
+export const REFERENCE_NOT_ALLOWED_MESSAGE = (): string => t("msg.referenceNotInExam");
+const UNKNOWN = (): string => t("msg.noSuchExercise");
+const NOT_LISTED = (): string => t("msg.noSuchFile");
+const UNREADABLE = (): string => t("msg.filesUnreadable");
 /** Same limit as for saving a file. */
 const MAX_CONTENT_BYTES = 2 * 1024 * 1024;
 
@@ -45,7 +46,7 @@ async function candidate(e: SourceEntry, d: ReferenceDeps): Promise<{ status: Re
 
 /** Exercises worked on (local working copy or graded) and all Scratch programs, with their Java files; the open one is left out. */
 export async function listReferenceFiles(openId: unknown, d: ReferenceDeps): Promise<ReferenceListResult> {
-  if (d.examMode()) return { ok: false, message: REFERENCE_NOT_ALLOWED_MESSAGE };
+  if (d.examMode()) return { ok: false, message: REFERENCE_NOT_ALLOWED_MESSAGE() };
   try {
     const listing = await d.list();
     const exercises: ReferenceExercise[] = [];
@@ -61,7 +62,7 @@ export async function listReferenceFiles(openId: unknown, d: ReferenceDeps): Pro
     }
     return { ok: true, exercises };
   } catch {
-    return { ok: false, message: UNREADABLE };
+    return { ok: false, message: UNREADABLE() };
   }
 }
 
@@ -79,16 +80,16 @@ async function localContent(ex: Exercise, root: string, f: { path: string; edita
 
 /** One Java file of another exercise, only if the exercise lists it (the path is matched against its file list, never joined). */
 export async function readReferenceFile(exerciseId: unknown, path: unknown, d: ReferenceDeps): Promise<ReferenceReadResult> {
-  if (d.examMode()) return { ok: false, message: REFERENCE_NOT_ALLOWED_MESSAGE };
-  if (typeof exerciseId !== "string" || typeof path !== "string") return { ok: false, message: "Ungültige Anfrage." };
+  if (d.examMode()) return { ok: false, message: REFERENCE_NOT_ALLOWED_MESSAGE() };
+  if (typeof exerciseId !== "string" || typeof path !== "string") return { ok: false, message: t("msg.invalidRequest") };
   try {
     const listing = await d.list();
     const entry = listing.exercises.find((e) => e.id === exerciseId);
     const c = entry && (await candidate(entry, d));
     const ex = c ? await d.find(exerciseId) : undefined;
-    if (!entry || !c || !ex) return { ok: false, message: UNKNOWN };
+    if (!entry || !c || !ex) return { ok: false, message: UNKNOWN() };
     const f = ex.files.find((x) => x.path === path && isJava(x.path));
-    if (!f) return { ok: false, message: NOT_LISTED };
+    if (!f) return { ok: false, message: NOT_LISTED() };
     let content: string;
     const graded = entry.grade ? await d.gradedView(ex.id) : null;
     if (graded && !graded.ok) return { ok: false, message: graded.message };
@@ -98,9 +99,9 @@ export async function readReferenceFile(exerciseId: unknown, path: unknown, d: R
     } else {
       content = await localContent(ex, d.workspaceRoot(), f);
     }
-    if (Buffer.byteLength(content, "utf8") > MAX_CONTENT_BYTES) return { ok: false, message: UNREADABLE };
+    if (Buffer.byteLength(content, "utf8") > MAX_CONTENT_BYTES) return { ok: false, message: UNREADABLE() };
     return { ok: true, content, title: entry.title, status: c.status, scratch: entry.scratch === true };
   } catch (e) {
-    return { ok: false, message: e instanceof ExerciseError ? e.message : UNREADABLE };
+    return { ok: false, message: e instanceof ExerciseError ? e.message : UNREADABLE() };
   }
 }

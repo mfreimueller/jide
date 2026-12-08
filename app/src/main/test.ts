@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { app, ipcMain } from "electron";
 import type { TestRunResult } from "../shared-types/api";
 import { isTesting, setTesting } from "./busy";
@@ -20,8 +21,8 @@ export function registerTestIpc(): void {
   app.on("before-quit", killTests);
 
   ipcMain.handle("jide:test", async (e, id: unknown, files: unknown): Promise<TestRunResult> => {
-    if (!testsAllowed()) return { ok: false, message: TESTS_NOT_ALLOWED_MESSAGE };
-    if (isTesting() || isProgramRunning()) return { ok: false, message: "Es läuft bereits ein Programm." };
+    if (!testsAllowed()) return { ok: false, message: TESTS_NOT_ALLOWED_MESSAGE() };
+    if (isTesting() || isProgramRunning()) return { ok: false, message: t("msg.programRunning") };
     setTesting(true);
     const controller = new AbortController();
     abort = controller;
@@ -29,10 +30,10 @@ export function registerTestIpc(): void {
     e.sender.once("destroyed", onDestroyed);
     try {
       const ex = await findExercise(id);
-      if (!ex) return { ok: false, message: "Diese Aufgabe gibt es nicht." };
-      if (!ex.tests || ex.tests.length === 0) return { ok: false, message: "Zu dieser Aufgabe gibt es keine Tests." };
+      if (!ex) return { ok: false, message: t("msg.noSuchExercise") };
+      if (!ex.tests || ex.tests.length === 0) return { ok: false, message: t("msg.noTests") };
       const req = buildRequest(ex, files);
-      if (!req) return { ok: false, message: "Ungültige Anfrage." };
+      if (!req) return { ok: false, message: t("msg.invalidRequest") };
       try {
         const outcome = await runTests(ex, req.files, {
           compile: (r) => helper.compile(r),

@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
 import { app, ipcMain } from "electron";
@@ -59,7 +60,7 @@ function errorMessage(e: unknown, fallback: string): string {
   return code ? `${fallback} (${code})` : fallback;
 }
 
-const UNKNOWN_EXERCISE = "Diese Aufgabe gibt es nicht.";
+const UNKNOWN_EXERCISE = (): string => t("msg.noSuchExercise");
 
 async function summarise(exercises: SourceEntry[]): Promise<ExerciseSummary[]> {
   const { handIns } = context();
@@ -146,7 +147,7 @@ export function registerExerciseIpc(): void {
   ipcMain.handle("jide:open-exercise", async (_e, id: unknown): Promise<OpenResult> => {
     const { source, handIns } = context();
     const ex = await findExercise(id);
-    if (!ex) return { ok: false, message: UNKNOWN_EXERCISE };
+    if (!ex) return { ok: false, message: UNKNOWN_EXERCISE() };
     try {
       const graded = await source.gradedView?.(ex.id);
       if (graded && !graded.ok) return { ok: false, message: graded.message };
@@ -178,7 +179,7 @@ export function registerExerciseIpc(): void {
       }
       return opened(ex, ws);
     } catch (e) {
-      return { ok: false, message: errorMessage(e, "Die Aufgabe konnte nicht geöffnet werden.") };
+      return { ok: false, message: errorMessage(e, t("msg.exerciseOpenFailed")) };
     }
   });
 
@@ -192,9 +193,9 @@ export function registerExerciseIpc(): void {
 
   // The student's answer to "Neuere Abgabe von einem anderen Gerät": the pending hand-in was kept by the open call above.
   ipcMain.handle("jide:resolve-newer-hand-in", async (_e, id: unknown, choice: unknown): Promise<OpenResult> => {
-    if (typeof id !== "string" || (choice !== "load" && choice !== "keep")) return { ok: false, message: "Ungültige Anfrage." };
+    if (typeof id !== "string" || (choice !== "load" && choice !== "keep")) return { ok: false, message: t("msg.invalidRequest") };
     const ex = await findExercise(id);
-    if (!ex) return { ok: false, message: UNKNOWN_EXERCISE };
+    if (!ex) return { ok: false, message: UNKNOWN_EXERCISE() };
     try {
       const h = takePendingHandIn(ex.id);
       let ws: Workspace;
@@ -206,7 +207,7 @@ export function registerExerciseIpc(): void {
       }
       return opened(ex, ws);
     } catch (e) {
-      return { ok: false, message: errorMessage(e, "Die Abgabe konnte nicht geladen werden.") };
+      return { ok: false, message: errorMessage(e, t("msg.handInLoadFailed")) };
     }
   });
 
@@ -214,46 +215,46 @@ export function registerExerciseIpc(): void {
     "jide:save-file",
     async (_e, id: unknown, path: unknown, content: unknown): Promise<SaveResult> => {
       if (typeof path !== "string" || typeof content !== "string") {
-        return { ok: false, message: "Ungültige Anfrage." };
+        return { ok: false, message: t("msg.invalidRequest") };
       }
       if (Buffer.byteLength(content, "utf8") > MAX_CONTENT_BYTES) {
-        return { ok: false, message: "Die Datei ist zu groß zum Speichern." };
+        return { ok: false, message: t("msg.fileTooBigToSave") };
       }
       const ex = await findExercise(id);
-      if (!ex) return { ok: false, message: UNKNOWN_EXERCISE };
+      if (!ex) return { ok: false, message: UNKNOWN_EXERCISE() };
       try {
         await saveFile(ex, workspaceRoot(), path, content);
         return { ok: true };
       } catch (e) {
-        return { ok: false, message: errorMessage(e, "Die Datei konnte nicht gespeichert werden.") };
+        return { ok: false, message: errorMessage(e, t("msg.fileSaveFailed")) };
       }
     }
   );
 
   ipcMain.handle("jide:reset-file", async (_e, id: unknown, path: unknown): Promise<SaveResult> => {
-    if (typeof path !== "string") return { ok: false, message: "Ungültige Anfrage." };
+    if (typeof path !== "string") return { ok: false, message: t("msg.invalidRequest") };
     const ex = await findExercise(id);
-    if (!ex) return { ok: false, message: UNKNOWN_EXERCISE };
+    if (!ex) return { ok: false, message: UNKNOWN_EXERCISE() };
     try {
       await resetFile(ex, workspaceRoot(), path);
       return { ok: true };
     } catch (e) {
-      return { ok: false, message: errorMessage(e, "Die Datei konnte nicht zurückgesetzt werden.") };
+      return { ok: false, message: errorMessage(e, t("msg.fileResetFailed")) };
     }
   });
 
   ipcMain.handle("jide:hand-in", async (_e, id: unknown, testSummary: unknown): Promise<HandInResult> => {
     const { source, handIns } = context();
-    if (!source.handIn) return { ok: false, message: "Abgeben ist hier nicht möglich." };
+    if (!source.handIn) return { ok: false, message: t("msg.handInNotHere") };
     const ex = await findExercise(id);
-    if (!ex) return { ok: false, message: UNKNOWN_EXERCISE };
+    if (!ex) return { ok: false, message: UNKNOWN_EXERCISE() };
     let files;
     try {
       // The saved files are handed in; the renderer has flushed its pending edits before asking.
       const ws = await openWorkspace(ex, workspaceRoot());
       files = ws.files.filter((f) => f.editable).map((f) => ({ path: f.path, content: f.content }));
     } catch (e) {
-      return { ok: false, message: errorMessage(e, "Deine Dateien konnten nicht gelesen werden.") };
+      return { ok: false, message: errorMessage(e, t("msg.filesUnreadable")) };
     }
     const r = await source.handIn(ex, files, ex.tests?.length && testsAllowed() ? parseTestSummary(testSummary) : null);
     if (r.ok) handIns.set(ex.id, r.submittedAt, r.late, hashFiles(files));

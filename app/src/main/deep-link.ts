@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 /**
  * `jide://` deep links, pure parsing and checks (no electron import, unit-tested).
  * Format: `jide://practice?src=<https URL of a practice zip>`.
@@ -11,13 +12,11 @@ export function practiceInsecure(env: NodeJS.ProcessEnv = process.env): boolean 
   return Boolean(env["JIDE_USER_DATA_DIR"]) && env["JIDE_TEST_PRACTICE_INSECURE"] === "1";
 }
 
-export const MSG_UNKNOWN_LINK = "Unbekannter J;DE-Link.";
-export const MSG_NO_SRC = "Der Link enthält keine Übungsadresse.";
-export const MSG_BAD_ORIGIN =
-  "Übungen können nur von Seiten geladen werden, die deine Lehrkraft für deinen Kurs freigegeben hat.";
-export const MSG_LOGIN_REQUIRED =
-  "Melde dich zuerst mit deinem persönlichen Code an und klick dann den Link noch einmal.";
-export const MSG_EXAM_MODE = "Im Prüfungsmodus können keine Übungen geöffnet werden.";
+export const MSG_UNKNOWN_LINK = (): string => t("msg.deepLinkUnknown");
+export const MSG_NO_SRC = (): string => t("msg.deepLinkNoSrc");
+export const MSG_BAD_ORIGIN = (): string => t("msg.deepLinkBadOrigin");
+export const MSG_LOGIN_REQUIRED = (): string => t("msg.deepLinkLoginRequired");
+export const MSG_EXAM_MODE = (): string => t("msg.deepLinkExamMode");
 
 export type DeepLink = { kind: "practice"; src: string } | { kind: "error"; message: string };
 
@@ -32,15 +31,15 @@ export function parseDeepLink(raw: string): DeepLink {
   try {
     url = new URL(raw.trim());
   } catch {
-    return { kind: "error", message: MSG_UNKNOWN_LINK };
+    return { kind: "error", message: MSG_UNKNOWN_LINK() };
   }
   // "jide://practice?x" -> host "practice"; the path may be empty or "/".
   if (url.protocol !== "jide:" || url.host.toLowerCase() !== "practice" || (url.pathname !== "" && url.pathname !== "/")) {
-    return { kind: "error", message: MSG_UNKNOWN_LINK };
+    return { kind: "error", message: MSG_UNKNOWN_LINK() };
   }
-  if (url.username || url.password || url.port) return { kind: "error", message: MSG_UNKNOWN_LINK };
+  if (url.username || url.password || url.port) return { kind: "error", message: MSG_UNKNOWN_LINK() };
   const srcs = url.searchParams.getAll("src");
-  if (srcs.length !== 1 || srcs[0].trim() === "") return { kind: "error", message: MSG_NO_SRC };
+  if (srcs.length !== 1 || srcs[0].trim() === "") return { kind: "error", message: MSG_NO_SRC() };
   return { kind: "practice", src: srcs[0].trim() };
 }
 

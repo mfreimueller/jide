@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { ipcMain } from "electron";
 import { ApiError, OFFLINE_MESSAGE } from "./api-client";
 import { context } from "./context";
@@ -20,15 +21,15 @@ export function registerOnlineIpc(): void {
 
   ipcMain.handle("jide:login", async (_e, raw: unknown): Promise<LoginResult> => {
     const { session } = context();
-    if (!session) return { ok: false, message: "Die Anmeldung ist hier nicht nötig." };
+    if (!session) return { ok: false, message: t("msg.loginNotNeeded") };
     const code = typeof raw === "string" ? normaliseCode(raw) : "";
-    if (code.length !== 8) return { ok: false, message: "Bitte gib deinen ganzen Code ein (8 Zeichen)." };
+    if (code.length !== 8) return { ok: false, message: t("msg.codeIncomplete") };
     try {
       const student = await session.api.login(code);
       session.store.set({ code, student });
       return { ok: true, student };
     } catch (e) {
-      return { ok: false, message: e instanceof ApiError ? e.message : OFFLINE_MESSAGE };
+      return { ok: false, message: e instanceof ApiError ? e.message : OFFLINE_MESSAGE() };
     }
   });
 }

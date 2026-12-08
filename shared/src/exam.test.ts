@@ -67,6 +67,17 @@ describe("parseExamConfig", () => {
     );
   });
 
+  it("accepts language de or en, optional", () => {
+    expect(parseExamConfig('{"mode":"exam","title":"T","language":"en"}').language).toBe("en");
+    expect(parseExamConfig('{"mode":"exam","title":"T","language":"de"}').language).toBe("de");
+    expect(parseExamConfig('{"mode":"exam","title":"T"}')).not.toHaveProperty("language");
+  });
+
+  it("rejects any other language", () => {
+    expect(msg('{"mode":"exam","title":"T","language":"fr"}')).toBe('exam.json ist ungültig: language muss "de" oder "en" sein (language).');
+    expect(msg('{"mode":"exam","title":"T","language":null}')).toBe('exam.json ist ungültig: language muss "de" oder "en" sein (language).');
+  });
+
   it("reports an unknown key first", () => {
     expect(msg('{"mode":"exam","titel":"T"}')).toBe('exam.json ist ungültig: Unbekannter Schlüssel "titel".');
     expect(msg('{"mode":"exam","title":"T","a":1,"b":2}')).toBe('exam.json ist ungültig: Unbekannter Schlüssel "a", "b".');

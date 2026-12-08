@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
@@ -15,12 +16,12 @@ const CHECK_SLACK_MS = 5000;
 export const IO_STARTUP_ALLOWANCE_MS = 3000;
 const RESULTS_FILE = "__jide_results.txt";
 
-export const TIMEOUT_MESSAGE = "Dein Programm hat zu lange gebraucht (Endlosschleife?)";
-export const OUTPUT_LIMIT_MESSAGE = "Dein Programm hat sehr viel ausgegeben und wurde gestoppt (Endlosschleife?).";
-export const EARLY_EXIT_MESSAGE = "Das Programm wurde vorzeitig beendet.";
-export const MAIN_CLASH_MESSAGE = "Für die Tests darf deine Datei keine Methode main(String[] args) haben.";
-export const NO_MAIN_IO_MESSAGE = "io-Tests brauchen eine mainFile.";
-const HARNESS_PREFIX = "Fehler im vorgegebenen Code";
+export const TIMEOUT_MESSAGE = (): string => t("msg.testTimeout");
+export const OUTPUT_LIMIT_MESSAGE = (): string => t("msg.testOutputLimit");
+export const EARLY_EXIT_MESSAGE = (): string => t("msg.testEarlyExit");
+export const MAIN_CLASH_MESSAGE = (): string => t("msg.testMainClash");
+export const NO_MAIN_IO_MESSAGE = (): string => t("msg.testNoMainIo");
+const HARNESS_PREFIX = (): string => t("msg.testHarnessPrefix");
 
 export interface TestRunDeps {
   compile: (req: HelperCompileRequest) => Promise<HelperCompileResponse>;
@@ -263,7 +264,7 @@ function runIo(deps: TestRunDeps, dir: string, mainClass: string, test: IoTestCa
     const onAbort = (): void => void proc.kill();
     deps.signal?.addEventListener("abort", onAbort, { once: true });
     proc.on("error", (e: NodeJS.ErrnoException) => {
-      spawnError = e.code === "ENOENT" ? "Java wurde nicht gefunden." : "Das Programm konnte nicht gestartet werden.";
+      spawnError = e.code === "ENOENT" ? t("msg.javaNotFound") : t("msg.programStartFailed");
     });
     proc.on("close", () => {
       clearTimeout(timer);
@@ -313,7 +314,7 @@ function studentLineFromTrace(stderr: string, fileName: string, maxLine: number)
   return undefined;
 }
 
-export const READ_TOO_MUCH_HINT = "Dein Programm wollte mehr Eingaben lesen, als der Test liefert. Läuft deine Schleife zu oft?";
+export const READ_TOO_MUCH_HINT = (): string => t("msg.testReadTooMuch");
 
 /** The program asked a Scanner for more input than the test supplied. */
 function readsTooMuch(firstLine: string, stderr: string): boolean {
@@ -332,15 +333,15 @@ export function testSource(test: IoTestCase | CheckTestCase): Pick<TestResult, "
 }
 
 function withLine(message: string, line: number | undefined): string {
-  return line ? `${message} (Zeile ${line})` : message;
+  return line ? t("msg.testWithLine", { message, line }) : message;
 }
 
 export function ioResult(test: IoTestCase, run: IoRun, mainFileName: string, studentLines: number): TestResult {
   const name = test.name;
   const src = testSource(test);
   if (run.spawnError) return { name, status: "error", message: run.spawnError, ...src };
-  if (run.limitHit) return { name, status: "error", message: OUTPUT_LIMIT_MESSAGE, ...src };
-  if (run.timedOut) return { name, status: "error", message: TIMEOUT_MESSAGE, ...src };
+  if (run.limitHit) return { name, status: "error", message: OUTPUT_LIMIT_MESSAGE(), ...src };
+  if (run.timedOut) return { name, status: "error", message: TIMEOUT_MESSAGE(), ...src };
   const first = run.stderr.split(/\r?\n/).find((l) => l.startsWith("Exception in thread "));
   if (first !== undefined) {
     const line = studentLineFromTrace(run.stderr, mainFileName, studentLines);
@@ -350,7 +351,7 @@ export function ioResult(test: IoTestCase, run: IoRun, mainFileName: string, stu
       status: "error",
       ...src,
       message: withLine(message, line),
-      ...(readsTooMuch(first, run.stderr) ? { hint: READ_TOO_MUCH_HINT } : {}),
+      ...(readsTooMuch(first, run.stderr) ? { hint: READ_TOO_MUCH_HINT() } : {}),
       ...(line ? { line } : {})
     };
   }
@@ -361,18 +362,18 @@ export function ioResult(test: IoTestCase, run: IoRun, mainFileName: string, stu
 export function checkResult(test: CheckTestCase, r: CheckLine | undefined): TestResult {
   const name = test.name;
   const src = testSource(test);
-  if (!r) return { name, status: "error", message: EARLY_EXIT_MESSAGE, ...src };
+  if (!r) return { name, status: "error", message: EARLY_EXIT_MESSAGE(), ...src };
   switch (r.kind) {
     case "timeout":
-      return { name, status: "error", message: TIMEOUT_MESSAGE, ...src };
+      return { name, status: "error", message: TIMEOUT_MESSAGE(), ...src };
     case "err":
       // Standalone (no main file): the line is in `r.file`; the message names it, there is no jump target
-      if (r.file) return { name, status: "error", message: r.line ? `${r.payload} (${r.file}, Zeile ${r.line})` : r.payload, ...src };
+      if (r.file) return { name, status: "error", message: r.line ? t("msg.testWithFileLine", { message: r.payload, file: r.file, line: r.line }) : r.payload, ...src };
       return { name, status: "error", ...src, message: withLine(r.payload, r.line), ...(r.line ? { line: r.line } : {}) };
     case "ok":
       return { name, status: "passed", ...src };
     case "no":
-      return { name, status: "failed", message: "Die Prüfung war nicht erfüllt.", ...src };
+      return { name, status: "failed", message: t("msg.testCheckFailed"), ...src };
     case "val": {
       if ("call" in test && normaliseDecimal(r.payload.trim()) === normaliseDecimal(test.expected.trim())) {
         return { name, status: "passed", ...src, actual: clip(r.payload) };
@@ -381,7 +382,7 @@ export function checkResult(test: CheckTestCase, r: CheckLine | undefined): Test
       return { name, status: "failed", expected: "", actual: r.payload, ...src };
     }
     default:
-      return { name, status: "error", message: EARLY_EXIT_MESSAGE, ...src };
+      return { name, status: "error", message: EARLY_EXIT_MESSAGE(), ...src };
   }
 }
 
@@ -407,9 +408,9 @@ async function compileInto(
   const h = errors.find((d) => d.origin === "harness");
   if (h) {
     if (/main\(String\[\]\)/.test(h.message) && /bereits|already/.test(h.message)) {
-      return { kind: "harness", message: MAIN_CLASH_MESSAGE };
+      return { kind: "harness", message: MAIN_CLASH_MESSAGE() };
     }
-    return { kind: "harness", message: h.message.startsWith(HARNESS_PREFIX) ? h.message : `${HARNESS_PREFIX}: ${h.message}` };
+    return { kind: "harness", message: h.message.startsWith(HARNESS_PREFIX()) ? h.message : `${HARNESS_PREFIX()}: ${h.message}` };
   }
   return { kind: "student", diagnostics: r.diagnostics };
 }
@@ -448,7 +449,7 @@ export async function runTests(ex: Exercise, files: { path: string; content: str
     // 1. io tests: compiled like "Ausführen", with the exercise's own harness.
     let ioDir: string | undefined;
     if (io.length > 0 && ex.mainFile === undefined) {
-      fail(io, NO_MAIN_IO_MESSAGE);
+      fail(io, NO_MAIN_IO_MESSAGE());
     } else if (io.length > 0) {
       ioDir = await freshDir(ex, "test-io");
       dirs.push(ioDir);
@@ -479,7 +480,7 @@ export async function runTests(ex: Exercise, files: { path: string; content: str
           checkDir = undefined;
         }
       } else if (declaresMainWithArgs(mainContent)) {
-        fail(checks, MAIN_CLASH_MESSAGE);
+        fail(checks, MAIN_CLASH_MESSAGE());
       } else {
         checkDir = await freshDir(ex, "test-check");
         dirs.push(checkDir);
@@ -519,7 +520,7 @@ export async function runTests(ex: Exercise, files: { path: string; content: str
   }
 
   const final = results.map(
-    (r, i) => r ?? { name: tests[i]!.name, status: "error" as const, message: "Der Test wurde nicht ausgeführt.", ...testSource(tests[i]!) }
+    (r, i) => r ?? { name: tests[i]!.name, status: "error" as const, message: t("msg.testNotRun"), ...testSource(tests[i]!) }
   );
   return { started: true, results: final, summary: { passed: final.filter((r) => r.status === "passed").length, total: final.length } };
 }

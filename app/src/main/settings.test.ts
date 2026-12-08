@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { readTheme, writeTheme } from "./settings";
+import { readLanguage, readTheme, writeLanguage, writeTheme } from "./settings";
 
 let dir: string;
 let file: string;
@@ -52,5 +52,28 @@ describe("writeTheme", () => {
   it("does not throw when the folder is not writable", () => {
     writeFileSync(join(dir, "blocker"), "x"); // a file where a folder is needed
     expect(() => writeTheme(join(dir, "blocker", "settings.json"), "dark")).not.toThrow();
+  });
+});
+
+describe("language", () => {
+  it("a missing or invalid value means system", () => {
+    expect(readLanguage(file)).toBe("system");
+    for (const text of ["garbage", "[]", '{"language":"fr"}', '{"language":1}', "{}"]) {
+      writeFileSync(file, text);
+      expect(readLanguage(file)).toBe("system");
+    }
+  });
+
+  it.each(["system", "de", "en"] as const)("round-trips %s next to the theme", (language) => {
+    writeTheme(file, "dark");
+    writeLanguage(file, language);
+    expect(readLanguage(file)).toBe(language);
+    expect(readTheme(file)).toBe("dark");
+    expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ theme: "dark", language });
+  });
+
+  it("does not throw when the folder is not writable", () => {
+    writeFileSync(join(dir, "blocker"), "x");
+    expect(() => writeLanguage(join(dir, "blocker", "settings.json"), "en")).not.toThrow();
   });
 });

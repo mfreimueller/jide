@@ -1,10 +1,11 @@
+import { t } from "./i18n";
 import type { Exercise, HandInFile } from "@jide/shared";
 import type { GradedViewResult } from "./source";
 import { isScratchId, type ScratchResult, type ScratchStore } from "./scratch";
 
 /** The package is not on this laptop (offline and never downloaded) or the exercise is gone. */
-export const COPY_UNAVAILABLE_MESSAGE = "Die Aufgabe ist gerade nicht verfügbar. Verbinde dich mit dem Internet und versuche es noch einmal.";
-export const SCRATCH_NOT_ALLOWED_MESSAGE = "Scratch gibt es in der Prüfung nicht.";
+export const COPY_UNAVAILABLE_MESSAGE = (): string => t("msg.copyUnavailable");
+export const SCRATCH_NOT_ALLOWED_MESSAGE = (): string => t("msg.scratchNotInExam");
 
 /**
  * What the Scratch IPC channels do. `store()` is undefined in exam mode, where every call is refused.
@@ -17,7 +18,7 @@ export function scratchHandlers(
   /** Graded exercise: its graded hand-in (null = not graded). "Mit meinem Code" copies these files. */
   gradedView: (id: string) => Promise<GradedViewResult> = async () => null
 ) {
-  const refuse = { ok: false as const, message: SCRATCH_NOT_ALLOWED_MESSAGE };
+  const refuse = { ok: false as const, message: SCRATCH_NOT_ALLOWED_MESSAGE() };
   return {
     create: (title: unknown): Promise<ScratchResult<{ id: string }>> | { ok: false; message: string } =>
       store()?.create(title) ?? refuse,
@@ -43,7 +44,7 @@ export function scratchHandlers(
     ): Promise<ScratchResult<{ id?: string; canceled?: boolean }>> => {
       const s = store();
       if (!s) return refuse;
-      if (kind !== "folder" && kind !== "zip") return { ok: false, message: "Ungültige Anfrage." };
+      if (kind !== "folder" && kind !== "zip") return { ok: false, message: t("msg.invalidRequest") };
       const path = await pick(kind);
       return path === undefined ? { ok: true, canceled: true } : s.importExercise(kind, path);
     },
@@ -54,7 +55,7 @@ export function scratchHandlers(
       const s = store();
       if (!s) return refuse;
       const ex = isScratchId(id) ? undefined : await findExercise(id); // only server exercises
-      if (!ex) return { ok: false, message: COPY_UNAVAILABLE_MESSAGE };
+      if (!ex) return { ok: false, message: COPY_UNAVAILABLE_MESSAGE() };
       let graded: HandInFile[] | undefined;
       if (mode === "mine") {
         const g = await gradedView(ex.id);

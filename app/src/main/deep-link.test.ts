@@ -12,8 +12,8 @@ const HOST = "die-spengergasse.github.io";
 const HOSTS = [HOST, "kurs.example.org"];
 const ZIP = `https://${HOST}/practice/schleifen.zip`;
 const enc = encodeURIComponent;
-const unknown = { kind: "error", message: MSG_UNKNOWN_LINK };
-const noSrc = { kind: "error", message: MSG_NO_SRC };
+const unknown = { kind: "error", message: MSG_UNKNOWN_LINK() };
+const noSrc = { kind: "error", message: MSG_NO_SRC() };
 
 describe("findDeepLinkInArgv", () => {
   it("finds the first jide:// argument, case-insensitive", () => {

@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { existsSync } from "node:fs";
 import type { Diagnostic } from "../shared-types/api";
@@ -69,14 +70,14 @@ export class HelperClient {
 
   private ensureStarted(): ChildProcessWithoutNullStreams {
     if (this.proc) return this.proc;
-    if (this.javaMissing) throw new HelperError(JAVA_MISSING_MESSAGE);
+    if (this.javaMissing) throw new HelperError(JAVA_MISSING_MESSAGE());
     if (!existsSync(this.jarPath)) {
       throw new HelperError(
-        "Der Java-Helfer (java-helper.jar) wurde nicht gefunden. Bitte zuerst „npm run build“ ausführen."
+        t("msg.helperJarMissing")
       );
     }
     if (!this.limiter.tryStart()) {
-      throw new HelperError("Der Java-Helfer ist mehrfach abgestürzt. Bitte starte J;DE neu.");
+      throw new HelperError(t("msg.helperCrashed"));
     }
     const proc = spawn(typeof this.javaPath === "function" ? this.javaPath() : this.javaPath, ["-jar", this.jarPath], { stdio: "pipe", windowsHide: true });
     this.proc = proc;
@@ -88,9 +89,9 @@ export class HelperClient {
     proc.on("error", (e: NodeJS.ErrnoException) => {
       // A missing java never fixes itself while the app runs: do not retry on every keystroke.
       if (e.code === "ENOENT") this.javaMissing = true;
-      this.died(proc, e.code === "ENOENT" ? JAVA_MISSING_MESSAGE : "Der Java-Helfer konnte nicht gestartet werden.");
+      this.died(proc, e.code === "ENOENT" ? JAVA_MISSING_MESSAGE() : t("msg.helperStartFailed"));
     });
-    proc.on("exit", () => this.died(proc, "Der Java-Helfer wurde unerwartet beendet."));
+    proc.on("exit", () => this.died(proc, t("msg.helperEnded")));
     return proc;
   }
 
@@ -120,7 +121,7 @@ export class HelperClient {
       if (!p) continue;
       this.pending.delete(id as number);
       if (msg["ok"] === true) p.resolve(msg);
-      else p.reject(new HelperError(String(msg["error"] ?? "Unbekannter Fehler im Java-Helfer.")));
+      else p.reject(new HelperError(String(msg["error"] ?? t("msg.helperUnknown"))));
     }
   }
 

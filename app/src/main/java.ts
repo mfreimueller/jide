@@ -1,9 +1,9 @@
+import { t } from "./i18n";
 import { join, resolve } from "node:path";
 import { app } from "electron";
 import { examJavaPath, examMode } from "./exam-state";
 
-export const JAVA_MISSING_MESSAGE =
-  "Java wurde nicht gefunden. Bitte installiere JDK 25 oder setze die Umgebungsvariable JAVA_HOME.";
+export const JAVA_MISSING_MESSAGE = (): string => t("msg.javaMissing");
 
 const exe = process.platform === "win32" ? "java.exe" : "java";
 

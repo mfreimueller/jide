@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NO_SANDBOX_NOTICE, shouldWarnNoSandbox } from "./sandbox-notice";
+import { noSandboxNotice, shouldWarnNoSandbox } from "./sandbox-notice";
 
 const base = { platform: "linux", appImage: "/home/s/Applications/JDE.AppImage", noSandboxSwitch: true, suppressed: false };
 
@@ -20,7 +20,7 @@ describe("shouldWarnNoSandbox", () => {
     expect(shouldWarnNoSandbox({ ...base, suppressed: true })).toBe(false);
   });
   it("has the agreed text", () => {
-    expect(NO_SANDBOX_NOTICE).toEqual({
+    expect(noSandboxNotice()).toEqual({
       kind: "info",
       text: "J;DE läuft ohne Sandbox. Eine einmalige Einrichtung behebt das: Handbuch → Die App für Schüler:innen → Linux."
     });

@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { mkdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { saveFile, type Exercise, type HandInFile, type TestSummary } from "@jide/shared";
@@ -187,13 +188,13 @@ export class ExamSource extends LocalSource {
   }
 
   private unreachableMessage(): string {
-    return `Abgabe nicht gespeichert – ${this.handInPath} ist nicht erreichbar. Versuch es gleich nochmal.`;
+    return t("msg.examHandInUnreachable", { path: this.handInPath });
   }
 
   async handIn(ex: Exercise, files: HandInFile[], testSummary: TestSummary | null): Promise<HandInOutcome> {
     return this.serial(async () => {
       const name = this.opts.getName();
-      if (!name) return { ok: false, message: "Die Prüfung wurde noch nicht gestartet." };
+      if (!name) return { ok: false, message: t("msg.examNotStarted") };
       try {
         if (!(await isDir(this.handInPath))) throw new Error("hand-in drive missing");
         const dir = this.exerciseDir(ex);

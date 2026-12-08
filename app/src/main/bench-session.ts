@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import type { Diagnostic } from "../shared-types/api";
 import { objectNameError } from "../shared-types/bench-names";
 import type {
@@ -32,12 +33,11 @@ import {
 import type { AgentLink, AgentResponse, LinkHooks } from "./bench-link";
 import { OutputBatcher } from "./output";
 
-export const MSG_PROGRAM_RUNNING = "Es läuft bereits ein Programm.";
-export const MSG_BENCH_BUSY =
-  "Der Objektbank-Prozess ist gerade beschäftigt. Bitte warte, bis der laufende Aufruf fertig ist (oder klicke auf Stopp).";
-export const MSG_BENCH_GONE = "Die Objektbank wurde beendet.";
-export const MSG_BENCH_EMPTY = "Die Objektbank ist leer.";
-const MSG_HAS_ERRORS = "Dein Programm enthält noch Fehler – schau unter Probleme.";
+export const MSG_PROGRAM_RUNNING = (): string => t("msg.programRunning");
+export const MSG_BENCH_BUSY = (): string => t("msg.benchBusy");
+export const MSG_BENCH_GONE = (): string => t("msg.benchGone");
+export const MSG_BENCH_EMPTY = (): string => t("msg.benchEmpty");
+const MSG_HAS_ERRORS = (): string => t("msg.hasErrors");
 
 export type StartResult =
   | { ok: true; link: AgentLink; /** The files the JVM was compiled from (normalised: every file of the exercise). */ files: { path: string; content: string }[] }
@@ -128,7 +128,7 @@ export class BenchSession {
     if ("object" in req.target) {
       const name = req.target.object;
       const found = this.objects.find((o) => o.name === name);
-      if (!found) return fail(`Das Objekt „${name}“ gibt es nicht (mehr).`);
+      if (!found) return fail(t("msg.benchObjectGone", { name }));
       msg = { op: "call", ref: found.ref, ...common };
       targetText = name;
     } else {
@@ -147,7 +147,7 @@ export class BenchSession {
   }
 
   async inspect(ref: number): Promise<BenchInspectResult> {
-    if (!this.link) return fail(MSG_BENCH_EMPTY);
+    if (!this.link) return fail(MSG_BENCH_EMPTY());
     return this.withAgent(undefined, false, async (link, gen) => {
       const r = await this.ask(link, gen, { op: "inspect", ref });
       if (!r.ok) return r.fail;
@@ -165,9 +165,9 @@ export class BenchSession {
 
   /** "Auf Objektbank legen". */
   keep(ref: number, name: string): BenchNewResult {
-    if (!this.link) return fail(MSG_BENCH_EMPTY);
+    if (!this.link) return fail(MSG_BENCH_EMPTY());
     const className = this.refClasses.get(ref);
-    if (className === undefined) return fail("Dieses Objekt gibt es nicht (mehr).");
+    if (className === undefined) return fail(t("msg.benchThisObjectGone"));
     const nameError = objectNameError(name, this.objects.map((o) => o.name));
     if (nameError) return fail(nameError);
     this.objects.push({ name, ref, className });
@@ -177,7 +177,7 @@ export class BenchSession {
 
   async remove(name: string): Promise<BenchResult> {
     const i = this.objects.findIndex((o) => o.name === name);
-    if (i < 0) return fail(`Das Objekt „${name}“ gibt es nicht (mehr).`);
+    if (i < 0) return fail(t("msg.benchObjectGone", { name }));
     const [obj] = this.objects.splice(i, 1);
     this.pushState();
     // drop the handle unless the same object is still on the bench under another name; skipped while a call runs
@@ -194,7 +194,7 @@ export class BenchSession {
   stop(silent = false): void {
     if (!this.link) return;
     this.end();
-    if (!silent) this.writeConsole([{ op: "system", text: MSG_BENCH_STOPPED }]);
+    if (!silent) this.writeConsole([{ op: "system", text: MSG_BENCH_STOPPED() }]);
   }
 
   /** Ausführen starts a program: the bench goes away without a note (the Konsole is cleared anyway). */
@@ -221,7 +221,7 @@ export class BenchSession {
     if (!this.link || exerciseId !== this.exerciseId || !success) return;
     if (sameFiles(this.startFiles, files)) return;
     this.end();
-    this.writeConsole([{ op: "system", text: MSG_BENCH_CODE_CHANGED }]);
+    this.writeConsole([{ op: "system", text: MSG_BENCH_CODE_CHANGED() }]);
   }
 
   /** stdin of the Konsole goes to the bench JVM (while a call waits for input). */
@@ -268,7 +268,7 @@ export class BenchSession {
   private onExit(gen: number): void {
     if (gen !== this.generation) return;
     this.batcher?.finish();
-    const text = this.limitHit ? MSG_BENCH_OUTPUT_LIMIT : MSG_BENCH_EXITED;
+    const text = this.limitHit ? MSG_BENCH_OUTPUT_LIMIT() : MSG_BENCH_EXITED();
     this.limitHit = false;
     this.end();
     this.writeConsole([{ op: "system", text }]);
@@ -282,20 +282,20 @@ export class BenchSession {
     mayStart: boolean,
     fn: (link: AgentLink, gen: number) => Promise<T>
   ): Promise<T | BenchFail> {
-    if (this.programRunning) return fail(MSG_PROGRAM_RUNNING);
-    if (this.busy) return fail(MSG_BENCH_BUSY);
+    if (this.programRunning) return fail(MSG_PROGRAM_RUNNING());
+    if (this.busy) return fail(MSG_BENCH_BUSY());
     if (files && this.link && this.exerciseId !== files.exerciseId) this.end(); // another exercise
     this.busy = true;
     const token = ++this.busyToken;
     this.pushState();
     try {
       if (!this.link) {
-        if (!files || !mayStart) return fail(MSG_BENCH_EMPTY);
+        if (!files || !mayStart) return fail(MSG_BENCH_EMPTY());
         const started = await this.startJvm(files);
         if (!started.ok) return started;
       }
       const link = this.link;
-      if (!link) return fail(MSG_BENCH_GONE);
+      if (!link) return fail(MSG_BENCH_GONE());
       return await fn(link, this.generation);
     } finally {
       if (token === this.busyToken) {
@@ -319,17 +319,17 @@ export class BenchSession {
     try {
       r = await this.deps.start(files, hooks);
     } catch (e) {
-      return fail(e instanceof Error ? e.message : "Die Objektbank konnte nicht gestartet werden.");
+      return fail(e instanceof Error ? e.message : t("msg.benchStartFailed"));
     }
     if (!r.ok) {
       this.batcher = undefined;
-      if (r.diagnostics) return fail(MSG_HAS_ERRORS, { diagnostics: r.diagnostics });
+      if (r.diagnostics) return fail(MSG_HAS_ERRORS(), { diagnostics: r.diagnostics });
       return fail(r.message, r.diagnostics ? { diagnostics: r.diagnostics } : undefined);
     }
     if (gen !== this.generation) {
       // stopped while starting
       r.link.kill();
-      return fail(MSG_BENCH_GONE);
+      return fail(MSG_BENCH_GONE());
     }
     this.link = r.link;
     this.exerciseId = files.exerciseId;
@@ -382,12 +382,12 @@ export class BenchSession {
       // The JVM is gone: wait until the exit has been handled (it writes the note), then report.
       if (gen === this.generation) await this.waitForExit(link);
       this.closeInput(gen);
-      return { ok: false, fail: fail(MSG_BENCH_GONE) };
+      return { ok: false, fail: fail(MSG_BENCH_GONE()) };
     } finally {
       clearTimeout(inputTimer);
     }
     this.closeInput(gen);
-    if (gen !== this.generation) return { ok: false, fail: fail(MSG_BENCH_GONE) };
+    if (gen !== this.generation) return { ok: false, fail: fail(MSG_BENCH_GONE()) };
     this.batcher?.flushNow(); // the output of the call comes before its result
     if (response.ok) return { ok: true, response };
     const f = this.errorResult(response);
@@ -426,7 +426,7 @@ export class BenchSession {
       }
       return fail(exceptionLine(exception), { exception });
     }
-    return fail(typeof r["message"] === "string" ? r["message"] : "Unbekannter Fehler der Objektbank.");
+    return fail(typeof r["message"] === "string" ? r["message"] : t("msg.benchUnknownError"));
   }
 
   private errorOps(f: BenchFail): ConsoleOp[] {
@@ -444,6 +444,6 @@ export class BenchSession {
   }
 
   private internalError(gen: number): BenchFail {
-    return fail(gen === this.generation ? "Unerwartete Antwort der Objektbank." : MSG_BENCH_GONE);
+    return fail(gen === this.generation ? t("msg.benchUnexpected") : MSG_BENCH_GONE());
   }
 }

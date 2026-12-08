@@ -3,7 +3,7 @@ import { app, BrowserWindow, nativeTheme } from "electron";
 import { readTheme, writeTheme, type ThemeChoice } from "./settings";
 
 /** userData/settings.json; in exam mode userData is in %TEMP%, never next to the exe. */
-function settingsFile(): string {
+export function settingsFile(): string {
   return join(app.getPath("userData"), "settings.json");
 }
 

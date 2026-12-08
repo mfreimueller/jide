@@ -84,9 +84,9 @@ describe("OnlineSource grades", () => {
     const cache = new PackageCache(dir);
     await cache.writeList([{ ...base, id: "a", title: "A", grade }]);
     const source = new OnlineSource({ grade: offline } as unknown as ApiClient, cache);
-    expect(await source.gradedView("a")).toEqual({ ok: false, message: GRADE_UNAVAILABLE_MESSAGE });
+    expect(await source.gradedView("a")).toEqual({ ok: false, message: GRADE_UNAVAILABLE_MESSAGE() });
     await cache.writeGrade("a", { ...full, gradedAt: "2026-11-01T00:00:00.000Z" }); // an older grade
-    expect(await source.gradedView("a")).toEqual({ ok: false, message: GRADE_UNAVAILABLE_MESSAGE });
+    expect(await source.gradedView("a")).toEqual({ ok: false, message: GRADE_UNAVAILABLE_MESSAGE() });
   });
 
   it("a hand-in answered with GRADED is marked graded", async () => {

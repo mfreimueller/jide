@@ -1,11 +1,12 @@
+import { t } from "./i18n";
 import type { BenchExceptionInfo, BenchValue } from "../shared-types/bench";
 
 /** Konsole lines of the object bench (T75). The `▶` line is grey, the ` → …` line green, `✕` lines red. */
 
-export const MSG_BENCH_CODE_CHANGED = "Code geändert – Objektbank geleert.";
-export const MSG_BENCH_STOPPED = "■ Objektbank beendet.";
-export const MSG_BENCH_EXITED = "■ Programm beendet (System.exit?) – Objektbank geleert.";
-export const MSG_BENCH_OUTPUT_LIMIT = "Dein Code hat sehr viel ausgegeben und wurde gestoppt (Endlosschleife?) – Objektbank geleert.";
+export const MSG_BENCH_CODE_CHANGED = (): string => t("msg.benchCodeChanged");
+export const MSG_BENCH_STOPPED = (): string => t("msg.benchStopped");
+export const MSG_BENCH_EXITED = (): string => t("msg.benchExited");
+export const MSG_BENCH_OUTPUT_LIMIT = (): string => t("msg.benchOutputLimit");
 
 function argList(texts: string[]): string {
   return texts.join(", ");
@@ -41,8 +42,8 @@ export function exceptionLine(e: BenchExceptionInfo): string {
 /** `    bei Konto.abheben (Konto.java, Zeile 18)`; undefined if file or line are unknown. */
 export function exceptionWhere(e: BenchExceptionInfo): string | undefined {
   if (e.file === undefined || e.line === undefined) return undefined;
-  const where = `${e.file}, Zeile ${e.line}`;
-  return e.frameClass !== undefined && e.frameMethod !== undefined
-    ? `    bei ${e.frameClass}.${e.frameMethod} (${where})`
-    : `    bei ${where}`;
+  const where = t("msg.atLine", { file: e.file, line: e.line });
+  return t("msg.atFrame", {
+    frame: e.frameClass !== undefined && e.frameMethod !== undefined ? `${e.frameClass}.${e.frameMethod} (${where})` : where
+  });
 }

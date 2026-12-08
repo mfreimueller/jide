@@ -9,7 +9,9 @@ import {
   type DetachablePanel,
   type Rect
 } from "../shared-types/panel-windows";
+import { onLanguageChange } from "./app-language";
 import { examMode } from "./exam-state";
+import { t } from "./i18n";
 import { baseWindowOptions, loadRenderer, lockDownWindow } from "./window";
 
 /**
@@ -26,6 +28,11 @@ const windows = new Map<DetachablePanel, BrowserWindow>();
 /** Within a session a window reopens where it was (not remembered across restarts). */
 const savedBounds = new Map<DetachablePanel, Rect>();
 let stopWatchingOwner: (() => void) | undefined;
+
+/** Panel names in the current language (the window title shows one). */
+function panelLabels(): Record<DetachablePanel, string> {
+  return { code: t("panel.code"), assign: t("panel.assign"), console: t("panel.console"), problems: t("panel.problems"), tests: t("panel.tests") };
+}
 
 function ownerAlive(): boolean {
   return owner !== undefined && !owner.isDestroyed();
@@ -55,7 +62,7 @@ function openWindow(panel: DetachablePanel): boolean {
   const displays = screen.getAllDisplays().map((d) => ({ id: d.id, workArea: d.workArea }));
   const bounds = placeWindow({ panel, saved: savedBounds.get(panel), main: mainWin.getBounds(), displays });
   const win = new BrowserWindow({
-    ...baseWindowOptions(windowTitle(panel, exerciseTitle)),
+    ...baseWindowOptions(windowTitle(panel, exerciseTitle, panelLabels())),
     ...bounds,
     minWidth: MIN_WINDOW_SIZE.width,
     minHeight: MIN_WINDOW_SIZE.height
@@ -111,6 +118,10 @@ function leave(): void {
 }
 
 export function registerPanelWindowIpc(): void {
+  // A language change renames the open panel windows (their pages follow through the renderer store).
+  onLanguageChange(() => {
+    for (const [panel, win] of windows) if (!win.isDestroyed()) win.setTitle(windowTitle(panel, exerciseTitle, panelLabels()));
+  });
   ipcMain.on("jide:panels-enter", (e, title: unknown, id: unknown) => {
     if (examMode() || isPanelWindowSender(e.sender)) return;
     leave(); // another exercise: the windows of the previous one are gone

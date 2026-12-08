@@ -8,6 +8,10 @@ const base: MenuOptions = {
   online: false,
   theme: "system",
   onTheme: () => undefined,
+  lang: "de",
+  language: "system",
+  onLanguage: () => undefined,
+  languageSwitch: true,
   onLogout: () => undefined,
   exam: false,
   onSaveAs: () => undefined,
@@ -16,6 +20,8 @@ const base: MenuOptions = {
 
 const sub = (item: MenuItemConstructorOptions): MenuItemConstructorOptions[] => item.submenu as MenuItemConstructorOptions[];
 const ansicht = (t: MenuItemConstructorOptions[]) => t.find((m) => m.id === "ansicht")!;
+const darstellungOf = (t: MenuItemConstructorOptions[]) => sub(ansicht(t)).find((i) => i.id === "darstellung")!;
+const spracheOf = (t: MenuItemConstructorOptions[]) => sub(ansicht(t)).find((i) => i.id === "sprache");
 const logoutIn = (t: MenuItemConstructorOptions[]) => t.flatMap((m) => (Array.isArray(m.submenu) ? m.submenu : [])).find((i) => i.id === "logout");
 
 describe("buildMenuTemplate", () => {
@@ -35,9 +41,10 @@ describe("buildMenuTemplate", () => {
       "separator",
       "togglefullscreen",
       "separator",
-      "darstellung"
+      "darstellung",
+      "sprache"
     ]);
-    const darstellung = items.at(-1)!;
+    const darstellung = items.find((i) => i.id === "darstellung")!;
     expect(darstellung.label).toBe("Darstellung");
     expect(sub(darstellung).map((i) => [i.id, i.label, i.type])).toEqual([
       ["theme-light", "Hell", "radio"],
@@ -68,13 +75,13 @@ describe("buildMenuTemplate", () => {
   });
 
   it.each(["light", "dark", "system"] as const)("checks exactly the stored choice (%s)", (theme) => {
-    const items = sub(sub(ansicht(buildMenuTemplate({ ...base, theme }))).at(-1)!);
+    const items = sub(darstellungOf(buildMenuTemplate({ ...base, theme })));
     expect(items.filter((i) => i.checked).map((i) => i.id)).toEqual([`theme-${theme}`]);
   });
 
   it("a click on a radio item reports the choice", () => {
     const onTheme = vi.fn();
-    const items = sub(sub(ansicht(buildMenuTemplate({ ...base, onTheme }))).at(-1)!);
+    const items = sub(darstellungOf(buildMenuTemplate({ ...base, onTheme })));
     (items[1]!.click as () => void)();
     expect(onTheme).toHaveBeenCalledWith("dark");
   });
@@ -120,5 +127,71 @@ describe("buildMenuTemplate", () => {
 
   it("win32 exam: Datei has only quit", () => {
     expect(sub(buildMenuTemplate({ ...base, platform: "win32", exam: true })[0]!).map((i) => i.role)).toEqual(["quit"]);
+  });
+
+  describe("Sprache", () => {
+    it("is a radio submenu after Darstellung: System, Deutsch, English, each name in its own language", () => {
+      const items = sub(spracheOf(buildMenuTemplate(base))!);
+      expect(items.map((i) => [i.id, i.label, i.type])).toEqual([
+        ["language-system", "System", "radio"],
+        ["language-de", "Deutsch", "radio"],
+        ["language-en", "English", "radio"]
+      ]);
+      expect(spracheOf(buildMenuTemplate(base))!.label).toBe("Sprache");
+    });
+
+    it("names are the same whatever the app language is, only the title and System follow it", () => {
+      const en = buildMenuTemplate({ ...base, lang: "en" });
+      expect(spracheOf(en)!.label).toBe("Language");
+      expect(sub(spracheOf(en)!).map((i) => i.label)).toEqual(["System", "Deutsch", "English"]);
+    });
+
+    it.each(["system", "de", "en"] as const)("checks exactly the stored choice (%s)", (language) => {
+      const items = sub(spracheOf(buildMenuTemplate({ ...base, language }))!);
+      expect(items.filter((i) => i.checked).map((i) => i.id)).toEqual([`language-${language}`]);
+    });
+
+    it("a click reports the choice", () => {
+      const onLanguage = vi.fn();
+      const items = sub(spracheOf(buildMenuTemplate({ ...base, onLanguage }))!);
+      (items[2]!.click as () => void)();
+      expect(onLanguage).toHaveBeenLastCalledWith("en");
+      (items[0]!.click as () => void)();
+      expect(onLanguage).toHaveBeenLastCalledWith("system");
+    });
+
+    it("is hidden when exam.json fixes the language", () => {
+      for (const platform of ["win32", "darwin", "linux"] as const) {
+        expect(spracheOf(buildMenuTemplate({ ...base, platform, languageSwitch: false }))).toBeUndefined();
+      }
+    });
+  });
+
+  describe("English", () => {
+    const en = { ...base, lang: "en" as const };
+
+    it("translates View, Appearance and the editor font items", () => {
+      const view = ansicht(buildMenuTemplate(en));
+      expect(view.label).toBe("View");
+      const items = sub(view);
+      const by = (id: string) => items.find((i) => i.id === id)!;
+      expect(["editor-font-reset", "editor-font-in", "editor-font-in-alt", "editor-font-out"].map((id) => by(id).label)).toEqual([
+        "Default Editor Font Size",
+        "Larger Editor Font",
+        "Larger Editor Font",
+        "Smaller Editor Font"
+      ]);
+      expect(by("darstellung").label).toBe("Appearance");
+      expect(sub(by("darstellung")).map((i) => i.label)).toEqual(["Light", "Dark", "System"]);
+    });
+
+    it.each(["win32", "darwin"] as const)("%s: File, Save As… and Log Out…", (platform) => {
+      const t = buildMenuTemplate({ ...en, platform, online: true });
+      expect(t.map((m) => m.label ?? m.role)).toContain("File");
+      expect(t.some((m) => m.label === "Datei")).toBe(false);
+      const flat = t.flatMap((m) => (Array.isArray(m.submenu) ? m.submenu : []));
+      expect(flat.find((i) => i.id === "save-as")?.label).toBe("Save As…");
+      expect(flat.find((i) => i.id === "logout")?.label).toBe("Log Out…");
+    });
   });
 });

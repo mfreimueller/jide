@@ -289,7 +289,7 @@ describe("CompositeSource", () => {
 describe("exam mode", () => {
   it("refuses every Scratch call without a store", async () => {
     const h = scratchHandlers(() => undefined, () => ws);
-    const refused = { ok: false, message: SCRATCH_NOT_ALLOWED_MESSAGE };
+    const refused = { ok: false, message: SCRATCH_NOT_ALLOWED_MESSAGE() };
     expect(await h.create("X")).toEqual(refused);
     expect(await h.rename("a", "b")).toEqual(refused);
     expect(await h.delete("a")).toEqual(refused);
@@ -538,8 +538,8 @@ describe("import", () => {
 
   it("the handlers refuse in exam mode and report a canceled dialog", async () => {
     const off = scratchHandlers(() => undefined, () => ws);
-    expect(await off.importExercise("folder", async () => "x")).toEqual({ ok: false, message: SCRATCH_NOT_ALLOWED_MESSAGE });
-    expect(await off.importPath("folder", "x")).toEqual({ ok: false, message: SCRATCH_NOT_ALLOWED_MESSAGE });
+    expect(await off.importExercise("folder", async () => "x")).toEqual({ ok: false, message: SCRATCH_NOT_ALLOWED_MESSAGE() });
+    expect(await off.importPath("folder", "x")).toEqual({ ok: false, message: SCRATCH_NOT_ALLOWED_MESSAGE() });
     const h = scratchHandlers(() => store, () => ws);
     expect(await h.importExercise("zip", async () => undefined)).toEqual({ ok: true, canceled: true });
     const r = await h.importExercise("folder", async () => folder());
@@ -645,11 +645,11 @@ describe("import", () => {
       const ex = await original();
       const find = async (id: unknown) => (id === "summe" ? ex : undefined);
       const off = scratchHandlers(() => undefined, () => ws, find);
-      expect(await off.copyExercise("summe", "fresh")).toEqual({ ok: false, message: SCRATCH_NOT_ALLOWED_MESSAGE });
+      expect(await off.copyExercise("summe", "fresh")).toEqual({ ok: false, message: SCRATCH_NOT_ALLOWED_MESSAGE() });
       const h = scratchHandlers(() => store, () => ws, find);
-      expect(await h.copyExercise("andere", "fresh")).toEqual({ ok: false, message: COPY_UNAVAILABLE_MESSAGE });
+      expect(await h.copyExercise("andere", "fresh")).toEqual({ ok: false, message: COPY_UNAVAILABLE_MESSAGE() });
       const own = await make();
-      expect(await h.copyExercise(own, "fresh")).toEqual({ ok: false, message: COPY_UNAVAILABLE_MESSAGE });
+      expect(await h.copyExercise(own, "fresh")).toEqual({ ok: false, message: COPY_UNAVAILABLE_MESSAGE() });
       const r = await h.copyExercise("summe", "mine");
       expect(r.ok && isScratchId(r.id)).toBe(true);
     });

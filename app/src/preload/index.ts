@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
+import type { Lang } from "@jide/shared/i18n";
 import type { JideApi } from "../shared-types/api";
 import { isDetachablePanel, type DetachablePanel } from "../shared-types/panel-windows";
 
@@ -14,6 +15,13 @@ function panelOfThisWindow(): DetachablePanel | undefined {
   const p = new URLSearchParams(location.search).get("panel");
   return isDetachablePanel(p) ? p : undefined;
 }
+
+// Synchronous on purpose: the first paint of the page is already in the right language. The preload also keeps
+// listening, so a change that arrives before the page has subscribed is not lost.
+let language = ipcRenderer.sendSync("jide:language-get") as Lang;
+ipcRenderer.on("jide:language", (_e, lang: Lang) => {
+  language = lang;
+});
 
 const api: JideApi = {
   panels: {
@@ -76,6 +84,10 @@ const api: JideApi = {
   answerClose: (leave) => ipcRenderer.send("jide:close-answer", leave),
   editorFontSize: () => ipcRenderer.invoke("jide:editor-font-size-get"),
   onEditorFontSize: (handler) => subscribe("jide:editor-font-size", handler),
+  language: {
+    get: () => language,
+    onChange: (handler) => subscribe("jide:language", handler)
+  },
   quit: () => ipcRenderer.send("jide:quit"),
   login: (code) => ipcRenderer.invoke("jide:login", code),
   onSessionExpired: (handler) => {

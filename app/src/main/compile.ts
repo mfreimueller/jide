@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { app, ipcMain } from "electron";
 import type { Exercise } from "@jide/shared";
 import type { CompileResult, OutlineResult } from "../shared-types/api";
@@ -35,7 +36,7 @@ export function buildRequest(ex: Exercise, files: unknown, outDir?: string): Hel
 }
 
 export function helperMessage(e: unknown): string {
-  return e instanceof HelperError ? e.message : "Der Java-Helfer hat nicht geantwortet.";
+  return e instanceof HelperError ? e.message : t("msg.helperNoAnswer");
 }
 
 export function registerCompileIpc(): void {
@@ -47,9 +48,9 @@ export function registerCompileIpc(): void {
 
   ipcMain.handle("jide:compile", async (_e, id: unknown, files: unknown): Promise<CompileResult> => {
     const ex = await findExercise(id);
-    if (!ex) return { ok: false, message: "Diese Aufgabe gibt es nicht." };
+    if (!ex) return { ok: false, message: t("msg.noSuchExercise") };
     const req = buildRequest(ex, files);
-    if (!req) return { ok: false, message: "Ungültige Anfrage." };
+    if (!req) return { ok: false, message: t("msg.invalidRequest") };
     const seq = typeof id === "string" ? benchCompileStarted(id) : 0;
     try {
       const r = await helper.compile(req);
@@ -63,9 +64,9 @@ export function registerCompileIpc(): void {
   // Class diagram (T73): the classes of the current editor contents; same files as the compile.
   ipcMain.handle("jide:outline", async (_e, id: unknown, files: unknown): Promise<OutlineResult> => {
     const ex = await findExercise(id);
-    if (!ex || !ex.objectBench) return { ok: false, message: "Diese Aufgabe hat kein Klassendiagramm." };
+    if (!ex || !ex.objectBench) return { ok: false, message: t("msg.noClassDiagram") };
     const req = buildRequest(ex, files);
-    if (!req) return { ok: false, message: "Ungültige Anfrage." };
+    if (!req) return { ok: false, message: t("msg.invalidRequest") };
     try {
       const r = await helper.outline({ files: req.files });
       return { ok: true, complete: r.complete, classes: r.classes };

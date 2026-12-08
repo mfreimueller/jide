@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { rmSync } from "node:fs";
 import { app, BrowserWindow, ipcMain, type WebContents } from "electron";
 import type { BenchArg, BenchEvent, BenchFiles } from "../shared-types/bench";
@@ -9,7 +10,7 @@ import { benchAgentJarPath, javaExecutable } from "./java";
 
 const MAX_TEXTS = 64;
 const ARG_KINDS = new Set(["int", "long", "double", "float", "boolean", "char", "string", "null", "ref"]);
-const MSG_INVALID = "Ungültige Anfrage.";
+const MSG_INVALID = (): string => t("msg.invalidRequest");
 
 const startBench = createStarter({
   findExercise,
@@ -115,7 +116,7 @@ function files(v: unknown): BenchFiles | undefined {
   return { exerciseId: o.exerciseId, files: list };
 }
 
-const invalid = { ok: false as const, message: MSG_INVALID };
+const invalid = { ok: false as const, message: MSG_INVALID() };
 
 export function registerBenchIpc(): void {
   app.on("before-quit", () => session.dispose());

@@ -1,10 +1,8 @@
+import { t } from "./i18n";
 import type { AppNotice } from "../shared-types/api";
 
 /** Shown once per start when the AppImage runs without the Chromium sandbox (M13). */
-export const NO_SANDBOX_NOTICE: AppNotice = {
-  kind: "info",
-  text: "J;DE läuft ohne Sandbox. Eine einmalige Einrichtung behebt das: Handbuch → Die App für Schüler:innen → Linux."
-};
+export const noSandboxNotice = (): AppNotice => ({ kind: "info", text: t("notice.noSandbox") });
 
 export interface SandboxNoticeInput {
   platform: string;

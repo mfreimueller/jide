@@ -102,9 +102,9 @@ describe("ioResult hint for reading too much input", () => {
 `;
   it("is set for a NoSuchElementException thrown by Scanner", () => {
     const r = ioResult(test, run(scannerTrace), "Main.java", 10);
-    expect(r).toMatchObject({ status: "error", line: 5, hint: READ_TOO_MUCH_HINT });
+    expect(r).toMatchObject({ status: "error", line: 5, hint: READ_TOO_MUCH_HINT() });
     expect(r.message).not.toContain("Läuft deine Schleife");
-    expect(READ_TOO_MUCH_HINT).toBe("Dein Programm wollte mehr Eingaben lesen, als der Test liefert. Läuft deine Schleife zu oft?");
+    expect(READ_TOO_MUCH_HINT()).toBe("Dein Programm wollte mehr Eingaben lesen, als der Test liefert. Läuft deine Schleife zu oft?");
   });
   it("is absent for other exceptions, even with a Scanner frame", () => {
     const other = `Exception in thread "main" java.util.InputMismatchException\n\tat java.base/java.util.Scanner.throwFor(Scanner.java:939)\n\tat Main.main(Main.java:5)\n`;
@@ -241,13 +241,13 @@ describe.skipIf(!integration)("runTests (real helper and JDK)", () => {
   it("io: endless loop times out", async () => {
     const src = "void main() {\n    while (true) { }\n}\n";
     const o = started(await run(await summe([io("loop", "", "x", 500)]), "Summe.java", src));
-    expect(o.results[0]).toMatchObject({ status: "error", message: TIMEOUT_MESSAGE });
+    expect(o.results[0]).toMatchObject({ status: "error", message: TIMEOUT_MESSAGE() });
   });
 
   it("io: too much output stops the program", async () => {
     const src = 'void main() {\n    while (true) { System.out.println("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"); }\n}\n';
     const o = started(await run(await summe([io("flood", "", "x", 10000)]), "Summe.java", src));
-    expect(o.results[0]).toMatchObject({ status: "error", message: OUTPUT_LIMIT_MESSAGE });
+    expect(o.results[0]).toMatchObject({ status: "error", message: OUTPUT_LIMIT_MESSAGE() });
   });
 
   it("compile error in the student's code: diagnostics, no run", async () => {
@@ -285,7 +285,7 @@ describe.skipIf(!integration)("runTests (real helper and JDK)", () => {
     const tests = [call("a", "maximum(1, 2)", "2"), call("loop", "maximum(5, 5)", "5", 500), call("b", "maximum(9, 2)", "9")];
     const o = started(await run(await maximum(tests), "Maximum.java", src));
     expect(o.results.map((r) => r.status)).toEqual(["passed", "error", "passed"]);
-    expect(o.results[1]!.message).toBe(TIMEOUT_MESSAGE);
+    expect(o.results[1]!.message).toBe(TIMEOUT_MESSAGE());
     expect(o.summary).toEqual({ passed: 2, total: 3 });
   });
 
@@ -305,7 +305,7 @@ describe.skipIf(!integration)("runTests (real helper and JDK)", () => {
     const tests = [call("a", "maximum(1, 2)", "2"), call("exit", "maximum(0, 1)", "1"), call("c", "maximum(4, 2)", "4")];
     const o = started(await run(await maximum(tests), "Maximum.java", src));
     expect(o.results.map((r) => r.status)).toEqual(["passed", "error", "error"]);
-    expect(o.results[1]!.message).toBe(EARLY_EXIT_MESSAGE);
+    expect(o.results[1]!.message).toBe(EARLY_EXIT_MESSAGE());
   });
 
   it("check: compile error in the student's code", async () => {
@@ -325,7 +325,7 @@ describe.skipIf(!integration)("runTests (real helper and JDK)", () => {
   it("check: a main(String[] args) in the student's file", async () => {
     const src = MAX_OK + "\nvoid main(String[] args) {\n}\n";
     const o = started(await run(await maximum([call("a", "maximum(1, 2)", "2")]), "Maximum.java", src));
-    expect(o.results[0]).toEqual({ name: "a", status: "error", call: "maximum(1, 2)", message: MAIN_CLASH_MESSAGE });
+    expect(o.results[0]).toEqual({ name: "a", status: "error", call: "maximum(1, 2)", message: MAIN_CLASH_MESSAGE() });
   });
 
   it("mixes io and check tests in the order of tests.yaml", async () => {
@@ -425,6 +425,6 @@ describe.skipIf(!integration)("runTests without a main file (objectBench, real h
     const withIo: Exercise = { ...ex, tests: [{ type: "io", name: "io", input: "", expected: "x", match: "trimmed", timeoutMs: 1000 }] };
     const o = await runTests(withIo, list, deps);
     if (!o.started) throw new Error(JSON.stringify(o.diagnostics));
-    expect(o.results[0]).toMatchObject({ status: "error", message: NO_MAIN_IO_MESSAGE });
+    expect(o.results[0]).toMatchObject({ status: "error", message: NO_MAIN_IO_MESSAGE() });
   });
 });

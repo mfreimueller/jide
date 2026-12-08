@@ -1,6 +1,7 @@
 import { mount } from "svelte";
 import App from "./App.svelte";
 import PanelWindow from "./lib/PanelWindow.svelte";
+import { startLanguage } from "./lib/i18n.svelte";
 import "./app.css";
 
 // The app has no window zoom (only the editor font changes, via Ansicht): Ctrl/Cmd + wheel and a trackpad pinch
@@ -15,6 +16,9 @@ window.addEventListener(
   },
   { capture: true, passive: false }
 );
+
+// The language (Ansicht > Sprache) is known before anything is drawn; later changes arrive without a restart.
+startLanguage();
 
 // The window of a detached panel (?panel=...) shows only that panel; every other window is the app.
 mount(window.jide.panels.window ? PanelWindow : App, { target: document.getElementById("app")! });

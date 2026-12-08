@@ -72,7 +72,7 @@ describe("listReferenceFiles", () => {
 
   it("is refused in exam mode before anything is listed", async () => {
     const list = vi.fn();
-    expect(await listReferenceFiles("x", deps({ examMode: () => true, list }))).toEqual({ ok: false, message: REFERENCE_NOT_ALLOWED_MESSAGE });
+    expect(await listReferenceFiles("x", deps({ examMode: () => true, list }))).toEqual({ ok: false, message: REFERENCE_NOT_ALLOWED_MESSAGE() });
     expect(list).not.toHaveBeenCalled();
   });
 });
@@ -130,6 +130,6 @@ describe("readReferenceFile", () => {
 
   it("is refused in exam mode", async () => {
     await workspace(summe, {});
-    expect(await readReferenceFile(summe.id, mainFile(), deps({ examMode: () => true }))).toEqual({ ok: false, message: REFERENCE_NOT_ALLOWED_MESSAGE });
+    expect(await readReferenceFile(summe.id, mainFile(), deps({ examMode: () => true }))).toEqual({ ok: false, message: REFERENCE_NOT_ALLOWED_MESSAGE() });
   });
 });

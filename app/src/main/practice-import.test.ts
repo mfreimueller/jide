@@ -35,20 +35,20 @@ describe("downloadPractice", () => {
     expect(r.ok && Buffer.from(r.bytes).toString()).toBe("abc");
   });
   it("404 and other statuses have their own messages", async () => {
-    expect(await downloadPractice(SRC, { fetch: stub(reply("", { status: 404 })), isAllowed: allow })).toEqual({ ok: false, message: MSG_NOT_FOUND });
+    expect(await downloadPractice(SRC, { fetch: stub(reply("", { status: 404 })), isAllowed: allow })).toEqual({ ok: false, message: MSG_NOT_FOUND() });
     expect(await downloadPractice(SRC, { fetch: stub(reply("", { status: 503 })), isAllowed: allow })).toEqual({ ok: false, message: messageHttpStatus(503) });
   });
   it("a network error is the offline message", async () => {
-    expect(await downloadPractice(SRC, { fetch: stub(new TypeError("fetch failed")), isAllowed: allow })).toEqual({ ok: false, message: MSG_OFFLINE });
+    expect(await downloadPractice(SRC, { fetch: stub(new TypeError("fetch failed")), isAllowed: allow })).toEqual({ ok: false, message: MSG_OFFLINE() });
   });
   it("times out", async () => {
     const hang = ((_url: string, init: RequestInit) =>
       new Promise((_res, rej) => init.signal?.addEventListener("abort", () => rej(new Error("aborted"))))) as unknown as typeof fetch;
-    expect(await downloadPractice(SRC, { fetch: hang, timeoutMs: 30, isAllowed: allow })).toEqual({ ok: false, message: MSG_OFFLINE });
+    expect(await downloadPractice(SRC, { fetch: hang, timeoutMs: 30, isAllowed: allow })).toEqual({ ok: false, message: MSG_OFFLINE() });
   });
   it("stops at the size limit, announced or streamed", async () => {
     const announced = reply("x", { headers: { "content-length": "100" } });
-    expect(await downloadPractice(SRC, { fetch: stub(announced), maxBytes: 10, isAllowed: allow })).toEqual({ ok: false, message: MSG_TOO_BIG });
+    expect(await downloadPractice(SRC, { fetch: stub(announced), maxBytes: 10, isAllowed: allow })).toEqual({ ok: false, message: MSG_TOO_BIG() });
     const big = new ReadableStream<Uint8Array>({
       pull(c) {
         c.enqueue(new Uint8Array(6));
@@ -56,7 +56,7 @@ describe("downloadPractice", () => {
     });
     expect(await downloadPractice(SRC, { fetch: stub(reply(big)), maxBytes: 10, isAllowed: allow })).toEqual({
       ok: false,
-      message: MSG_TOO_BIG
+      message: MSG_TOO_BIG()
     });
   });
   it("follows allowed redirects (relative too), at most 3", async () => {
@@ -71,7 +71,7 @@ describe("downloadPractice", () => {
   });
   it("a redirect to another origin fails with the origin error and is not requested", async () => {
     const f = stub(reply("", { status: 301, headers: { location: "https://evil.test/a.zip" } }), reply("never"));
-    expect(await downloadPractice(SRC, { fetch: f, isAllowed: allow })).toEqual({ ok: false, message: MSG_BAD_ORIGIN });
+    expect(await downloadPractice(SRC, { fetch: f, isAllowed: allow })).toEqual({ ok: false, message: MSG_BAD_ORIGIN() });
     expect(f).toHaveBeenCalledTimes(1);
   });
 });

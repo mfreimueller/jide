@@ -1,11 +1,11 @@
 <!-- Category pill of an exercise card (Pflicht / Übung / Bonus). -->
 <script lang="ts">
-  let { kind }: { kind: "pflicht" | "uebung" | "bonus" } = $props();
+  import { t } from "./i18n.svelte";
 
-  const LABELS = { pflicht: "Pflicht", uebung: "Übung", bonus: "Bonus" } as const;
+  let { kind }: { kind: "pflicht" | "uebung" | "bonus" } = $props();
 </script>
 
-<span class="kind {kind}" data-testid="kind" data-kind={kind}>{LABELS[kind]}</span>
+<span class="kind {kind}" data-testid="kind" data-kind={kind}>{t(`ui.kind.${kind}`)}</span>
 
 <style>
   .kind {

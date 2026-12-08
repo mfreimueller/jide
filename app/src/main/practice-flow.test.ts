@@ -44,21 +44,21 @@ describe("runPracticeFlow", () => {
 
   it("exam mode: notice, nothing else (no hosts, no download)", async () => {
     const d = deps({ examMode: true });
-    expect(await runPracticeFlow(link(SRC), d)).toEqual(notice(MSG_EXAM_MODE, "info"));
+    expect(await runPracticeFlow(link(SRC), d)).toEqual(notice(MSG_EXAM_MODE(), "info"));
     expect(d.fetchHosts).not.toHaveBeenCalled();
     expect(d.download?.fetch).not.toHaveBeenCalled();
   });
 
   it("parse errors come before the login check", async () => {
     const d = deps({ signedIn: false });
-    expect(await runPracticeFlow("jide://foo", d)).toEqual(notice(MSG_UNKNOWN_LINK));
-    expect(await runPracticeFlow("jide://practice", d)).toEqual(notice(MSG_NO_SRC));
+    expect(await runPracticeFlow("jide://foo", d)).toEqual(notice(MSG_UNKNOWN_LINK()));
+    expect(await runPracticeFlow("jide://practice", d)).toEqual(notice(MSG_NO_SRC()));
   });
 
   it("not signed in: login notice, no hosts, no download, existing copy not opened", async () => {
     expect((await store.importZipBuffer(goodZip(), SRC)).ok).toBe(true);
     const d = deps({ signedIn: false });
-    expect(await runPracticeFlow(link(SRC), d)).toEqual(notice(MSG_LOGIN_REQUIRED, "info"));
+    expect(await runPracticeFlow(link(SRC), d)).toEqual(notice(MSG_LOGIN_REQUIRED(), "info"));
     expect(d.fetchHosts).not.toHaveBeenCalled();
     expect(d.download?.fetch).not.toHaveBeenCalled();
   });
@@ -66,41 +66,41 @@ describe("runPracticeFlow", () => {
   it("an existing copy opens without hosts, host check or network", async () => {
     const r = await store.importZipBuffer(goodZip(), "https://elsewhere.example/x.zip");
     if (!r.ok) throw new Error("setup");
-    const d = deps({ fetchHosts: vi.fn(async () => Promise.reject(new ApiError("offline", OFFLINE_MESSAGE))) });
+    const d = deps({ fetchHosts: vi.fn(async () => Promise.reject(new ApiError("offline", OFFLINE_MESSAGE()))) });
     expect(await runPracticeFlow(link("https://elsewhere.example/x.zip"), d)).toEqual({ kind: "open", id: r.id });
     expect(d.fetchHosts).not.toHaveBeenCalled();
     expect(d.download?.fetch).not.toHaveBeenCalled();
   });
 
   it("hosts fetch offline: the offline message", async () => {
-    const d = deps({ fetchHosts: async () => Promise.reject(new ApiError("offline", OFFLINE_MESSAGE)) });
-    expect(await runPracticeFlow(link(SRC), d)).toEqual(notice(MSG_OFFLINE));
+    const d = deps({ fetchHosts: async () => Promise.reject(new ApiError("offline", OFFLINE_MESSAGE())) });
+    expect(await runPracticeFlow(link(SRC), d)).toEqual(notice(MSG_OFFLINE()));
     expect(d.download?.fetch).not.toHaveBeenCalled();
   });
 
   it("hosts fetch 401: the session-expired message", async () => {
-    const d = deps({ fetchHosts: async () => Promise.reject(new ApiError("unauthorized", SESSION_EXPIRED_MESSAGE, 401)) });
-    expect(await runPracticeFlow(link(SRC), d)).toEqual(notice(SESSION_EXPIRED_MESSAGE));
+    const d = deps({ fetchHosts: async () => Promise.reject(new ApiError("unauthorized", SESSION_EXPIRED_MESSAGE(), 401)) });
+    expect(await runPracticeFlow(link(SRC), d)).toEqual(notice(SESSION_EXPIRED_MESSAGE()));
     expect(d.download?.fetch).not.toHaveBeenCalled();
   });
 
   it("a host that is not in the course list is refused, nothing downloaded", async () => {
     const d = deps();
-    expect(await runPracticeFlow(link("https://other.example.org/a.zip"), d)).toEqual(notice(MSG_BAD_ORIGIN));
-    expect(await runPracticeFlow(link(`https://sub.${HOST}/a.zip`), d)).toEqual(notice(MSG_BAD_ORIGIN));
-    expect(await runPracticeFlow(link(`http://${HOST}/a.zip`), d)).toEqual(notice(MSG_BAD_ORIGIN));
+    expect(await runPracticeFlow(link("https://other.example.org/a.zip"), d)).toEqual(notice(MSG_BAD_ORIGIN()));
+    expect(await runPracticeFlow(link(`https://sub.${HOST}/a.zip`), d)).toEqual(notice(MSG_BAD_ORIGIN()));
+    expect(await runPracticeFlow(link(`http://${HOST}/a.zip`), d)).toEqual(notice(MSG_BAD_ORIGIN()));
     expect(d.download?.fetch).not.toHaveBeenCalled();
   });
 
   it("an empty host list refuses every link", async () => {
-    expect(await runPracticeFlow(link(SRC), deps({ fetchHosts: async () => [] }))).toEqual(notice(MSG_BAD_ORIGIN));
+    expect(await runPracticeFlow(link(SRC), deps({ fetchHosts: async () => [] }))).toEqual(notice(MSG_BAD_ORIGIN()));
   });
 
   it("an allowed host is downloaded, imported with its source and opened; the same link opens the copy", async () => {
     const d = deps();
     const first = await runPracticeFlow(link(SRC), d);
     expect(first.kind).toBe("open");
-    expect(d.onLoading).toHaveBeenCalledWith({ kind: "info", text: MSG_LOADING });
+    expect(d.onLoading).toHaveBeenCalledWith({ kind: "info", text: MSG_LOADING() });
     expect(d.download?.fetch).toHaveBeenCalledTimes(1);
     const second = await runPracticeFlow(link(SRC), d);
     expect(second).toEqual(first);
@@ -111,7 +111,7 @@ describe("runPracticeFlow", () => {
   it("a redirect to a host outside the list is refused", async () => {
     const f = vi.fn(async () => new Response(null, { status: 302, headers: { location: "https://evil.example.com/a.zip" } }));
     const d = deps({ download: { fetch: f as unknown as typeof fetch } });
-    expect(await runPracticeFlow(link(SRC), d)).toEqual(notice(MSG_BAD_ORIGIN));
+    expect(await runPracticeFlow(link(SRC), d)).toEqual(notice(MSG_BAD_ORIGIN()));
     expect(f).toHaveBeenCalledTimes(1);
     expect((await store.list()).exercises).toHaveLength(0);
   });

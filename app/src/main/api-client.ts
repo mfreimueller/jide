@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import type {
   HandInRequest,
   HandInResponse,
@@ -9,12 +10,12 @@ import type {
   StudentGradeResponse,
   StudentSession
 } from "@jide/shared";
+import type { Lang } from "@jide/shared/i18n";
 
-export const OFFLINE_MESSAGE = "Keine Verbindung – versuch es gleich nochmal.";
-export const SESSION_EXPIRED_MESSAGE =
-  "Dein Code ist nicht mehr gültig. Frag deine Lehrkraft nach dem neuen Zettel.";
-const RATE_LIMITED_FALLBACK = "Zu viele Versuche. Bitte warte ein paar Minuten.";
-const GENERIC_FAILURE = "Das hat leider nicht geklappt.";
+export const OFFLINE_MESSAGE = (): string => t("msg.offline");
+export const SESSION_EXPIRED_MESSAGE = (): string => t("msg.sessionExpired");
+const RATE_LIMITED_FALLBACK = (): string => t("msg.rateLimited");
+const GENERIC_FAILURE = (): string => t("msg.genericFailure");
 
 /**
  * offline: server unreachable, network error, timeout, 5xx or an answer that is not what we expect
@@ -45,6 +46,8 @@ export interface ApiClientOptions {
   /** Called for every 401 of an authenticated request (not for the login itself). */
   onUnauthorized?: () => void;
   fetch?: typeof fetch;
+  /** The UI language, sent as `Accept-Language` so the server answers in it. */
+  getLang?: () => Lang;
   /** Timeout of JSON requests; packages get four times as much. */
   timeoutMs?: number;
 }
@@ -91,14 +94,14 @@ export class ApiClient {
   /** `groups` is missing in answers of older backends: no groups then. */
   async exercises(): Promise<{ exercises: StudentExerciseSummary[]; groups: StudentExerciseGroup[] }> {
     const r = await this.json<StudentExerciseListResponse>("GET", "/api/exercises");
-    if (!Array.isArray(r?.exercises)) throw new ApiError("offline", OFFLINE_MESSAGE);
+    if (!Array.isArray(r?.exercises)) throw new ApiError("offline", OFFLINE_MESSAGE());
     return { exercises: r.exercises, groups: Array.isArray(r.groups) ? r.groups : [] };
   }
 
   /** The hosts practice zips may be downloaded from for the student's course (lower-case DNS names). */
   async practiceHosts(): Promise<string[]> {
     const r = await this.json<PracticeHostsResponse>("GET", "/api/student/practice-hosts");
-    if (!Array.isArray(r?.hosts) || r.hosts.some((h) => typeof h !== "string")) throw new ApiError("offline", OFFLINE_MESSAGE);
+    if (!Array.isArray(r?.hosts) || r.hosts.some((h) => typeof h !== "string")) throw new ApiError("offline", OFFLINE_MESSAGE());
     return r.hosts;
   }
 
@@ -117,7 +120,7 @@ export class ApiClient {
       if (!version || zip.length === 0) throw new Error("incomplete package");
       return { notModified: false, zip, version };
     } catch {
-      throw new ApiError("offline", OFFLINE_MESSAGE);
+      throw new ApiError("offline", OFFLINE_MESSAGE());
     }
   }
 
@@ -135,7 +138,7 @@ export class ApiClient {
   async grade(id: string): Promise<StudentGradeResponse | null> {
     try {
       const r = await this.json<StudentGradeResponse>("GET", `/api/exercises/${encodeURIComponent(id)}/grade`);
-      if (!r || !Array.isArray(r.files) || !Array.isArray(r.lineComments)) throw new ApiError("offline", OFFLINE_MESSAGE);
+      if (!r || !Array.isArray(r.files) || !Array.isArray(r.lineComments)) throw new ApiError("offline", OFFLINE_MESSAGE());
       return r;
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) return null;
@@ -153,7 +156,7 @@ export class ApiClient {
       return (await res.json()) as T;
     } catch {
       // 200 with something that is not JSON, e.g. a captive portal page
-      throw new ApiError("offline", OFFLINE_MESSAGE);
+      throw new ApiError("offline", OFFLINE_MESSAGE());
     }
   }
 
@@ -170,6 +173,7 @@ export class ApiClient {
       if (code) headers["Authorization"] = `Bearer ${code}`;
     }
     if (o.body !== undefined) headers["Content-Type"] = "application/json";
+    headers["Accept-Language"] = this.opts.getLang?.() ?? "de";
 
     let res: Response;
     try {
@@ -180,7 +184,7 @@ export class ApiClient {
         signal: AbortSignal.timeout(o.timeoutMs ?? this.timeoutMs)
       });
     } catch {
-      throw new ApiError("offline", OFFLINE_MESSAGE);
+      throw new ApiError("offline", OFFLINE_MESSAGE());
     }
     if (res.ok || res.status === 304) return res;
 
@@ -193,13 +197,13 @@ export class ApiClient {
     } catch {
       message = undefined;
     }
-    if (res.status >= 500) throw new ApiError("offline", OFFLINE_MESSAGE, res.status);
+    if (res.status >= 500) throw new ApiError("offline", OFFLINE_MESSAGE(), res.status);
     if (res.status === 401) {
-      if (!auth) throw new ApiError("unauthorized", message ?? SESSION_EXPIRED_MESSAGE, 401);
+      if (!auth) throw new ApiError("unauthorized", message ?? SESSION_EXPIRED_MESSAGE(), 401);
       this.opts.onUnauthorized?.();
-      throw new ApiError("unauthorized", SESSION_EXPIRED_MESSAGE, 401);
+      throw new ApiError("unauthorized", SESSION_EXPIRED_MESSAGE(), 401);
     }
-    if (res.status === 429) throw new ApiError("rate-limited", message ?? RATE_LIMITED_FALLBACK, 429);
-    throw new ApiError("client", message ?? GENERIC_FAILURE, res.status, code);
+    if (res.status === 429) throw new ApiError("rate-limited", message ?? RATE_LIMITED_FALLBACK(), 429);
+    throw new ApiError("client", message ?? GENERIC_FAILURE(), res.status, code);
   }
 }

@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { randomBytes } from "node:crypto";
 import { copyFile, mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
@@ -33,7 +34,7 @@ export interface ImportedInfo {
   source?: string;
 }
 
-const TOO_BIG_MESSAGE = `Die Datei ist zu groß (höchstens ${MAX_PACKAGE_BYTES / 1024 / 1024} MB).`;
+const TOO_BIG_MESSAGE = (): string => t("msg.fileTooBig", { mb: MAX_PACKAGE_BYTES / 1024 / 1024 });
 
 export type ScratchResult<T = unknown> = ({ ok: true } & T) | { ok: false; message: string };
 
@@ -52,19 +53,19 @@ const JAVA_RESERVED = new Set(
 
 /** German problem with a class name, or undefined if it is usable. */
 export function classNameProblem(name: unknown): string | undefined {
-  if (typeof name !== "string" || name.trim() === "") return "Bitte gib einen Klassennamen ein.";
+  if (typeof name !== "string" || name.trim() === "") return t("msg.enterClassName");
   if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
-    return "Ein Klassenname darf nur Buchstaben (ohne Umlaute), Ziffern und _ enthalten und nicht mit einer Ziffer beginnen.";
+    return t("msg.classNameRule");
   }
-  if (JAVA_RESERVED.has(name)) return `„${name}“ ist in Java ein reserviertes Wort und kann kein Klassenname sein.`;
+  if (JAVA_RESERVED.has(name)) return t("msg.reservedWord", { name });
   return undefined;
 }
 
 function titleOf(title: unknown): { ok: true; title: string } | { ok: false; message: string } {
-  const t = typeof title === "string" ? title.trim() : "";
-  if (t === "") return { ok: false, message: "Bitte gib einen Namen ein." };
-  if (t.length > MAX_TITLE) return { ok: false, message: `Der Name darf höchstens ${MAX_TITLE} Zeichen lang sein.` };
-  return { ok: true, title: t };
+  const trimmed = typeof title === "string" ? title.trim() : "";
+  if (trimmed === "") return { ok: false, message: t("msg.enterTitle") };
+  if (trimmed.length > MAX_TITLE) return { ok: false, message: t("msg.titleTooLong", { max: MAX_TITLE }) };
+  return { ok: true, title: trimmed };
 }
 
 const MAIN_SOURCE = "void main() {\n\n}\n";
@@ -73,8 +74,8 @@ function classSource(name: string): string {
   return `class ${name} {\n}\n`;
 }
 
-const UNKNOWN = "Dieses Programm gibt es nicht.";
-const FAILED = "Das hat leider nicht geklappt.";
+const UNKNOWN = (): string => t("msg.noSuchProgram");
+const FAILED = (): string => t("msg.genericFailure");
 
 async function writeAtomic(target: string, content: string): Promise<void> {
   const tmp = `${target}.${process.pid}.${Date.now()}.tmp`;
@@ -149,7 +150,7 @@ export class ScratchStore {
   }
 
   private fail(e: unknown): { ok: false; message: string } {
-    return { ok: false, message: e instanceof ExerciseError ? e.message : FAILED };
+    return { ok: false, message: e instanceof ExerciseError ? e.message : FAILED() };
   }
 
   create(title: unknown): Promise<ScratchResult<{ id: string }>> {
@@ -173,7 +174,7 @@ export class ScratchStore {
 
   rename(id: unknown, title: unknown): Promise<ScratchResult> {
     return this.serial(async () => {
-      if (!(await this.find(id))) return { ok: false, message: UNKNOWN };
+      if (!(await this.find(id))) return { ok: false, message: UNKNOWN() };
       const t = titleOf(title);
       if (!t.ok) return t;
       try {
@@ -190,7 +191,7 @@ export class ScratchStore {
   /** Removes the package and the student's workspace copy. */
   delete(id: unknown, workspaceRoot: string): Promise<ScratchResult> {
     return this.serial(async () => {
-      if (!isScratchId(id) || !(await isDir(this.dir(id)))) return { ok: false, message: UNKNOWN };
+      if (!isScratchId(id) || !(await isDir(this.dir(id)))) return { ok: false, message: UNKNOWN() };
       try {
         await rm(this.dir(id), { recursive: true, force: true });
         await rm(join(workspaceRoot, id), { recursive: true, force: true });
@@ -204,13 +205,13 @@ export class ScratchStore {
   addClass(id: unknown, name: unknown): Promise<ScratchResult<{ path: string }>> {
     return this.serial(async () => {
       const ex = await this.find(id);
-      if (!ex) return { ok: false, message: UNKNOWN };
+      if (!ex) return { ok: false, message: UNKNOWN() };
       const problem = classNameProblem(name);
       if (problem) return { ok: false, message: problem };
       const file = `${name as string}.java`;
       // Case-insensitive: Windows would treat Foo.java and foo.java as one file.
       if (ex.files.some((f) => f.path.toLowerCase() === file.toLowerCase())) {
-        return { ok: false, message: `Die Klasse „${name as string}“ gibt es schon.` };
+        return { ok: false, message: t("msg.classExists", { name: name as string }) };
       }
       try {
         const config = await this.readConfig(ex.id);
@@ -230,15 +231,15 @@ export class ScratchStore {
   deleteClass(id: unknown, path: unknown, workspaceRoot: string): Promise<ScratchResult> {
     return this.serial(async () => {
       const ex = await this.find(id);
-      if (!ex) return { ok: false, message: UNKNOWN };
+      if (!ex) return { ok: false, message: UNKNOWN() };
       if (typeof path !== "string" || !ex.files.some((f) => f.path === path)) {
-        return { ok: false, message: "Diese Datei gibt es nicht." };
+        return { ok: false, message: t("msg.noSuchFile") };
       }
       if (path === MAIN_FILE || path === ex.mainFile) {
-        return { ok: false, message: `${path} ist die Hauptdatei und kann nicht gelöscht werden.` };
+        return { ok: false, message: t("msg.isMainFile", { path }) };
       }
       if ((await this.importedInfo(ex.id))?.files.includes(path)) {
-        return { ok: false, message: `${path} gehört zur importierten Aufgabe und kann nicht gelöscht werden.` };
+        return { ok: false, message: t("msg.isImported", { path }) };
       }
       try {
         const config = await this.readConfig(ex.id);
@@ -284,13 +285,13 @@ export class ScratchStore {
    */
   importZipBuffer(bytes: Uint8Array, source?: string): Promise<ScratchResult<{ id: string }>> {
     return this.serial(async () => {
-      if (bytes.byteLength > MAX_PACKAGE_BYTES) return { ok: false, message: TOO_BIG_MESSAGE };
+      if (bytes.byteLength > MAX_PACKAGE_BYTES) return { ok: false, message: TOO_BIG_MESSAGE() };
       let pkg: Awaited<ReturnType<typeof readExerciseZip>>;
       try {
         pkg = await readExerciseZip(bytes);
       } catch (e) {
         if (e instanceof ExerciseError) return { ok: false, message: e.message };
-        return { ok: false, message: "Die Datei konnte nicht gelesen werden." };
+        return { ok: false, message: t("msg.fileUnreadable") };
       }
       const raw = pkg.files.get("tests.yaml");
       return this.install(pkg.exercise, raw === undefined ? undefined : Buffer.from(raw).toString("utf8"), {}, false, source, "uebung");
@@ -305,20 +306,20 @@ export class ScratchStore {
   importExercise(kind: unknown, source: unknown): Promise<ScratchResult<{ id: string }>> {
     return this.serial(async () => {
       if ((kind !== "folder" && kind !== "zip") || typeof source !== "string" || source === "") {
-        return { ok: false, message: "Ungültige Anfrage." };
+        return { ok: false, message: t("msg.invalidRequest") };
       }
       let ex: Exercise;
       let testsYaml: string | undefined;
       try {
         if (kind === "folder") {
-          if (!(await isDir(source))) return { ok: false, message: "Der Ordner wurde nicht gefunden." };
+          if (!(await isDir(source))) return { ok: false, message: t("msg.folderNotFound") };
           ex = await loadExercise(source, { strict: true });
           testsYaml = await readFile(join(source, "tests.yaml"), "utf8").catch(() => undefined);
         } else {
           const st = await stat(source);
-          if (!st.isFile()) return { ok: false, message: "Die Datei wurde nicht gefunden." };
+          if (!st.isFile()) return { ok: false, message: t("msg.fileNotFound") };
           if (st.size > MAX_PACKAGE_BYTES) {
-            return { ok: false, message: TOO_BIG_MESSAGE };
+            return { ok: false, message: TOO_BIG_MESSAGE() };
           }
           const pkg = await readExerciseZip(new Uint8Array(await readFile(source)), { strict: true });
           ex = pkg.exercise;
@@ -328,7 +329,7 @@ export class ScratchStore {
       } catch (e) {
         if (e instanceof ExerciseError) return { ok: false, message: e.message };
         const code = (e as NodeJS.ErrnoException).code;
-        return { ok: false, message: code === "ENOENT" ? "Die Datei wurde nicht gefunden." : "Die Datei konnte nicht gelesen werden." };
+        return { ok: false, message: code === "ENOENT" ? t("msg.fileNotFound") : t("msg.fileUnreadable") };
       }
 
       return this.install(ex, testsYaml, {});
@@ -394,8 +395,8 @@ export class ScratchStore {
     files?: { path: string; content: string }[]
   ): Promise<ScratchResult<{ id: string }>> {
     return this.serial(async () => {
-      if (!ex) return { ok: false, message: "Diese Aufgabe gibt es nicht." };
-      if (mode !== "fresh" && mode !== "mine") return { ok: false, message: "Ungültige Anfrage." };
+      if (!ex) return { ok: false, message: t("msg.noSuchExercise") };
+      if (mode !== "fresh" && mode !== "mine") return { ok: false, message: t("msg.invalidRequest") };
       try {
         const testsYaml = await readFile(join(ex.dir, "tests.yaml"), "utf8").catch(() => undefined);
         const content: Record<string, string> = {};
@@ -419,21 +420,21 @@ export class ScratchStore {
   /** Copies the Markdown file at `source` into the item as aufgabe.md (replaces an existing one). */
   pickAssignment(id: unknown, source: unknown): Promise<ScratchResult> {
     return this.serial(async () => {
-      if (!(await this.find(id))) return { ok: false, message: UNKNOWN };
+      if (!(await this.find(id))) return { ok: false, message: UNKNOWN() };
       if (typeof source !== "string" || !/\.md$/i.test(source)) {
-        return { ok: false, message: "Bitte wähle eine Markdown-Datei (.md)." };
+        return { ok: false, message: t("msg.chooseMarkdown") };
       }
       try {
         const st = await stat(source);
-        if (!st.isFile()) return { ok: false, message: "Die Datei wurde nicht gefunden." };
-        if (st.size > MAX_ASSIGNMENT_BYTES) return { ok: false, message: "Die Datei ist zu groß (höchstens 1 MB)." };
+        if (!st.isFile()) return { ok: false, message: t("msg.fileNotFound") };
+        if (st.size > MAX_ASSIGNMENT_BYTES) return { ok: false, message: t("msg.fileTooBig", { mb: 1 }) };
         const tmp = join(this.dir(id as string), `aufgabe.md.${process.pid}.tmp`);
         await copyFile(source, tmp);
         await rename(tmp, join(this.dir(id as string), "aufgabe.md"));
         return { ok: true };
       } catch (e) {
         const code = (e as NodeJS.ErrnoException).code;
-        return { ok: false, message: code === "ENOENT" ? "Die Datei wurde nicht gefunden." : "Die Datei konnte nicht gelesen werden." };
+        return { ok: false, message: code === "ENOENT" ? t("msg.fileNotFound") : t("msg.fileUnreadable") };
       }
     });
   }

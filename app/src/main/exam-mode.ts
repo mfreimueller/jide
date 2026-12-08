@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { ExamConfigError, parseExamConfig, type ExamConfig } from "@jide/shared";
@@ -44,7 +45,7 @@ export function detectExamMode(input: DetectInput): ExamMode | undefined {
   try {
     return { ...base, config: parseExamConfig(text) };
   } catch (e) {
-    const message = e instanceof ExamConfigError ? e.message : "exam.json konnte nicht gelesen werden.";
+    const message = e instanceof ExamConfigError ? e.message : t("msg.examConfigUnreadable");
     return { ...base, configError: message };
   }
 }

@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { app, BrowserWindow } from "electron";
 import { ApiClient, SESSION_EXPIRED_MESSAGE } from "./api-client";
+import { currentLang } from "./i18n";
 import { HandInLog } from "./handin-log";
 import { OnlineSource } from "./online-source";
 import { ExamSource } from "./exam-source";
@@ -80,10 +81,11 @@ export function context(): MainContext {
   const api = new ApiClient({
     baseUrl: apiUrl(),
     getCode: () => store.get()?.code,
+    getLang: currentLang,
     onUnauthorized: () => {
       store.clear();
       for (const w of BrowserWindow.getAllWindows()) {
-        if (!w.isDestroyed()) w.webContents.send("jide:session-expired", SESSION_EXPIRED_MESSAGE);
+        if (!w.isDestroyed()) w.webContents.send("jide:session-expired", SESSION_EXPIRED_MESSAGE());
       }
     }
   });

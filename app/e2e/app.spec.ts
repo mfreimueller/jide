@@ -24,7 +24,7 @@ test.afterEach(async () => {
 async function launch(): Promise<{ app: ElectronApplication; page: Page }> {
   const app = await electron.launch({
     args: [appDir],
-    env: { ...process.env, JIDE_USER_DATA_DIR: userData, JIDE_EXERCISES_DIR: examplesDir }
+    env: { ...process.env, JIDE_LANG: "de", JIDE_USER_DATA_DIR: userData, JIDE_EXERCISES_DIR: examplesDir }
   });
   running.push(app);
   const page = await app.firstWindow();

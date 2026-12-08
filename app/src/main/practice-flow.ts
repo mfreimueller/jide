@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import type { AppNotice } from "../shared-types/api";
 import { ApiError } from "./api-client";
 import { isAllowedPracticeSrc, MSG_BAD_ORIGIN, MSG_EXAM_MODE, MSG_LOGIN_REQUIRED, parseDeepLink } from "./deep-link";
@@ -28,11 +29,11 @@ const error = (text: string): PracticeFlowOutcome => ({ kind: "notice", notice: 
  * no host check); fetch the course hosts; check `src`; download (every redirect target checked) and import.
  */
 export async function runPracticeFlow(raw: string, d: PracticeFlowDeps): Promise<PracticeFlowOutcome> {
-  if (d.examMode) return { kind: "notice", notice: { kind: "info", text: MSG_EXAM_MODE } };
+  if (d.examMode) return { kind: "notice", notice: { kind: "info", text: MSG_EXAM_MODE() } };
   const link = parseDeepLink(raw);
   if (link.kind === "error") return error(link.message);
-  if (!d.signedIn) return { kind: "notice", notice: { kind: "info", text: MSG_LOGIN_REQUIRED } };
-  if (!d.scratch) return error("Scratch gibt es in der Prüfung nicht.");
+  if (!d.signedIn) return { kind: "notice", notice: { kind: "info", text: MSG_LOGIN_REQUIRED() } };
+  if (!d.scratch) return error(t("msg.scratchNotInExam"));
   const existing = await d.scratch.findBySource(link.src);
   if (existing) return { kind: "open", id: existing };
 
@@ -41,12 +42,12 @@ export async function runPracticeFlow(raw: string, d: PracticeFlowDeps): Promise
     hosts = await d.fetchHosts();
   } catch (e) {
     // 401: the ApiClient has already cleared the session and told the window (login screen).
-    return error(e instanceof ApiError && e.kind !== "offline" ? e.message : MSG_OFFLINE);
+    return error(e instanceof ApiError && e.kind !== "offline" ? e.message : MSG_OFFLINE());
   }
   const isAllowed = (u: string): boolean => isAllowedPracticeSrc(u, hosts, d.insecure);
-  if (!isAllowed(link.src)) return error(MSG_BAD_ORIGIN);
+  if (!isAllowed(link.src)) return error(MSG_BAD_ORIGIN());
 
-  const out = await importPractice(link.src, d.scratch, () => d.onLoading({ kind: "info", text: MSG_LOADING }), {
+  const out = await importPractice(link.src, d.scratch, () => d.onLoading({ kind: "info", text: MSG_LOADING() }), {
     ...d.download,
     isAllowed
   });

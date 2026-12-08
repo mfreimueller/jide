@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import type { Exercise, HandInFile, TestSummary } from "@jide/shared";
 import type { RemoteHandIn } from "./handin-sync";
 import { isScratchId, SCRATCH_PREFIX, type ImportedInfo, type ScratchStore } from "./scratch";
@@ -36,7 +37,7 @@ export class CompositeSource implements ExerciseSource {
     if (main.handIn) {
       this.handIn = async (ex, files, testSummary) =>
         isScratchId(ex.id)
-          ? { ok: false, message: "Abgeben ist für Scratch-Programme nicht möglich." }
+          ? { ok: false, message: t("msg.handInScratch") }
           : main.handIn!(ex, files, testSummary);
     }
   }

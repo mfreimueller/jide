@@ -34,6 +34,18 @@ describe("ApiClient", () => {
     expect((init.headers as Record<string, string>)["Authorization"]).toBe("Bearer ABCD2345");
   });
 
+  it("sends the UI language as Accept-Language (German by default)", async () => {
+    const f = vi.fn(async () => json(200, { exercises: [] }));
+    await new ApiClient({ baseUrl: "http://srv/", getCode: () => "X", fetch: f as unknown as typeof fetch }).exercises();
+    let lang: "de" | "en" = "en";
+    const api = new ApiClient({ baseUrl: "http://srv/", getCode: () => "X", getLang: () => lang, fetch: f as unknown as typeof fetch });
+    await api.exercises();
+    lang = "de";
+    await api.exercises();
+    const sent = f.mock.calls.map((c) => ((c as unknown as [string, RequestInit])[1].headers as Record<string, string>)["Accept-Language"]);
+    expect(sent).toEqual(["de", "en", "de"]);
+  });
+
   it("login sends the code in the body, without Authorization", async () => {
     const f = vi.fn(async () => json(200, { name: "Anna", course: { subject: "POS", className: "1AHIF" } }));
     const { api } = client(f as unknown as typeof fetch);
@@ -55,7 +67,7 @@ describe("ApiClient", () => {
     const { api, onUnauthorized } = client((async () => json(401, { error: "UNAUTHORIZED", message: "x" })) as typeof fetch);
     const e = await failure(api.exercises());
     expect(e.kind).toBe("unauthorized");
-    expect(e.message).toBe(SESSION_EXPIRED_MESSAGE);
+    expect(e.message).toBe(SESSION_EXPIRED_MESSAGE());
     expect(onUnauthorized).toHaveBeenCalledTimes(1);
   });
 
@@ -70,7 +82,7 @@ describe("ApiClient", () => {
     const { api } = client((async () => json(503, { message: "kaputt" })) as typeof fetch);
     const e = await failure(api.exercises());
     expect(e.kind).toBe("offline");
-    expect(e.message).toBe(OFFLINE_MESSAGE);
+    expect(e.message).toBe(OFFLINE_MESSAGE());
   });
 
   it("network errors and timeouts count as offline", async () => {

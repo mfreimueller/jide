@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { app, BrowserWindow, dialog, ipcMain } from "electron";
@@ -19,7 +20,7 @@ export function registerScratchIpc(): void {
     h.chooseAssignment(id, async () => {
       const win = BrowserWindow.fromWebContents(e.sender);
       const options: Electron.OpenDialogOptions = {
-        title: "Angabe wählen",
+        title: t("dialog.chooseAssignment"),
         properties: ["openFile"],
         filters: [{ name: "Markdown (.md)", extensions: ["md"] }]
       };
@@ -32,8 +33,8 @@ export function registerScratchIpc(): void {
       const win = BrowserWindow.fromWebContents(e.sender);
       const options: Electron.OpenDialogOptions =
         k === "folder"
-          ? { title: "Aufgabenordner wählen", properties: ["openDirectory"] }
-          : { title: "ZIP-Datei wählen", properties: ["openFile"], filters: [{ name: "ZIP-Datei (.zip)", extensions: ["zip"] }] };
+          ? { title: t("dialog.chooseFolder"), properties: ["openDirectory"] }
+          : { title: t("dialog.chooseZip"), properties: ["openFile"], filters: [{ name: t("dialog.zipFilter"), extensions: ["zip"] }] };
       const r = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options);
       return r.canceled ? undefined : r.filePaths[0];
     })
@@ -51,9 +52,9 @@ export function registerScratchIpc(): void {
       pick: async (defaultName) => {
         const win = BrowserWindow.fromWebContents(e.sender);
         const options: Electron.SaveDialogOptions = {
-          title: "Speichern unter",
+          title: t("dialog.saveAs"),
           defaultPath: join(app.getPath("documents"), defaultName),
-          filters: [{ name: "ZIP-Datei (.zip)", extensions: ["zip"] }]
+          filters: [{ name: t("dialog.zipFilter"), extensions: ["zip"] }]
         };
         const r = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options);
         return r.canceled || !r.filePath ? undefined : r.filePath;

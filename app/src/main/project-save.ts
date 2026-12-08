@@ -1,11 +1,12 @@
+import { t } from "./i18n";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { buildExerciseZip, ExerciseError, openWorkspace, type Exercise } from "@jide/shared";
 import type { ProjectSaveResult } from "../shared-types/api";
 import type { GradedViewResult } from "./source";
 
-export const PROJECT_SAVE_NOT_ALLOWED_MESSAGE = "Speichern unter gibt es in der Prüfung nicht.";
-const UNKNOWN = "Diese Aufgabe gibt es nicht.";
+export const PROJECT_SAVE_NOT_ALLOWED_MESSAGE = (): string => t("msg.saveAsNotInExam");
+const UNKNOWN = (): string => t("msg.noSuchExercise");
 
 /** Default file name of the save dialog: the title with everything unsafe for a file name replaced, plus ".zip". */
 export function projectFileName(title: unknown): string {
@@ -44,9 +45,9 @@ async function currentFiles(ex: Exercise, d: ProjectSaveDeps): Promise<{ ok: tru
  * current code replaces the starter code). Refused in exam mode. Kept free of Electron so it can be tested.
  */
 export async function saveProject(id: unknown, d: ProjectSaveDeps): Promise<ProjectSaveResult> {
-  if (d.examMode()) return { ok: false, message: PROJECT_SAVE_NOT_ALLOWED_MESSAGE };
+  if (d.examMode()) return { ok: false, message: PROJECT_SAVE_NOT_ALLOWED_MESSAGE() };
   const ex = await d.find(id);
-  if (!ex) return { ok: false, message: UNKNOWN };
+  if (!ex) return { ok: false, message: UNKNOWN() };
   let bytes: Uint8Array;
   try {
     const current = await currentFiles(ex, d);
@@ -54,7 +55,7 @@ export async function saveProject(id: unknown, d: ProjectSaveDeps): Promise<Proj
     const testsYaml = await readFile(join(ex.dir, "tests.yaml"), "utf8").catch(() => undefined);
     bytes = buildExerciseZip(ex, current.files, testsYaml);
   } catch (e) {
-    return { ok: false, message: e instanceof ExerciseError ? e.message : "Deine Dateien konnten nicht gelesen werden." };
+    return { ok: false, message: e instanceof ExerciseError ? e.message : t("msg.filesUnreadable") };
   }
   const target = await d.pick(projectFileName(ex.title));
   if (target === undefined) return { ok: true, canceled: true };
@@ -62,7 +63,7 @@ export async function saveProject(id: unknown, d: ProjectSaveDeps): Promise<Proj
     await d.write(target, bytes);
   } catch (e) {
     const code = (e as NodeJS.ErrnoException).code;
-    return { ok: false, message: code ? `Die Datei konnte nicht gespeichert werden (${code}).` : "Die Datei konnte nicht gespeichert werden." };
+    return { ok: false, message: code ? t("msg.fileSaveFailedCode", { code }) : t("msg.fileSaveFailed") };
   }
   return { ok: true };
 }

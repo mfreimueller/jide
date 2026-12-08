@@ -7,6 +7,8 @@ export interface ExamConfig {
   handInPath: string;
   jdkPath: string | null;
   allowTests: boolean;
+  /** Fixed UI language of the exam; absent = system language and the student's own choice. */
+  language?: "de" | "en";
 }
 
 export const DEFAULT_HAND_IN_PATH = "P:\\";
@@ -28,6 +30,7 @@ const examSchema = z.strictObject(
       .default(DEFAULT_HAND_IN_PATH),
     jdkPath: z.string({ error: "jdkPath muss Text oder null sein" }).nullable().default(null),
     allowTests: z.boolean({ error: "allowTests muss true oder false sein" }).default(true),
+    language: z.enum(["de", "en"], { error: 'language muss "de" oder "en" sein' }).optional(),
   },
   { error: (iss) => unknownKeys(iss) ?? "exam.json muss ein Objekt sein" },
 );

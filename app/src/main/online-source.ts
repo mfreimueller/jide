@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { rm } from "node:fs/promises";
 import path from "node:path";
 import { GRADE_SYMBOLS, KINDS, loadExercise, saveFile, type Exercise, type ExerciseKind, type HandInFile, type StudentExerciseGroup, type StudentExerciseSummary, type TestSummary } from "@jide/shared";
@@ -7,12 +8,11 @@ import { isSafeExerciseId, needsDownload, PackageCache, restorableFiles } from "
 import type { RemoteHandIn } from "./handin-sync";
 import type { ExerciseSource, GradedViewResult, HandInOutcome, SourceEntry, SourceListing } from "./source";
 
-const GENERIC = "Das hat leider nicht geklappt.";
-export const GRADE_UNAVAILABLE_MESSAGE =
-  "Die Beurteilung ist gerade nicht verfügbar. Verbinde dich mit dem Internet und versuche es noch einmal.";
+const GENERIC = (): string => t("msg.genericFailure");
+export const GRADE_UNAVAILABLE_MESSAGE = (): string => t("msg.gradeUnavailable");
 
 function messageOf(e: unknown): string {
-  return e instanceof ApiError ? e.message : GENERIC;
+  return e instanceof ApiError ? e.message : GENERIC();
 }
 
 function toEntries(list: StudentExerciseSummary[]): SourceEntry[] {
@@ -71,7 +71,7 @@ export class OnlineSource implements ExerciseSource {
       } catch (e) {
         if (e instanceof ApiError && e.kind === "unauthorized") return { exercises: [], groups: [], errors: [], offline: false };
         if (e instanceof ApiError && e.kind === "offline") offline = true;
-        else errors.push(`Aufgabe „${ex.title}“: ${e instanceof ApiError ? e.message : "Das Paket ist ungültig."}`);
+        else errors.push(t("msg.exerciseError", { title: ex.title, message: e instanceof ApiError ? e.message : t("msg.packageInvalid") }));
       }
       // An exercise without any local package cannot be opened, so it is not offered.
       if (await this.cache.hasFolder(ex.id)) usable.push(ex);
@@ -130,7 +130,7 @@ export class OnlineSource implements ExerciseSource {
     } catch {
       // Do not leave a half-restored workspace behind: it would never be restored again.
       await rm(path.join(workspaceRoot, ex.id), { recursive: true, force: true });
-      return { ok: false, message: "Deine letzte Abgabe konnte nicht wiederhergestellt werden." };
+      return { ok: false, message: t("msg.restoreFailed") };
     }
     return { ok: true, submittedAt: latest.submittedAt, late: await this.lateOf(ex.id, latest.submittedAt) };
   }
@@ -167,7 +167,7 @@ export class OnlineSource implements ExerciseSource {
         // Only a cached grade that is still the one the list announces may be shown.
         const cached = await this.cache.readGrade(id);
         if (cached && cached.gradedAt === entry.grade.gradedAt) return { ok: true, grade: cached };
-        return { ok: false, message: GRADE_UNAVAILABLE_MESSAGE };
+        return { ok: false, message: GRADE_UNAVAILABLE_MESSAGE() };
       }
       return { ok: false, message: messageOf(e) };
     }

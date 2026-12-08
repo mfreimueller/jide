@@ -59,7 +59,7 @@ export async function launch(
 ): Promise<{ app: ElectronApplication; page: Page }> {
   const app = await electron.launch({
     args: [appDir, ...extraArgs],
-    env: { ...process.env, JIDE_USER_DATA_DIR: userDataDir ?? userData, JIDE_EXERCISES_DIR: examplesDir, ...extraEnv }
+    env: { ...process.env, JIDE_LANG: "de", JIDE_USER_DATA_DIR: userDataDir ?? userData, JIDE_EXERCISES_DIR: examplesDir, ...extraEnv }
   });
   running.push(app);
   const page = await app.firstWindow();

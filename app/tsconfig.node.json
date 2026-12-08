@@ -8,6 +8,6 @@
     "skipLibCheck": true,
     "types": ["node", "electron-vite/node"]
   },
-  "include": ["electron.vite.config.ts", "playwright.config.ts", "e2e/**/*", "src/main/**/*", "src/preload/**/*", "src/shared-types/**/*"],
+  "include": ["electron.vite.config.ts", "playwright.config.ts", "e2e/**/*", "src/main/**/*", "src/preload/**/*", "src/shared-types/**/*", "src/i18n/**/*"],
   "exclude": ["e2e/fixture/**/*"]
 }

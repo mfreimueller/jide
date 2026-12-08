@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { existsSync, rmSync } from "node:fs";
 import { cp, mkdtemp, rm } from "node:fs/promises";
@@ -92,7 +93,7 @@ function startProcess(sender: WebContents, runDir: string, mainClass: string): v
 
   proc.on("spawn", () => send({ runId: id, kind: "started" }));
   proc.on("error", (e: NodeJS.ErrnoException) => {
-    end("failed", null, e.code === "ENOENT" ? "Java wurde nicht gefunden." : "Das Programm konnte nicht gestartet werden.");
+    end("failed", null, e.code === "ENOENT" ? t("msg.javaNotFound") : t("msg.programStartFailed"));
   });
   proc.stdout.on("data", (d: Buffer) => batcher.push("stdout", d));
   proc.stderr.on("data", (d: Buffer) => batcher.push("stderr", d));
@@ -110,18 +111,18 @@ export function registerRunIpc(): void {
   });
 
   ipcMain.handle("jide:run", async (e, id: unknown, files: unknown): Promise<RunStartResult> => {
-    if (starting || active || isTesting()) return { ok: false, message: "Es läuft bereits ein Programm." };
+    if (starting || active || isTesting()) return { ok: false, message: t("msg.programRunning") };
     starting = true;
     syncBench();
     let runDir: string | undefined;
     try {
       const ex = await findExercise(id);
-      if (!ex) return { ok: false, message: "Diese Aufgabe gibt es nicht." };
-      if (ex.mainFile === undefined) return { ok: false, message: "Diese Aufgabe hat keine Hauptdatei und kann nicht ausgeführt werden." };
+      if (!ex) return { ok: false, message: t("msg.noSuchExercise") };
+      if (ex.mainFile === undefined) return { ok: false, message: t("msg.noMainFile") };
       // A fresh directory per run, so nothing of an earlier run is ever on the class path.
       runDir = await mkdtemp(join(tmpdir(), "jide-run-"));
       const req = buildRequest(ex, files, runDir);
-      if (!req) return { ok: false, message: "Ungültige Anfrage." };
+      if (!req) return { ok: false, message: t("msg.invalidRequest") };
       let result;
       try {
         result = await helper.compile(req);

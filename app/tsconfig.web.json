@@ -10,5 +10,5 @@
     "types": ["svelte", "vite/client"],
     "lib": ["ES2022", "DOM", "DOM.Iterable"]
   },
-  "include": ["src/renderer/src/**/*", "src/renderer/src/**/*.svelte", "src/shared-types/**/*"]
+  "include": ["src/renderer/src/**/*", "src/renderer/src/**/*.svelte", "src/shared-types/**/*", "src/i18n/**/*"]
 }

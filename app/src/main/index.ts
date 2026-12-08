@@ -11,8 +11,10 @@ import { attachMainWindow, focusMainWindow, listenForOpenUrl, queueStartupNotice
 import { registerExerciseIpc } from "./exercises";
 import { registerScratchIpc } from "./scratch-ipc";
 import { registerLinuxDeepLink, runCommand } from "./linux-deep-link";
-import { NO_SANDBOX_NOTICE, shouldWarnNoSandbox } from "./sandbox-notice";
+import { noSandboxNotice, shouldWarnNoSandbox } from "./sandbox-notice";
 import { installAppMenu } from "./menu";
+import { applyLanguage, onLanguageChange, registerLanguageIpc } from "./app-language";
+import { t } from "./i18n";
 import { registerOnlineIpc } from "./online";
 import { registerRunIpc } from "./run";
 import { registerTestIpc } from "./test";
@@ -83,7 +85,7 @@ function warnIfNoSandbox(): void {
   });
   if (!warn) return;
   console.log("[sandbox] running without the Chromium sandbox (--no-sandbox)");
-  queueStartupNotice(NO_SANDBOX_NOTICE);
+  queueStartupNotice(noSandboxNotice());
 }
 
 const FLUSH_TIMEOUT_MS = 5000;
@@ -95,9 +97,14 @@ app.on("before-quit", () => {
   quitRequested = true;
 });
 
+/** Title of the main window: "J;DE", in exam mode with the mode named. */
+function mainTitle(): string {
+  return examMode() ? t("window.examTitle") : "J;DE";
+}
+
 function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
-    ...baseWindowOptions(examMode() ? "J;DE – Prüfungsmodus" : "J;DE"),
+    ...baseWindowOptions(mainTitle()),
     width: 1280,
     height: 800,
     minWidth: 1024,
@@ -105,6 +112,10 @@ function createWindow(): BrowserWindow {
   });
   lockDownWindow(win);
   const contents = win.webContents; // the window's own property cannot be read once it is closed
+  const stopTitle = onLanguageChange(() => {
+    if (!win.isDestroyed()) win.setTitle(mainTitle());
+  });
+  win.once("closed", stopTitle);
 
   // Closing handshake: let the renderer save pending edits first.
   let flushing = false;
@@ -161,6 +172,10 @@ app.whenReady().then(async () => {
   // Before any window: the remembered Hell / Dunkel / System choice (default System).
   applyTheme(storedTheme());
   watchWindowBackground();
+  // The UI language: exam.json -> JIDE_LANG -> remembered choice -> system language -> German.
+  applyLanguage();
+  registerLanguageIpc();
+  onLanguageChange(installAppMenu);
   // Exam mode: exam.json is checked and the JDK is looked up before the helper can start.
   await initExam();
   registerProtocolClient();

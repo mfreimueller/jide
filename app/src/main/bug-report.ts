@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { release } from "node:os";
 import { readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
@@ -73,7 +74,7 @@ export function registerBugReportIpc(): void {
     const win = BrowserWindow.fromWebContents(e.sender) ?? undefined;
     const options = {
       defaultPath: join(app.getPath("documents"), reportFileName(defaultName)),
-      filters: [{ name: "Textdatei", extensions: ["txt"] }]
+      filters: [{ name: t("dialog.textFile"), extensions: ["txt"] }]
     };
     const r = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options);
     if (r.canceled || !r.filePath) return { ok: false, canceled: true };

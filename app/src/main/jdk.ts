@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -78,38 +79,38 @@ type Probe = { ok: true; java: string } | { ok: false; outcome: string };
 
 async function probe(exe: string, env: JdkEnv): Promise<Probe> {
   const r = await env.run(exe, JAVA_ARGS);
-  if (r.kind === "not-found") return { ok: false, outcome: "kein java gefunden" };
-  if (r.kind !== "output") return { ok: false, outcome: "konnte nicht gestartet werden" };
+  if (r.kind === "not-found") return { ok: false, outcome: t("msg.jdkNoJava") };
+  if (r.kind !== "output") return { ok: false, outcome: t("msg.jdkCannotStart") };
   const { home, major } = parseJavaProperties(r.text);
-  if (major === undefined || home === undefined) return { ok: false, outcome: "Java-Version nicht erkennbar" };
-  if (major < MIN_JAVA_MAJOR) return { ok: false, outcome: `Java ${major}, zu alt` };
+  if (major === undefined || home === undefined) return { ok: false, outcome: t("msg.jdkVersionUnknown") };
+  if (major < MIN_JAVA_MAJOR) return { ok: false, outcome: t("msg.jdkTooOld", { major }) };
   const javac = join(home, "bin", env.platform === "win32" ? "javac.exe" : "javac");
-  if (!env.exists(javac)) return { ok: false, outcome: "nur Java-Laufzeit (JRE), kein JDK" };
+  if (!env.exists(javac)) return { ok: false, outcome: t("msg.jdkJreOnly") };
   return { ok: true, java: exe };
 }
 
 /** A JDK root folder given by exam.json or JAVA_HOME. */
 async function probeRoot(root: string | null | undefined, env: JdkEnv): Promise<{ report: CandidateReport; java?: string }> {
-  if (!root) return { report: { outcome: "nicht gesetzt" } };
-  if (!env.exists(root)) return { report: { value: root, outcome: "Ordner nicht gefunden" } };
+  if (!root) return { report: { outcome: t("msg.jdkNotSet") } };
+  if (!env.exists(root)) return { report: { value: root, outcome: t("msg.jdkFolderMissing") } };
   const exe = join(root, "bin", env.platform === "win32" ? "java.exe" : "java");
-  if (!env.exists(exe)) return { report: { value: root, outcome: "kein java gefunden" } };
+  if (!env.exists(exe)) return { report: { value: root, outcome: t("msg.jdkNoJava") } };
   const p = await probe(exe, env);
-  return p.ok ? { report: { value: root, outcome: "gefunden" }, java: p.java } : { report: { value: root, outcome: p.outcome } };
+  return p.ok ? { report: { value: root, outcome: t("msg.jdkFound") }, java: p.java } : { report: { value: root, outcome: p.outcome } };
 }
 
 /**
  * Exam mode: jdkPath (exam.json) -> JAVA_HOME -> `java` on the PATH. The first candidate with
- * Java >= 25 and a javac wins; later candidates are not tried ("nicht geprüft").
+ * Java >= 25 and a javac wins; later candidates are not tried (t("msg.jdkNotChecked")).
  */
 export async function lookupJdk(env: JdkEnv): Promise<JdkLookup> {
-  const skipped: CandidateReport = { outcome: "nicht geprüft" };
+  const skipped: CandidateReport = { outcome: t("msg.jdkNotChecked") };
   const a = await probeRoot(env.jdkPath, env);
   if (a.java) return { java: a.java, jdkPath: a.report, javaHome: skipped, path: skipped };
   const b = await probeRoot(env.javaHome, env);
   if (b.java) return { java: b.java, jdkPath: a.report, javaHome: b.report, path: skipped };
   const c = await probe("java", env);
-  const path: CandidateReport = c.ok ? { outcome: "gefunden" } : { outcome: c.outcome };
+  const path: CandidateReport = c.ok ? { outcome: t("msg.jdkFound") } : { outcome: c.outcome };
   return { ...(c.ok ? { java: c.java } : {}), jdkPath: a.report, javaHome: b.report, path };
 }
 
