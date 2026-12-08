@@ -6,7 +6,9 @@ set -euo pipefail
 
 echo "==> Checking and building the teacher app"
 cd "$ROOT"
-npm ci
+# Only this workspace and its dependency: a full install would pull in the
+# desktop app's Electron tooling (and its deprecation warnings).
+npm ci -w @jide/teacher -w @jide/shared
 npm run typecheck -w @jide/teacher
 npm test -w @jide/teacher
 npm run build -w @jide/teacher

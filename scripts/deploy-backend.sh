@@ -9,7 +9,9 @@ SERVICE="jide-backend"
 
 echo "==> Checking and building the backend"
 cd "$ROOT"
-npm ci
+# Only this workspace and its dependency: a full install would pull in the
+# desktop app's Electron tooling (and its deprecation warnings).
+npm ci -w @jide/backend -w @jide/shared
 npm run typecheck -w @jide/backend
 npm test -w @jide/backend
 npm run build -w @jide/backend
