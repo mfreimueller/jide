@@ -1,5 +1,5 @@
 // Checks a runtime (default: app/build/jdk) the way students will use it:
-// German javac messages and German number formatting (needs jdk.localedata).
+// German javac messages and German number formatting (needs jdk.localedata), and English javac messages.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -29,4 +29,15 @@ try {
   err = String(e.stderr);
 }
 if (!/Symbol nicht gefunden/.test(err)) throw new Error("javac messages are not German:\n" + err);
-console.log("runtime OK: German locale formatting and javac messages");
+
+// English (the app language "en"): the base resources of jdk.compiler must be in the runtime, also on a German machine.
+let errEn = "";
+try {
+  execFileSync(java, ["-Duser.language=en", "-Duser.country=US", "-m", "jdk.compiler/com.sun.tools.javac.Main", "-d", dir, join(dir, "Bad.java")], {
+    encoding: "utf8", stdio: "pipe"
+  });
+} catch (e) {
+  errEn = String(e.stderr);
+}
+if (!/cannot find symbol/.test(errEn)) throw new Error("javac messages are not English:\n" + errEn);
+console.log("runtime OK: German locale formatting, German and English javac messages");
