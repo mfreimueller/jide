@@ -82,6 +82,7 @@ chmod 600 ~/jide-backend/.env
 ```
 
 ```ini
+NODE_ENV=production
 PORT=3001
 DATABASE_URL=mysql://<user>:<mysql password>@localhost:3306/<user>_jide
 PUBLIC_TEACHER_URL=https://<domain>
@@ -91,11 +92,19 @@ SMTP_PORT=587
 SMTP_USER=<sender>
 SMTP_PASS=<mailbox password>
 SMTP_FROM=<sender>
+# optional, shown with their defaults:
+TRUSTED_PROXY_HOPS=1
+LOGIN_PROVIDERS=email
+AUDIT_RETENTION_DAYS=180
 ```
 
 - `PUBLIC_TEACHER_URL` is where the sign-in link points to (the teacher app at the domain root).
 - `ALLOWED_ORIGINS` is a comma-separated list of browser origins that may call the API (CORS). The teacher app is served from the same origin as the API, so `https://<domain>` is enough for it. Restart the service after changing it.
 - `SMTP_HOST` is the host name of the Uberspace server (the one you SSH into). Leaving it empty makes the backend print mails to its log instead of sending them: development only.
+- `NODE_ENV=production` makes the backend refuse to start (with a message naming the missing variables) unless `DATABASE_URL`, `ALLOWED_ORIGINS`, `PUBLIC_TEACHER_URL`, `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM` are all set; without it, development fallbacks apply (and an empty `SMTP_HOST` prints mails to the log). Set it on the server.
+- `TRUSTED_PROXY_HOPS` is the number of reverse proxies between the internet and Node (default `1`). The backend takes the client address from `X-Forwarded-For`, counting that many entries from the right; it is used by the rate limits and the audit log. `0` ignores the header and uses the socket address. A value that is too low makes every client look like the proxy (the rate limits then count everyone together); one that is too high takes an entry the client may have forged (the limits can be bypassed). Check it as described under "Deploy checklist". Must be an integer >= 0.
+- `LOGIN_PROVIDERS` is a comma-separated list of teacher login methods (default `email`, the sign-in link). Only `email` exists in this repository; an unknown or duplicated id stops the backend at startup. See `backend/README.md` for adding a provider.
+- `AUDIT_RETENTION_DAYS` is how many days audit rows are kept (default `180`, integer >= 1). Older rows are deleted at startup and then hourly. See "Audit log" below.
 - `TEST_DATABASE_ADMIN_URL` is only for the tests and is not set on the server.
 
 ### 7. Service
@@ -132,7 +141,7 @@ From the repo root, on a machine that has SSH access:
 ./scripts/deploy-teacher.sh      # typecheck + tests, vite build, rsync build/ into the domain's document root
 ```
 
-Both scripts stop at the first failing check. The backend tests need the local MariaDB (`docker compose up -d`). The backend bundle is self-contained (`dist/index.js`, `dist/add_teacher.js`), so the server needs no `node_modules`. Migrations run when the service starts.
+Both scripts stop at the first failing check. The backend tests need the local MariaDB (`docker compose up -d`). The backend bundle is self-contained (`dist/index.js`, `dist/add_teacher.js`), so the server needs no `node_modules`. Migrations run when the service starts; 0014 (`teacher_identities`, every existing teacher gets an `email` identity) and 0015 (`audit_log`) need no manual step.
 
 Add the first teacher after the first backend deploy (accounts are created by hand, there is no sign-up):
 
@@ -142,12 +151,33 @@ cd ~/jide-backend
 node --env-file=.env dist/add_teacher.js you@example.org "Your Name"
 ```
 
+## Deploy checklist: proxy hops
+
+The default `TRUSTED_PROXY_HOPS=1` is only right if exactly one proxy sits in front of Node and appends the client address to `X-Forwarded-For`. Confirm this on your server before relying on it; do not assume it. One way:
+
+1. Temporarily add a line to the request handling that logs `c.req.header('x-forwarded-for')` and the socket address (a local, uncommitted change), or log the header in a throwaway proxy in front of a test port.
+2. Call the API from a machine whose public address you know, once plain and once with a forged header: `curl -H 'X-Forwarded-For: 1.2.3.4' https://<domain>/api/health`.
+3. With exactly one proxy hop, the logged header ends with your real address (a forged `1.2.3.4` stands further left). If the header is missing, `TRUSTED_PROXY_HOPS` must be `0`; if your address is followed by another entry, there are more hops and the value must match their number.
+4. Remove the logging again and set `TRUSTED_PROXY_HOPS` accordingly.
+
+Afterwards the `ip` column of the audit log should show real client addresses, not the proxy's.
+
 ## Verifying a deployment
 
 1. `curl https://<domain>/api/health` returns `{"status":"ok","db":"ok",...}`.
 2. `https://<domain>` shows the teacher login; reloading a deep link still works (the `.htaccess` rewrite).
 3. Request a sign-in link for the teacher you added. The mail arrives from `<sender>` and the link signs you in.
 4. If something fails: `supervisorctl status jide-backend` and `supervisorctl tail jide-backend`, or `tail ~/logs/supervisord.log`.
+
+## Audit log
+
+The backend writes security events (teacher sign-in link requests, logins, failed logins, logouts, rate-limit hits, student code resets, API key creation and revocation) to the table `audit_log`. Only the operator reads it, with SQL; there is no route and no UI. Tokens, codes, keys and link URLs are never stored. Example, failed teacher logins of the last 7 days:
+
+```bash
+mysql ${USER}_jide -e "SELECT created_at, ip, detail FROM audit_log WHERE event = 'teacher.login_failed' AND created_at > UTC_TIMESTAMP() - INTERVAL 7 DAY ORDER BY id DESC"
+```
+
+The list of events is in `backend/README.md`. The table holds IP addresses, so it is covered by the backup note below; it shrinks by itself after `AUDIT_RETENTION_DAYS`.
 
 ## Update
 
@@ -167,4 +197,5 @@ Restore into an empty database with `gunzip -c jide-<date>.sql.gz | mysql ${USER
 
 - **Browser shows a CORS error:** `ALLOWED_ORIGINS` must contain the origin exactly (scheme and host, no path, no trailing slash). Restart the service afterwards.
 - **Health check fails right after a deploy:** the service needs a few seconds to start and run migrations; look at `supervisorctl tail jide-backend`.
+- **Backend does not start, log says `Invalid configuration`:** the message names the problem (missing production variables, bad `TRUSTED_PROXY_HOPS`, `AUDIT_RETENTION_DAYS` or `LOGIN_PROVIDERS`). Fix `.env` and restart.
 - **Mail does not arrive:** check spam, then the service log for SMTP errors. The mailbox user and `SMTP_FROM` must be the same address.
