@@ -1,6 +1,6 @@
 import type { Context, Next } from 'hono';
 import { AppError } from '../errors.js';
-import { clientIp } from './http.js';
+import { rateLimitKey } from './http.js';
 
 // In-memory, fixed per process. Fine for a single Node process.
 const hits = new Map<string, number[]>();
@@ -27,7 +27,7 @@ export function resetRateLimits(): void {
 // `onLimited` runs when a request is refused (e.g. to write an audit row).
 export function rateLimit(name: string, max: number, windowMs: number, onLimited?: (c: Context) => void | Promise<void>) {
   return async (c: Context, next: Next) => {
-    if (!hit(`${name}:${clientIp(c)}`, max, windowMs)) {
+    if (!hit(`${name}:${rateLimitKey(c)}`, max, windowMs)) {
       await onLimited?.(c);
       throw new AppError(429, 'RATE_LIMITED', 'Too many requests. Please wait a moment.');
     }

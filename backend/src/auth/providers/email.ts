@@ -6,7 +6,7 @@ import { AppError } from '../../errors.js';
 import { config } from '../../config.js';
 import { audit, auditThrottled } from '../../lib/audit.js';
 import { hashToken } from '../../lib/hash.js';
-import { parseJson, clientIp } from '../../lib/http.js';
+import { parseJson, rateLimitKey } from '../../lib/http.js';
 import { sendMail } from '../../lib/mailer.js';
 import { hit, rateLimit } from '../../lib/rate_limit.js';
 import { generateToken } from '../../lib/token.js';
@@ -104,7 +104,7 @@ export const emailProvider: LoginProvider = {
     routes.post('/request-link', async (c) => {
       const { email } = await parseJson(c, requestSchema);
       // Limits apply whether or not the address exists, so they reveal nothing.
-      if (!hit(`link-ip:${clientIp(c)}`, 20, LINK_WINDOW_MS) || !hit(`link-email:${email}`, 5, LINK_WINDOW_MS)) {
+      if (!hit(`link-ip:${rateLimitKey(c)}`, 20, LINK_WINDOW_MS) || !hit(`link-email:${email}`, 5, LINK_WINDOW_MS)) {
         await auditThrottled(c, { actorType: 'anonymous', event: 'teacher.rate_limited', detail: { limiter: 'request-link' } });
         throw new AppError(429, 'RATE_LIMITED', 'Too many sign-in requests. Please try again in a few minutes.');
       }

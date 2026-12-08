@@ -1,3 +1,4 @@
+import { isIPv4, isIPv6 } from 'node:net';
 import { getConnInfo } from '@hono/node-server/conninfo';
 import type { Context } from 'hono';
 import type { ZodType } from 'zod';
@@ -33,6 +34,43 @@ export function clientIp(c: Context): string {
     if (entries.length >= hops) return entries[entries.length - hops]!;
   }
   return socketAddress(c) ?? 'unknown';
+}
+
+// Rate-limit bucket for an address. A home connection usually gets a whole IPv6 /64, so limits are keyed by
+// that prefix (canonical lowercase form); IPv4 and IPv4-mapped IPv6 stay per address; unparseable input is unchanged.
+export function ipBucket(ip: string): string {
+  const addr = ip.split('%')[0]!; // strip zone id
+  if (!isIPv6(addr)) return ip;
+  const groups = expandIpv6(addr);
+  if (!groups) return ip;
+  if (groups.slice(0, 5).every((g) => g === 0) && groups[5] === 0xffff) {
+    const [hi, lo] = [groups[6]!, groups[7]!];
+    return `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`;
+  }
+  return `${groups.slice(0, 4).map((g) => g.toString(16)).join(':')}::/64`;
+}
+
+export function rateLimitKey(c: Context): string {
+  return ipBucket(clientIp(c));
+}
+
+// Eight 16-bit groups of a valid IPv6 address (handles `::` and an embedded dotted IPv4 tail).
+function expandIpv6(addr: string): number[] | undefined {
+  let text = addr;
+  const lastColon = text.lastIndexOf(':');
+  const tail = text.slice(lastColon + 1);
+  if (isIPv4(tail)) {
+    const p = tail.split('.').map(Number);
+    text = `${text.slice(0, lastColon + 1)}${((p[0]! << 8) | p[1]!).toString(16)}:${((p[2]! << 8) | p[3]!).toString(16)}`;
+  }
+  const [head = '', rest, extra] = text.split('::');
+  if (extra !== undefined) return undefined;
+  const h = head ? head.split(':') : [];
+  const r = rest ? rest.split(':') : [];
+  const fill = rest === undefined ? 0 : 8 - h.length - r.length;
+  if (fill < 0 || (rest === undefined && h.length !== 8)) return undefined;
+  const all = [...h, ...Array<string>(fill).fill('0'), ...r].map((g) => parseInt(g, 16));
+  return all.length === 8 && all.every((g) => Number.isInteger(g)) ? all : undefined;
 }
 
 function socketAddress(c: Context): string | undefined {

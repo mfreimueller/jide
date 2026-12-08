@@ -3,7 +3,7 @@ import { getDb } from '../db/connection.js';
 import { AppError } from '../errors.js';
 import { auditThrottled } from '../lib/audit.js';
 import { normaliseCode } from '../lib/access_code.js';
-import { clientIp } from '../lib/http.js';
+import { rateLimitKey } from '../lib/http.js';
 import { recordFailure, tooManyFailures } from '../lib/rate_limit.js';
 import { bearerToken } from './teacher_auth.js';
 
@@ -28,7 +28,7 @@ const INVALID_CODE = 'Dieser Code ist ungültig. Bitte prüfe ihn oder frage dei
 
 /** Resolves a raw code to its student; 401 for unknown codes or archived courses. Rate-limited per IP. */
 export async function authenticateStudent(c: Context, rawCode: string | null | undefined): Promise<Student> {
-  const key = `student:${clientIp(c)}`;
+  const key = `student:${rateLimitKey(c)}`;
   const code = rawCode ? normaliseCode(rawCode) : null;
   const rows = code
     ? await getDb()<(Student & { archived: number })[]>`

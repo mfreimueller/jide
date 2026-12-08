@@ -1,6 +1,6 @@
 import type { Context } from 'hono';
 import { getDb } from '../db/connection.js';
-import { clientIp } from './http.js';
+import { clientIp, rateLimitKey } from './http.js';
 import { hit } from './rate_limit.js';
 
 export type AuditEvent =
@@ -33,7 +33,7 @@ const THROTTLE_MS = 60_000;
  */
 export async function auditThrottled(c: Context, entry: AuditEntry): Promise<void> {
   const limiter = typeof entry.detail?.limiter === 'string' ? entry.detail.limiter : '';
-  if (!hit(`audit:${entry.event}:${limiter}:${clientIp(c)}`, 1, THROTTLE_MS)) return;
+  if (!hit(`audit:${entry.event}:${limiter}:${rateLimitKey(c)}`, 1, THROTTLE_MS)) return;
   await audit(c, entry);
 }
 

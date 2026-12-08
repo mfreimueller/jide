@@ -70,7 +70,7 @@ Then request a sign-in link via `POST /api/teacher/auth/request-link`; the link 
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `TRUSTED_PROXY_HOPS` | `1` | Reverse proxies in front of Node. The client address (rate limits, audit log) is the `X-Forwarded-For` entry that many places from the right; `0` uses the socket address. Integer >= 0. |
+| `TRUSTED_PROXY_HOPS` | `1` | Reverse proxies in front of Node. The client address (rate limits, audit log) is the `X-Forwarded-For` entry that many places from the right; `0` uses the socket address. Integer >= 0. Rate limits count IPv6 clients per /64 block (a home connection gets a whole /64); IPv4 stays per address. The audit log keeps the full address. |
 | `LOGIN_PROVIDERS` | `email` | See below. |
 | `AUDIT_RETENTION_DAYS` | `180` | See "Audit log". |
 
