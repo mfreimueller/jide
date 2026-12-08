@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "./translate";
   import type { TestResult } from "../../../shared-types/api";
   import ContainsView from "./ContainsView.svelte";
   import TestBox from "./TestBox.svelte";
@@ -21,7 +22,7 @@
     onopenat
   }: {
     last: { results: TestResult[]; summary: { passed: number; total: number } } | undefined;
-    /** The "Zeile N" link of an error message was clicked. */
+    /** The "line N" link of an error message was clicked. */
     onopenat: (line: number) => void;
   } = $props();
 
@@ -48,7 +49,7 @@
 <div class="tests" data-testid="tests">
   {#if last}
     <div class="banner" class:ok class:warn={!ok} data-testid="tests-banner">
-      <span>{ok ? "✓" : "!"}</span>{ok ? MSG_TESTS_OK : MSG_TESTS_FAILED}
+      <span>{ok ? "✓" : "!"}</span>{ok ? MSG_TESTS_OK() : MSG_TESTS_FAILED()}
       <span class="spacer"></span>
       <span class="count">{countLabel(last.summary)}</span>
     </div>
@@ -71,30 +72,30 @@
           </button>
           {#if r.message}
             <div class="msgline" data-testid="test-message">
-              {#if parts}{parts.before}<button class="lineref" data-testid="test-line-link" onclick={() => onopenat(r.line!)}>Zeile {r.line}</button>{parts.after}{:else}{r.message}{/if}
+              {#if parts}{parts.before}<button class="lineref" data-testid="test-line-link" onclick={() => onopenat(r.line!)}>{t("ui.diff.lineWord", { line: r.line! })}</button>{parts.after}{:else}{r.message}{/if}
             </div>
           {/if}
           {#if r.hint}<div class="tnote" data-testid="test-hint">{r.hint}</div>{/if}
           {#if open}
             <div class="more" data-testid="test-more">
               {#if r.input !== undefined}
-                {#if hasInput}<TestBox label="EINGABE" lines={textLines(r.input ?? "")} />{/if}
+                {#if hasInput}<TestBox label={t("ui.tests.labelInput")} lines={textLines(r.input ?? "")} />{/if}
                 {#if hasLineDiff(r)}
                   <TestDiff actual={r.actual ?? ""} expected={r.expected ?? ""} match={r.match} />
                 {:else if isContainsFail(r)}
                   <ContainsView expected={r.expected ?? ""} actual={r.actual ?? ""} />
                 {:else if r.status === "passed"}
-                  <TestBox label="DEINE AUSGABE" variant="head" placeholder="(keine Ausgabe)" lines={textLines(r.actual ?? "")} />
+                  <TestBox label={t("ui.tests.labelOutput")} variant="head" placeholder={t("ui.tests.noOutput")} lines={textLines(r.actual ?? "")} />
                 {/if}
               {:else if r.call !== undefined}
-                <TestBox label="AUFRUF" lines={textLines(r.call)} />
+                <TestBox label={t("ui.tests.labelCall")} lines={textLines(r.call)} />
                 {#if hasLineDiff(r)}
                   <TestDiff actual={r.actual ?? ""} expected={r.expected ?? ""} match={r.match} />
                 {:else if r.status === "passed"}
-                  <TestBox label="DEIN ERGEBNIS" variant="head" placeholder="(keine Ausgabe)" lines={textLines(r.actual ?? "")} />
+                  <TestBox label={t("ui.tests.labelResult")} variant="head" placeholder={t("ui.tests.noOutput")} lines={textLines(r.actual ?? "")} />
                 {/if}
               {:else if r.code !== undefined}
-                <TestBox label="PRÜFUNG" lines={textLines(r.code)} />
+                <TestBox label={t("ui.tests.labelCheck")} lines={textLines(r.code)} />
               {/if}
             </div>
           {/if}
@@ -102,7 +103,7 @@
       </div>
     {/each}
   {:else}
-    <p class="empty">Noch nicht getestet.</p>
+    <p class="empty">{t("ui.tests.notTested")}</p>
   {/if}
 </div>
 

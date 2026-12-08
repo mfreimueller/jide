@@ -1,5 +1,6 @@
 <!-- Popup after a call returned an object that is not on the bench (Figma 40 / 40d, lower right). -->
 <script lang="ts">
+  import { t } from "./translate";
   import BenchKeep from "./BenchKeep.svelte";
   import type { ReturnedObject } from "./bench.svelte";
 
@@ -30,18 +31,18 @@
 
 <svelte:window onkeydown={onKey} onpointerdown={onDown} />
 
-<div class="popup" bind:this={root} role="dialog" aria-label="Zurückgegebenes Objekt" data-testid="bench-result">
+<div class="popup" bind:this={root} role="dialog" aria-label={t("ui.result.label")} data-testid="bench-result">
   <div class="call" data-testid="bench-result-call">{returned.call}</div>
   <div class="line">
-    hat ein Objekt zurückgegeben:
+    {t("ui.result.returned")}
     <span class="pill" data-testid="bench-result-class">{returned.className}</span>
   </div>
   {#if naming}
     <BenchKeep className={returned.className} {taken} {onKeep} onCancel={() => (naming = false)} />
   {:else}
     <div class="actions">
-      <button class="btn" onclick={onInspect} data-testid="bench-result-inspect">Inspizieren</button>
-      <button class="btn primary" onclick={() => (naming = true)} data-testid="bench-result-keep">Auf Objektbank legen</button>
+      <button class="btn" onclick={onInspect} data-testid="bench-result-inspect">{t("ui.result.inspect")}</button>
+      <button class="btn primary" onclick={() => (naming = true)} data-testid="bench-result-keep">{t("ui.inspector.keep")}</button>
     </div>
   {/if}
 </div>

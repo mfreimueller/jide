@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "./translate";
   import { MSG_NOTE_CONTAINS, visibleBreaks } from "./diff-view";
 
   // M16: failed `match: contains` test: expected text next to the whole output, no per-line comparison.
@@ -6,11 +7,11 @@
 </script>
 
 <div class="contains" data-testid="test-contains">
-  <div class="head">ERWARTET (KOMMT VOR)</div>
-  <div class="head">DEINE AUSGABE</div>
+  <div class="head">{t("ui.tests.labelExpectedContains")}</div>
+  <div class="head">{t("ui.tests.labelOutput")}</div>
   <div class="cell" data-testid="contains-expected">{#each visibleBreaks(expected) as s}<span class={s.kind}>{s.text}</span>{/each}</div>
   <div class="cell" data-testid="contains-actual">{#each visibleBreaks(actual) as s}<span class={s.kind}>{s.text}</span>{/each}</div>
-  <div class="note" data-testid="test-note">{MSG_NOTE_CONTAINS}</div>
+  <div class="note" data-testid="test-note">{MSG_NOTE_CONTAINS()}</div>
 </div>
 
 <style>

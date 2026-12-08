@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "./translate";
   import { onDestroy, onMount } from "svelte";
   import type { PanelInit, PanelState } from "../../../shared-types/panel-messages";
   import Console from "./Console.svelte";
@@ -29,9 +30,9 @@
   onDestroy(() => term.dispose());
 </script>
 
-<PanelFrame panel="console" title="Konsole" dark>
+<PanelFrame panel="console" title={t("panel.console")} dark>
   {#snippet extras()}
-    <button class="btn ghost clear" onclick={() => window.jide.panels.toOwner({ kind: "clear-console" })} data-testid="clear-console">Leeren</button>
+    <button class="btn ghost clear" onclick={() => window.jide.panels.toOwner({ kind: "clear-console" })} data-testid="clear-console">{t("ui.console.clear")}</button>
   {/snippet}
   <Console {term} visible={true} />
 </PanelFrame>

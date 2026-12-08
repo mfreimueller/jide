@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "./translate";
   import { onMount } from "svelte";
   import iconUrl from "../assets/icon.svg";
   import type { StudentInfo } from "../../../shared-types/api";
@@ -45,7 +46,7 @@
       if (r.ok) onLoggedIn(r.student);
       else error = r.message;
     } catch {
-      error = "Das hat leider nicht geklappt.";
+      error = t("msg.genericFailure");
     } finally {
       busy = false;
       input?.focus();
@@ -58,13 +59,13 @@
     <form class="card" onsubmit={submit}>
       <div class="logo"><img class="logo-mark" src={iconUrl} alt="" />J;DE</div>
       <div class="intro">
-        <h1>Willkommen!</h1>
+        <h1>{t("ui.login.welcome")}</h1>
         <p class="muted">
-          Gib deinen persönlichen Code ein. Du findest ihn auf dem Zettel, den du von deiner Lehrkraft bekommen hast.
+          {t("ui.login.intro")}
         </p>
       </div>
       <div class="field">
-        <label class="label" for="code">Dein Code</label>
+        <label class="label" for="code">{t("ui.login.codeLabel")}</label>
         <div class="codeinput" data-testid="code-boxes">
           {#each chars as c, i (i)}
             <div class="codebox" class:focus={i === Math.min(code.length, LENGTH - 1)}>{c}</div>
@@ -78,7 +79,7 @@
             autocomplete="off"
             autocapitalize="characters"
             spellcheck="false"
-            aria-label="Dein Code"
+            aria-label={t("ui.login.codeLabel")}
             data-testid="code-input"
             oninput={onInput}
           />
@@ -89,14 +90,14 @@
       {:else if notice}
         <p class="notice" role="alert" data-testid="login-notice">{notice}</p>
       {/if}
-      <button class="btn primary big" type="submit" disabled={!ready}>Anmelden</button>
+      <button class="btn primary big" type="submit" disabled={!ready}>{t("ui.login.submit")}</button>
       <p class="small">
-        Code verloren? Frag deine Lehrkraft – sie kann dir einen neuen geben. Du musst den Code nur einmal eingeben.
+        {t("ui.login.lost")}
       </p>
       {#if onScratch}
-        <div class="or" aria-hidden="true"><span>oder</span></div>
-        <button class="btn big full" type="button" onclick={onScratch} data-testid="open-scratch">Ohne Code: Scratch öffnen</button>
-        <p class="small center">In Scratch schreibst du eigene Programme. Sie bleiben nur auf diesem Laptop und werden nicht abgegeben.</p>
+        <div class="or" aria-hidden="true"><span>{t("ui.login.or")}</span></div>
+        <button class="btn big full" type="button" onclick={onScratch} data-testid="open-scratch">{t("ui.login.scratch")}</button>
+        <p class="small center">{t("ui.login.scratchHint")}</p>
       {/if}
     </form>
   </div>

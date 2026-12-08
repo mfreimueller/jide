@@ -1,4 +1,5 @@
 import type { ReferenceExercise, ReferenceStatus } from "../../../shared-types/api";
+import { t } from "./translate";
 
 /** Tab key of a file of another exercise opened to look at (M17); never a file path of the open exercise. */
 export const REFERENCE_PREFIX = "ref:";
@@ -8,27 +9,27 @@ export function referenceKey(exerciseId: string, path: string): string {
 }
 
 /** Status inside the blue line above the code: "(abgegeben)". */
-export const STATUS_WORD: Record<ReferenceStatus, string> = {
-  abgegeben: "abgegeben",
-  beurteilt: "beurteilt",
-  "in-arbeit": "in Arbeit"
+export const STATUS_WORD: Record<ReferenceStatus, () => string> = {
+  abgegeben: () => t("ui.reference.wordSubmitted"),
+  beurteilt: () => t("ui.reference.wordGraded"),
+  "in-arbeit": () => t("ui.reference.wordInProgress")
 };
 
 /** Chip in the picker (the same words as the exercise list). */
-export const STATUS_CHIP: Record<ReferenceStatus, { text: string; tone: "abgegeben" | "beurteilt" | "in-arbeit" }> = {
-  abgegeben: { text: "Abgegeben", tone: "abgegeben" },
-  beurteilt: { text: "Beurteilt", tone: "beurteilt" },
-  "in-arbeit": { text: "In Arbeit", tone: "in-arbeit" }
+export const STATUS_CHIP: Record<ReferenceStatus, () => { text: string; tone: "abgegeben" | "beurteilt" | "in-arbeit" }> = {
+  abgegeben: () => ({ text: t("ui.reference.chipSubmitted"), tone: "abgegeben" }),
+  beurteilt: () => ({ text: t("ui.reference.chipGraded"), tone: "beurteilt" }),
+  "in-arbeit": () => ({ text: t("ui.reference.chipInProgress"), tone: "in-arbeit" })
 };
 
 /** "Nur zum Ansehen – aus „<Aufgabe>“ (<status>). Kopieren geht, ändern nicht." */
 export function referenceInfo(title: string, status: ReferenceStatus | null): string {
-  return `Nur zum Ansehen – aus „${title}“${status ? ` (${STATUS_WORD[status]})` : ""}. Kopieren geht, ändern nicht.`;
+  return status ? t("ui.reference.infoStatus", { title, status: STATUS_WORD[status]() }) : t("ui.reference.info", { title });
 }
 
 /** Second line of a file row in the Dateien panel: aus „<Aufgabe>“. */
 export function referenceFrom(title: string): string {
-  return `aus „${title}“`;
+  return t("ui.reference.from", { title });
 }
 
 /** The tab that takes over when `closed` is closed: its left neighbour, or the first remaining one; undefined if none is left. */

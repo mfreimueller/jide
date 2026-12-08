@@ -1,7 +1,8 @@
 // Hiding exercises in the student's list (M9 T54). Pure rules; the choice is stored per account in main (hidden-store.ts).
 import { formatDate, isPast } from "./datetime";
 import type { ExerciseGroup, ExerciseSummary } from "./api";
-import { OTHER_EXERCISES_TITLE } from "./grouping";
+import { otherExercisesTitle } from "./grouping";
+import { t } from "../renderer/src/lib/translate";
 
 /** What the student chose for one exercise. No entry = automatic rule. */
 export type HideMode = "hidden" | "shown";
@@ -34,23 +35,23 @@ export type HiddenKind = "graded" | "handed-in" | "late" | "other";
 
 /** Row subtitle (after the group name) and which chip the row shows. */
 export function hiddenState(ex: ExerciseSummary): { kind: HiddenKind; text: string } {
-  if (ex.grade) return { kind: "graded", text: `beurteilt ${formatDate(ex.grade.gradedAt)}` };
+  if (ex.grade) return { kind: "graded", text: t("ui.hiding.graded", { date: formatDate(ex.grade.gradedAt) }) };
   if (ex.status === "abgegeben" || ex.submittedAt) {
-    return { kind: "handed-in", text: ex.submittedAt ? `abgegeben ${formatDate(ex.submittedAt)}` : "abgegeben" };
+    return { kind: "handed-in", text: ex.submittedAt ? t("ui.hiding.submittedOn", { date: formatDate(ex.submittedAt) }) : t("ui.hiding.submitted") };
   }
-  if (ex.deadline && isPast(ex.deadline)) return { kind: "late", text: `Frist vorbei ${formatDate(ex.deadline)}` };
+  if (ex.deadline && isPast(ex.deadline)) return { kind: "late", text: t("ui.hiding.late", { date: formatDate(ex.deadline) }) };
   return { kind: "other", text: "" };
 }
 
 export function hiddenSubtitle(ex: ExerciseSummary, groups: ExerciseGroup[]): string {
-  const group = groups.find((g) => g.id === ex.groupId)?.name ?? OTHER_EXERCISES_TITLE;
+  const group = groups.find((g) => g.id === ex.groupId)?.name ?? otherExercisesTitle();
   const state = hiddenState(ex).text;
   return state ? `${group} · ${state}` : group;
 }
 
 /** "5 Aufgaben" / "1 Aufgabe". */
 export function hiddenCount(n: number): string {
-  return `${n} ${n === 1 ? "Aufgabe" : "Aufgaben"}`;
+  return n === 1 ? t("ui.hiding.countOne") : t("ui.hiding.countMany", { n });
 }
 
 /** The hidden exercises in the order of the server list (newest first). Scratch items never. */

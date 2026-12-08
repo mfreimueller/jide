@@ -1,5 +1,6 @@
-// Text typed into the bench dialogs -> typed BenchArg (M15 T76). Pure; German inline errors.
+// Text typed into the bench dialogs -> typed BenchArg (M15 T76). Pure; inline errors in the app language.
 import type { BenchArg, BenchObject } from "../../../shared-types/bench";
+import { t } from "./translate";
 
 export type ParsedArg = { ok: true; arg: BenchArg } | { ok: false; error: string };
 
@@ -53,17 +54,17 @@ function category(type: string): { cat: Category; primitive: boolean; range?: st
 const err = (error: string): ParsedArg => ({ ok: false, error });
 
 function parseInteger(text: string, kind: "int" | "long", rangeType: string): ParsedArg {
-  if (!/^[+-]?\d+$/.test(text)) return err("Ganze Zahl erwartet, z. B. 42.");
+  if (!/^[+-]?\d+$/.test(text)) return err(t("ui.benchArg.intExpected"));
   const [min, max] = INT_RANGE[rangeType] ?? INT_RANGE[kind]!;
   const n = BigInt(text.replace(/^\+/, ""));
-  if (n < min || n > max) return err(`Die Zahl passt nicht in ${rangeType} (erlaubt: ${min} bis ${max}).`);
+  if (n < min || n > max) return err(t("ui.benchArg.intRange", { type: rangeType, min: String(min), max: String(max) }));
   return { ok: true, arg: { kind, value: Number(n) } };
 }
 
 function parseDecimal(text: string, kind: "double" | "float"): ParsedArg {
-  if (!/^[+-]?(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?$/.test(text)) return err("Zahl erwartet, z. B. 100,5 oder 100.5.");
+  if (!/^[+-]?(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?$/.test(text)) return err(t("ui.benchArg.decimalExpected"));
   const n = Number(text.replace(",", "."));
-  if (!Number.isFinite(n) || (kind === "float" && Math.abs(n) > FLOAT_MAX)) return err(`Die Zahl ist zu groß für ${kind}.`);
+  if (!Number.isFinite(n) || (kind === "float" && Math.abs(n) > FLOAT_MAX)) return err(t("ui.benchArg.decimalTooBig", { type: kind }));
   return { ok: true, arg: { kind, value: n } };
 }
 
@@ -83,38 +84,38 @@ function readEscape(s: string, i: number): { ch: string; len: number } | undefin
 }
 
 function parseChar(text: string): ParsedArg {
-  const hint = "Ein Zeichen muss in Apostrophen stehen, z. B. 'a'.";
+  const hint = t("ui.benchArg.charHint");
   if (text.length < 2 || !text.startsWith("'") || !text.endsWith("'")) return err(hint);
   const inner = text.slice(1, -1);
-  if (inner === "") return err("Zwischen den Apostrophen fehlt ein Zeichen, z. B. 'a'.");
+  if (inner === "") return err(t("ui.benchArg.charEmpty"));
   let ch: string;
   if (inner.startsWith("\\")) {
     const e = readEscape(inner, 1);
-    if (!e || 1 + e.len !== inner.length) return err(`Unbekannte Schreibweise ${inner}. Erlaubt sind z. B. '\\n', '\\t', '\\'' und '\\\\'.`);
+    if (!e || 1 + e.len !== inner.length) return err(t("ui.benchArg.charEscape", { text: inner }));
     ch = e.ch;
   } else {
-    if ([...inner].length !== 1) return err("Hier ist genau ein Zeichen erlaubt, z. B. 'a'.");
-    if (inner === "'") return err("Ein Apostroph wird als '\\'' geschrieben.");
+    if ([...inner].length !== 1) return err(t("ui.benchArg.charOne"));
+    if (inner === "'") return err(t("ui.benchArg.charApostrophe"));
     ch = inner;
   }
   return { ok: true, arg: { kind: "char", value: ch } };
 }
 
 function parseString(text: string): ParsedArg {
-  if (!text.startsWith('"')) return err(`Text muss in Anführungszeichen stehen, z. B. "${text.trim() === "" ? "Ben" : text}".`);
+  if (!text.startsWith('"')) return err(t("ui.benchArg.stringQuotes", { example: text.trim() === "" ? "Ben" : text }));
   let out = "";
   let i = 1;
   while (i < text.length) {
     const c = text[i]!;
     if (c === '"') {
-      if (i !== text.length - 1) return err('Ein Anführungszeichen im Text schreibst du als \\".');
+      if (i !== text.length - 1) return err(t("ui.benchArg.stringQuoteInside"));
       return { ok: true, arg: { kind: "string", value: out } };
     }
     if (c === "\\") {
       const e = readEscape(text, i + 1);
       if (!e) {
         const bad = text.slice(i, i + 2);
-        return err(`Unbekannte Schreibweise ${bad}. Erlaubt sind \\" \\\\ \\n und \\t.`);
+        return err(t("ui.benchArg.stringEscape", { text: bad }));
       }
       out += e.ch;
       i += 1 + e.len;
@@ -123,15 +124,15 @@ function parseString(text: string): ParsedArg {
     out += c;
     i++;
   }
-  return err("Am Ende fehlt ein Anführungszeichen.");
+  return err(t("ui.benchArg.stringEnd"));
 }
 
 function parseObjectName(text: string, objects: readonly BenchObject[]): ParsedArg {
   const o = objects.find((x) => x.name === text);
   if (o) return { ok: true, arg: { kind: "ref", value: o.ref } };
-  if (/^[\p{L}_$][\p{L}\p{N}_$]*$/u.test(text)) return err(`Auf der Objektbank gibt es kein Objekt „${text}“.`);
+  if (/^[\p{L}_$][\p{L}\p{N}_$]*$/u.test(text)) return err(t("ui.benchArg.objectUnknown", { name: text }));
   const example = objects[0]?.name ?? "konto1";
-  return err(`Hier wird der Name eines Objekts von der Objektbank erwartet, z. B. ${example}, oder null.`);
+  return err(t("ui.benchArg.objectExpected", { example }));
 }
 
 /** Tries the literal kinds for an `Object` parameter. */
@@ -154,10 +155,10 @@ function parseAny(text: string, objects: readonly BenchObject[]): ParsedArg {
 export function parseArg(input: string, type: string, objects: readonly BenchObject[]): ParsedArg {
   const text = input.trim();
   const { cat, primitive, range } = category(type);
-  if (text === "") return err("Bitte gib einen Wert ein.");
-  if (cat === "array") return err(`Für ${type} kann man hier noch nichts eingeben.`);
+  if (text === "") return err(t("ui.benchArg.valueRequired"));
+  if (cat === "array") return err(t("ui.benchArg.arrayUnsupported", { type }));
   if (text === "null") {
-    return primitive ? err(`null geht hier nicht: ${type} ist ein einfacher Datentyp und braucht einen Wert.`) : { ok: true, arg: { kind: "null" } };
+    return primitive ? err(t("ui.benchArg.nullPrimitive", { type })) : { ok: true, arg: { kind: "null" } };
   }
   switch (cat) {
     case "int":
@@ -167,7 +168,7 @@ export function parseArg(input: string, type: string, objects: readonly BenchObj
     case "float":
       return parseDecimal(text, cat);
     case "boolean":
-      return text === "true" || text === "false" ? { ok: true, arg: { kind: "boolean", value: text === "true" } } : err("true oder false erwartet (klein geschrieben).");
+      return text === "true" || text === "false" ? { ok: true, arg: { kind: "boolean", value: text === "true" } } : err(t("ui.benchArg.booleanExpected"));
     case "char":
       return parseChar(text);
     case "string":

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "./translate";
   import { onMount, untrack } from "svelte";
   import type { ClassPositions } from "../../../shared-types/class-positions";
   import { prunePositions } from "../../../shared-types/class-positions";
@@ -178,7 +179,7 @@
   }}
   onscroll={closeMenu}
 >
-  <svg width={size.width} height={size.height} role="group" aria-label="Klassendiagramm">
+  <svg width={size.width} height={size.height} role="group" aria-label={t("ui.classDiagram.label")}>
     <defs>
       <marker id="head-uses" class="head" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
         <path class="head-open" d="M1.5 1.5 L10 6 L1.5 10.5" />
@@ -214,7 +215,7 @@
           transform="translate({p.x} {p.y})"
           role="button"
           tabindex="0"
-          aria-label={stale ? `${c.name}, ${NOT_COMPILED_LABEL}` : c.name}
+          aria-label={stale ? `${c.name}, ${NOT_COMPILED_LABEL()}` : c.name}
           onpointerdown={(e) => onPointerDown(e, c.name)}
           onpointermove={onPointerMove}
           onpointerup={onPointerUp}
@@ -231,14 +232,14 @@
           <rect width={BOX_W} height={BOX_H} rx="6" />
           <text class="name" x={BOX_W / 2} y={stale ? BOX_H / 2 - 4 : BOX_H / 2 + 5} text-anchor="middle">{c.name}</text>
           {#if stale}
-            <text class="sub" x={BOX_W / 2} y={BOX_H / 2 + 15} text-anchor="middle">{NOT_COMPILED_LABEL}</text>
+            <text class="sub" x={BOX_W / 2} y={BOX_H / 2 + 15} text-anchor="middle">{NOT_COMPILED_LABEL()}</text>
           {/if}
         </g>
       {/if}
     {/each}
   </svg>
 </div>
-  <div class="legend" data-testid="class-legend">– – ▷ benutzt      ── ▷ erbt von</div>
+  <div class="legend" data-testid="class-legend">{t("ui.classDiagram.legend")}</div>
 </div>
 
 {#if menu && menuData}
@@ -247,13 +248,13 @@
   <div class="menu-backdrop" onpointerdown={closeMenu} oncontextmenu={(e) => (e.preventDefault(), closeMenu())}></div>
   <div class="menu" bind:this={menuEl} style:left="{menu.x}px" style:top="{menu.y}px" role="menu" data-testid="class-menu">
     {#if menuData.constructors.length > 0}
-      <div class="section" role="presentation">Objekt erzeugen</div>
+      <div class="section" role="presentation">{t("ui.classDiagram.createObject")}</div>
       {#each menuData.constructors as e (e.label)}
         <button class="item mono" role="menuitem" disabled={!onMember || !!memberDisabled} title={memberDisabled} onclick={() => choose(c, "constructor", e.member)} data-testid="class-menu-constructor">{e.label}</button>
       {/each}
     {/if}
     {#if menuData.statics.length > 0}
-      <div class="section" role="presentation">Statische Methoden</div>
+      <div class="section" role="presentation">{t("ui.classDiagram.statics")}</div>
       {#each menuData.statics as e (e.label)}
         <button class="item mono" role="menuitem" disabled={!onMember || !!memberDisabled} title={memberDisabled} onclick={() => choose(c, "static", e.member)} data-testid="class-menu-static">{e.label}</button>
       {/each}
@@ -261,7 +262,7 @@
     {#if menuData.constructors.length > 0 || menuData.statics.length > 0}
       <div class="sep" role="separator"></div>
     {/if}
-    <button class="item" role="menuitem" onclick={() => openInEditor(c)} data-testid="class-menu-open">Im Editor öffnen</button>
+    <button class="item" role="menuitem" onclick={() => openInEditor(c)} data-testid="class-menu-open">{t("ui.classDiagram.openInEditor")}</button>
   </div>
 {/if}
 

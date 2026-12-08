@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "./lib/translate";
   import { onMount } from "svelte";
   import { SvelteMap } from "svelte/reactivity";
   import type { AppNotice, AppSession, ExerciseList as ExerciseListData, NewerHandIn, OpenedExercise, OpenResult, SaveStatus, StudentInfo } from "../../shared-types/api";
@@ -44,7 +45,7 @@
       examExercises = list;
       examName = name;
     } catch {
-      examExercises = { exercises: [], groups: [], errors: ["Die Aufgaben konnten nicht geladen werden."], offline: false };
+      examExercises = { exercises: [], groups: [], errors: [t("ui.app.loadFailed")], offline: false };
       examName = null;
     }
   }
@@ -109,7 +110,7 @@
     try {
       show(await window.jide.resolveNewerHandIn(pending.id, choice));
     } catch {
-      error = "Das hat leider nicht geklappt.";
+      error = t("msg.genericFailure");
     } finally {
       newerHandIn = undefined;
       newerBusy = false;
@@ -151,7 +152,7 @@
       // Leave it as "← Aufgaben" does: save pending edits, stay if that fails.
       await sessions.get("current")?.flush();
       if (sessions.get("current") && !sessions.get("current")!.clean) {
-        notice = { kind: "error", text: "Deine Änderungen konnten nicht gespeichert werden. Versuch es gleich nochmal." };
+        notice = { kind: "error", text: t("ui.app.saveFailedRetry") };
         return;
       }
       exercise = undefined;
@@ -221,29 +222,29 @@
   {@const exam = session.exam}
   <div class="exam-root">
     {#if exam.status === "config-error"}
-      <ExamBar title="J;DE" info={`Programmordner: ${exam.programDir}`} />
+      <ExamBar title="J;DE" info={t("ui.exam.programFolder", { path: exam.programDir })} />
       <ExamProblem
-        heading="Die Prüfung kann nicht starten"
-        text="Die Datei exam.json ist fehlerhaft. Bitte gib deiner Lehrkraft Bescheid."
-        label="Fehler in exam.json"
+        heading={t("ui.exam.cannotStart")}
+        text={t("ui.exam.configBroken")}
+        label={t("ui.exam.configErrorLabel")}
         lines={[exam.message]}
         tone="error"
-        footer="Für die Lehrkraft: exam.json im Programmordner korrigieren und J;DE neu starten."
+        footer={t("ui.exam.configFooter")}
       />
     {:else}
       <ExamBar
         title={typeof examName === "string" ? examName : exam.title}
-        info={typeof examName === "string" ? "" : `Abgabelaufwerk: ${exam.handInPath} · kein Internet nötig`}
+        info={typeof examName === "string" ? "" : t("ui.exam.handInDrive", { path: exam.handInPath })}
         status={typeof examName === "string" ? saveStatusView(saveStatus, exam.handInPath) : undefined}
       />
       {#if exam.status === "no-jdk"}
         <ExamProblem
-          heading="Java 25 wurde nicht gefunden"
-          text="J;DE braucht ein JDK 25 oder neuer, um deine Programme zu übersetzen und auszuführen. Bitte gib deiner Lehrkraft Bescheid."
-          label="Gesucht in dieser Reihenfolge"
+          heading={t("ui.exam.noJdk")}
+          text={t("ui.exam.noJdkText")}
+          label={t("ui.exam.noJdkLabel")}
           lines={exam.searched}
           tone="neutral"
-          footer="Für die Lehrkraft: JAVA_HOME auf ein JDK 25 setzen oder jdkPath in exam.json eintragen, dann J;DE neu starten."
+          footer={t("ui.exam.noJdkFooter")}
         />
       {:else if examName === undefined || !examExercises}
         <!-- loading -->

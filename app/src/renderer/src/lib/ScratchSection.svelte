@@ -1,5 +1,6 @@
 <!-- The "Scratch" section of the exercise list: own programs without a server (Figma: Schüler-App 20-24). -->
 <script lang="ts">
+  import { t } from "./translate";
   import type { ExerciseSummary } from "../../../shared-types/api";
   import KindPill from "./KindPill.svelte";
   import { importedLine, scratchLine } from "./scratch-ui";
@@ -37,7 +38,7 @@
       if (!r.ok) importError = r.message;
       else if (!r.canceled) await onChanged();
     } catch {
-      importError = "Das hat leider nicht geklappt.";
+      importError = t("msg.genericFailure");
     } finally {
       importing = false;
     }
@@ -102,24 +103,24 @@
       }}
       data-testid="scratch-import"
     >
-      <span class="link">Aufgabe importieren …</span>
+      <span class="link">{t("ui.scratch.importExercise")}</span>
     </button>
     {#if importMenu}
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_interactive_supports_focus -->
       <div class="menu" role="menu" onclick={(e) => e.stopPropagation()}>
-        <button class="menu-item" role="menuitem" onclick={() => importExercise("folder")} data-testid="scratch-import-folder">Ordner wählen …</button>
-        <button class="menu-item" role="menuitem" onclick={() => importExercise("zip")} data-testid="scratch-import-zip">ZIP-Datei wählen …</button>
+        <button class="menu-item" role="menuitem" onclick={() => importExercise("folder")} data-testid="scratch-import-folder">{t("ui.scratch.chooseFolder")}</button>
+        <button class="menu-item" role="menuitem" onclick={() => importExercise("zip")} data-testid="scratch-import-zip">{t("ui.scratch.chooseZip")}</button>
       </div>
     {/if}
   </div>
   <button class="btn small" onclick={() => (dialog = { kind: "create" })} data-testid="scratch-new">
-    <span class="link">+ Neues Programm</span>
+    <span class="link">{t("ui.scratch.newProgram")}</span>
   </button>
 </div>
 {#if importError}
   <div class="import-error" role="alert" data-testid="scratch-import-error">
     <span>{importError}</span>
-    <button class="btn small" onclick={() => (importError = "")} data-testid="scratch-import-error-close">Schließen</button>
+    <button class="btn small" onclick={() => (importError = "")} data-testid="scratch-import-error-close">{t("ui.scratch.close")}</button>
   </div>
 {/if}
 
@@ -136,7 +137,7 @@
     <div class="menu-wrap">
       <button
         class="btn icon-btn"
-        aria-label="Mehr"
+        aria-label={t("ui.list.more")}
         aria-haspopup="menu"
         aria-expanded={menuFor === item.id}
         onclick={(e) => {
@@ -148,24 +149,24 @@
       {#if menuFor === item.id}
         <!-- svelte-ignore a11y_click_events_have_key_events, a11y_interactive_supports_focus -->
         <div class="menu" role="menu" onclick={(e) => e.stopPropagation()}>
-          <button class="menu-item" role="menuitem" onclick={() => show({ kind: "rename", item })} data-testid="scratch-rename">Umbenennen …</button>
-          <button class="menu-item danger" role="menuitem" onclick={() => show({ kind: "delete", item })} data-testid="scratch-delete">Löschen …</button>
+          <button class="menu-item" role="menuitem" onclick={() => show({ kind: "rename", item })} data-testid="scratch-rename">{t("ui.scratch.rename")}</button>
+          <button class="menu-item danger" role="menuitem" onclick={() => show({ kind: "delete", item })} data-testid="scratch-delete">{t("ui.scratch.delete")}</button>
         </div>
       {/if}
     </div>
-    <button class="btn primary" onclick={() => onOpen(item.id)} data-testid="scratch-open">Öffnen</button>
+    <button class="btn primary" onclick={() => onOpen(item.id)} data-testid="scratch-open">{t("ui.scratch.open")}</button>
   </div>
 {/each}
 {#if items.length === 0}
-  <p class="muted empty" data-testid="scratch-empty">Noch keine eigenen Programme.</p>
+  <p class="muted empty" data-testid="scratch-empty">{t("ui.scratch.empty")}</p>
 {/if}
 
 {#if dialog?.kind === "create"}
   <TextDialog
-    heading="Neues Programm"
-    text="Gib deinem Programm einen Namen. Es startet mit der Datei Main.java – weitere Klassen kannst du später dazugeben."
-    label="Name"
-    confirmLabel="Erstellen"
+    heading={t("ui.scratch.newTitle")}
+    text={t("ui.scratch.newText")}
+    label={t("ui.scratch.nameLabel")}
+    confirmLabel={t("ui.scratch.create")}
     onCancel={() => (dialog = undefined)}
     onSubmit={create}
     testid="scratch-dialog"
@@ -173,11 +174,11 @@
 {:else if dialog?.kind === "rename"}
   {@const item = dialog.item}
   <TextDialog
-    heading="Umbenennen"
+    heading={t("ui.scratch.renameTitle")}
     badge="✎"
-    label="Name"
+    label={t("ui.scratch.nameLabel")}
     value={item.title}
-    confirmLabel="Speichern"
+    confirmLabel={t("ui.scratch.save")}
     onCancel={() => (dialog = undefined)}
     onSubmit={(name) => rename(item, name)}
     testid="scratch-dialog"
@@ -185,11 +186,11 @@
 {:else if dialog?.kind === "delete"}
   {@const item = dialog.item}
   <TextDialog
-    heading={`„${item.title}“ löschen?`}
-    text="Das Programm und alle seine Dateien werden von diesem Laptop gelöscht."
+    heading={t("ui.scratch.deleteTitle", { title: item.title })}
+    text={t("ui.scratch.deleteText")}
     badge="!"
     tone="danger"
-    confirmLabel="Löschen"
+    confirmLabel={t("ui.scratch.deleteConfirm")}
     onCancel={() => (dialog = undefined)}
     onSubmit={() => remove(item)}
     testid="scratch-dialog"

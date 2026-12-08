@@ -1,5 +1,6 @@
 <!-- Exam mode: closing with changes that were not handed in (same look as HandInDialog). -->
 <script lang="ts">
+  import { t } from "./translate";
   let { onStay, onLeave }: { onStay: () => void; onLeave: () => void } = $props();
 </script>
 
@@ -8,12 +9,12 @@
 <div class="overlay" data-testid="close-dialog">
   <div class="dialog" role="alertdialog" aria-labelledby="cd-title" aria-describedby="cd-text">
     <div class="dialog-icon">!</div>
-    <h1 id="cd-title">Wirklich beenden?</h1>
-    <p class="muted" id="cd-text">Du hast deine letzten Änderungen noch nicht abgegeben.</p>
+    <h1 id="cd-title">{t("ui.close.title")}</h1>
+    <p class="muted" id="cd-text">{t("ui.close.text")}</p>
     <div class="dialog-actions">
       <!-- svelte-ignore a11y_autofocus -->
-      <button class="btn" onclick={onStay} autofocus data-testid="close-stay">Weiterarbeiten</button>
-      <button class="btn primary" onclick={onLeave} data-testid="close-leave">Trotzdem beenden</button>
+      <button class="btn" onclick={onStay} autofocus data-testid="close-stay">{t("ui.close.stay")}</button>
+      <button class="btn primary" onclick={onLeave} data-testid="close-leave">{t("ui.close.leave")}</button>
     </div>
   </div>
 </div>

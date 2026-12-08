@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "./translate";
   import { onMount } from "svelte";
   import ExamCard from "./ExamCard.svelte";
 
@@ -26,7 +27,7 @@
       {#each lines as line, i (i)}<div class="line">{line}</div>{/each}
     </div>
   </div>
-  <button class="btn big" type="button" onclick={() => window.jide.quit()}>J;DE beenden</button>
+  <button class="btn big" type="button" onclick={() => window.jide.quit()}>{t("ui.exam.quit")}</button>
 </ExamCard>
 
 <style>

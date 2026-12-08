@@ -65,8 +65,8 @@ describe("callTitle", () => {
 
 describe("benchDisabledReason", () => {
   it("a running program wins over a busy bench", () => {
-    expect(benchDisabledReason(true, true)).toBe(MSG_PROGRAM_RUNNING);
-    expect(benchDisabledReason(false, true)).toBe(MSG_BENCH_BUSY);
+    expect(benchDisabledReason(true, true)).toBe(MSG_PROGRAM_RUNNING());
+    expect(benchDisabledReason(false, true)).toBe(MSG_BENCH_BUSY());
     expect(benchDisabledReason(false, false)).toBeUndefined();
   });
 });

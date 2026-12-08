@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "./translate";
   import { onMount } from "svelte";
   import ExamCard from "./ExamCard.svelte";
   import { startFooter } from "./exam-ui";
@@ -17,7 +18,7 @@
     /** Number of exercises that loaded. */
     count: number;
     allowTests: boolean;
-    /** Loading errors of broken exercise folders (German). */
+    /** Loading errors of broken exercise folders. */
     errors: string[];
     onStart: (name: string) => Promise<string | undefined>;
   } = $props();
@@ -42,7 +43,7 @@
     try {
       error = (await onStart(name.trim())) ?? "";
     } catch {
-      error = "Das hat leider nicht geklappt.";
+      error = t("msg.genericFailure");
     } finally {
       busy = false;
     }
@@ -50,10 +51,10 @@
 </script>
 
 <ExamCard heading={title} footer={startFooter(count, allowTests)} testid="exam-start">
-  {#snippet intro()}Gib deinen Namen ein. Deine Arbeit wird laufend auf dein Abgabelaufwerk <strong>{handInPath}</strong> gesichert.{/snippet}
+  {#snippet intro()}{t("ui.exam.startIntroBefore")}<strong>{handInPath}</strong>{t("ui.exam.startIntroAfter")}{/snippet}
   <form class="form" onsubmit={submit}>
     <div class="field">
-      <label class="label" for="exam-name">Vor- und Nachname</label>
+      <label class="label" for="exam-name">{t("ui.exam.nameLabel")}</label>
       <input
         id="exam-name"
         bind:this={input}
@@ -73,7 +74,7 @@
         {#each errors as err, i (i)}<p>{err}</p>{/each}
       </div>
     {/if}
-    <button class="btn primary big" type="submit" disabled={!ready} data-testid="exam-start-button">Prüfung starten</button>
+    <button class="btn primary big" type="submit" disabled={!ready} data-testid="exam-start-button">{t("ui.exam.start")}</button>
   </form>
 </ExamCard>
 

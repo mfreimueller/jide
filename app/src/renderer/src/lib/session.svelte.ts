@@ -7,12 +7,13 @@ import { placeComments } from "../../../shared-types/grade";
 import { CommentZones } from "./line-comment-zones";
 import { CLASSES_TAB } from "./class-state";
 import { referenceKey, tabAfterClose } from "./reference-ui";
+import { t } from "./translate";
 
 export const AUTOSAVE_DELAY_MS = 800;
-export const READONLY_MESSAGE = "Diese Datei ist vorgegeben und kann nicht geändert werden.";
-export const GRADED_READONLY_MESSAGE = "Diese Abgabe ist beurteilt und kann nicht mehr geändert werden.";
+export const READONLY_MESSAGE = (): string => t("ui.editor.readonly");
+export const GRADED_READONLY_MESSAGE = (): string => t("ui.editor.readonlyGraded");
 
-export const REFERENCE_READONLY_MESSAGE = "Nur zum Ansehen – Kopieren geht, ändern nicht.";
+export const REFERENCE_READONLY_MESSAGE = (): string => t("ui.editor.readonlyReference");
 
 type Editor = monaco.editor.IStandaloneCodeEditor;
 
@@ -267,7 +268,7 @@ export class EditorSession {
     this.editor.updateOptions({
       readOnly: !this.isEditable(path),
       readOnlyMessage: {
-        value: this.isReference(path) ? REFERENCE_READONLY_MESSAGE : this.exercise.graded ? GRADED_READONLY_MESSAGE : READONLY_MESSAGE
+        value: this.isReference(path) ? REFERENCE_READONLY_MESSAGE() : this.exercise.graded ? GRADED_READONLY_MESSAGE() : READONLY_MESSAGE()
       }
     });
     if (this.zones && this.exercise.graded) {
@@ -366,7 +367,7 @@ export class EditorSession {
         try {
           result = await window.jide.saveFile(this.exercise.id, p, content);
         } catch {
-          result = { ok: false as const, message: "Die Datei konnte nicht gespeichert werden." };
+          result = { ok: false as const, message: t("ui.editor.saveFailed") };
         }
         this.inFlight--;
         if (result.ok) {

@@ -2,7 +2,7 @@ import { expect, test, type ElectronApplication, type Page } from "@playwright/t
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { card, examplesDir, exitApp, launch, newUserData, useTempApp } from "./helpers";
+import { card, examplesDir, exitApp, launch, newUserData, setEditorText, useTempApp } from "./helpers";
 
 useTempApp();
 
@@ -189,4 +189,39 @@ test("exam.json language de keeps German although the OS or the stored choice sa
   const labels = await menuLabels(app);
   expect(labels.view).toBe("Ansicht");
   expect(labels.language).toBeNull();
+});
+
+const SUMME_RIGHT = `void main() {
+    Scanner sc = new Scanner(System.in);
+    int a = sc.nextInt();
+    int b = sc.nextInt();
+    IO.println("Summe: " + (a + b));
+}
+`;
+
+test("English: exercise list, editor toolbar and a test result are translated", async () => {
+  const ud = newUserData();
+  storeLanguage(ud, "en");
+  const { app, page } = await launch(UNPINNED, ud);
+  const open = card(page, SUMME).getByRole("button", { name: /^(Open|Continue|View)$/ });
+  await expect(open).toBeVisible();
+  await open.click();
+  await expect(page.locator(".monaco-editor .view-lines:visible").first()).toBeVisible();
+  await expect(page.getByTestId("run")).toContainText("Run");
+  await expect(page.getByTestId("test")).toContainText("Test");
+  await expect(page.getByTestId("save-status")).toHaveText(/Saved|Saving/);
+  await setEditorText(app, page, SUMME_RIGHT);
+  await page.getByTestId("test").click();
+  await expect(page.getByTestId("tests-banner")).toContainText("Your code looks right!");
+  await expect(page.getByTestId("tests-banner")).toContainText("3 of 3 tests passed");
+  await exitApp(app);
+});
+
+test("English: the exam start screen is translated", async () => {
+  const ud = newUserData();
+  storeLanguage(ud, "en");
+  const { app, page } = await launch({ ...UNPINNED, JIDE_EXAM_DIR: examFolder() }, ud);
+  await expect(page.getByTestId("exam-start")).toBeVisible();
+  await expect(page.getByTestId("exam-start-button")).toHaveText("Start exam");
+  await exitApp(app);
 });

@@ -1,4 +1,5 @@
 import { chips, type DetachablePanel } from "../../../shared-types/panel-windows";
+import { t } from "./translate";
 
 /** Which panels are in their own window (M10). Main owns the truth; every window keeps this copy. */
 export const panels = $state({ detached: [] as DetachablePanel[] });
@@ -8,7 +9,7 @@ export function isDetached(panel: DetachablePanel): boolean {
 }
 
 export function panelChips(): ReturnType<typeof chips> {
-  return chips(panels.detached);
+  return chips(panels.detached, t);
 }
 
 let entries = 0;

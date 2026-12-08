@@ -1,5 +1,6 @@
 <!-- Small inline form "Auf Objektbank legen": name with a default, validated, then `onKeep`. -->
 <script lang="ts">
+  import { t } from "./translate";
   import { onMount } from "svelte";
   import { defaultObjectName, objectNameError } from "../../../shared-types/bench-names";
 
@@ -35,7 +36,7 @@
     try {
       error = await onKeep(name.trim());
     } catch {
-      error = "Das hat leider nicht geklappt.";
+      error = t("msg.genericFailure");
     } finally {
       busy = false;
     }
@@ -56,8 +57,8 @@
 
 <div class="keep" data-testid="bench-keep">
   <div class="row">
-    <input bind:this={input} bind:value={name} class:bad={error} aria-label="Name des Objekts" aria-invalid={error ? "true" : "false"} oninput={() => (error = undefined)} onkeydown={onKey} autocomplete="off" spellcheck="false" data-testid="bench-keep-name" />
-    <button class="btn primary" onclick={() => void submit()} disabled={busy} data-testid="bench-keep-confirm">Ablegen</button>
+    <input bind:this={input} bind:value={name} class:bad={error} aria-label={t("ui.benchDialog.nameLabel")} aria-invalid={error ? "true" : "false"} oninput={() => (error = undefined)} onkeydown={onKey} autocomplete="off" spellcheck="false" data-testid="bench-keep-name" />
+    <button class="btn primary" onclick={() => void submit()} disabled={busy} data-testid="bench-keep-confirm">{t("ui.keep.confirm")}</button>
   </div>
   {#if error}<p class="error" data-testid="bench-keep-error">{error}</p>{/if}
 </div>

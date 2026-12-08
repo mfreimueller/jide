@@ -1,5 +1,6 @@
 <!-- Confirmation before handing in code that has not passed its tests (design: "05 Abgeben – Bestätigung"). -->
 <script lang="ts">
+  import { t } from "./translate";
   import BugIcon from "./BugIcon.svelte";
 
   import type { HandInReason } from "./test-state";
@@ -23,10 +24,10 @@
 
   const text = $derived(
     reason === "changed"
-      ? "Du hast deinen Code seit dem letzten Testen geändert. Teste noch einmal, bevor du abgibst."
+      ? t("ui.handIn.textChanged")
       : reason === "never-tested"
-        ? "Du hast deinen Code noch nicht getestet."
-        : "Da sind noch Fehler in deinem Programm. Möchtest du wirklich abgeben?"
+        ? t("ui.handIn.textNever")
+        : t("ui.handIn.textFailed")
   );
 </script>
 
@@ -38,24 +39,24 @@
       <button
         class="bug"
         onclick={onReport}
-        aria-label="Fehlerbericht für deine Lehrkraft"
-        data-tip="Fehlerbericht für deine Lehrkraft"
+        aria-label={t("ui.handIn.bugTip")}
+        data-tip={t("ui.handIn.bugTip")}
         data-testid="bug-report-open"
       >
         <BugIcon size={18} />
       </button>
     {/if}
     <div class="dialog-icon">!</div>
-    <h1 id="hid-title">Wirklich abgeben?</h1>
+    <h1 id="hid-title">{t("ui.handIn.title")}</h1>
     <p class="muted" id="hid-text" data-testid="hand-in-dialog-text">{text}</p>
     <div class="summary">
-      {#if summary}<span data-testid="hand-in-dialog-count"><b>{summary.passed} von {summary.total}</b> Tests bestanden</span>{/if}
-      <span class="small">Du kannst später noch einmal abgeben – es zählt die letzte Abgabe.</span>
+      {#if summary}<span data-testid="hand-in-dialog-count"><b>{t("ui.handIn.countNumbers", { passed: summary.passed, total: summary.total })}</b>{t("ui.handIn.countSuffix")}</span>{/if}
+      <span class="small">{t("ui.handIn.later")}</span>
     </div>
     <div class="dialog-actions">
       <!-- svelte-ignore a11y_autofocus -->
-      <button class="btn" onclick={onCancel} autofocus data-testid="hand-in-cancel">Weiterarbeiten</button>
-      <button class="btn primary" onclick={onConfirm} data-testid="hand-in-confirm">Trotzdem abgeben</button>
+      <button class="btn" onclick={onCancel} autofocus data-testid="hand-in-cancel">{t("ui.handIn.keepWorking")}</button>
+      <button class="btn primary" onclick={onConfirm} data-testid="hand-in-confirm">{t("ui.handIn.anyway")}</button>
     </div>
   </div>
 </div>

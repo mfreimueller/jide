@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { t } from "./translate";
   import { onDestroy, onMount } from "svelte";
   import type { OpenedExercise } from "../../../shared-types/api";
   import type { PanelInit, PanelState } from "../../../shared-types/panel-messages";
-  import { BACK_LABEL } from "../../../shared-types/panel-windows";
+  import { backLabel } from "../../../shared-types/panel-windows";
   import ClassDiagram from "./ClassDiagram.svelte";
   import CodeEditor from "./CodeEditor.svelte";
   import { CLASSES_TAB } from "./class-state";
@@ -81,15 +82,15 @@
   <div class="topbar">
     <span class="title">{init.exercise.title}</span>
     {#if state.saveState === "error"}
-      <span class="status err" title={state.saveError} data-testid="save-status">Speichern fehlgeschlagen</span>
+      <span class="status err" title={state.saveError} data-testid="save-status">{t("ui.save.failed")}</span>
     {:else if state.saveState === "saving"}
-      <span class="status" data-testid="save-status">Wird gespeichert …</span>
+      <span class="status" data-testid="save-status">{t("ui.save.saving")}</span>
     {:else}
-      <span class="status" data-testid="save-status">Gespeichert</span>
+      <span class="status" data-testid="save-status">{t("ui.save.saved")}</span>
     {/if}
     <span class="spacer"></span>
     <Toolbar {run} {tests} canRun={exercise.mainFile !== undefined} hasBench={exercise.objectBench === true} />
-    <button class="btn back" onclick={() => window.jide.panels.dock("code")} data-testid="panel-back">{BACK_LABEL}</button>
+    <button class="btn back" onclick={() => window.jide.panels.dock("code")} data-testid="panel-back">{backLabel(t)}</button>
   </div>
   <div class="tabs" data-testid="tabs">
     {#each session.openTabs as p (p)}
@@ -117,7 +118,7 @@
       classes={state.classes.classes ?? undefined}
       uncompiled={new Set(state.classes.uncompiled)}
       onOpen={(path, line) => send({ kind: "open-at", path, line })}
-      memberDisabled="Die Objektbank gibt es nur im Hauptfenster, nicht im eigenen Code-Fenster."
+      memberDisabled={t("ui.bench.onlyMain")}
     />
   {/if}
   {#if !session.editorVisible && session.active !== CLASSES_TAB}

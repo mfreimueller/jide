@@ -1,6 +1,7 @@
 <script lang="ts">
+  import { t } from "./translate";
   import type { Diagnostic } from "../../../shared-types/api";
-  import { BOTTOM_TABS, detachTip, panelOfTab, type BottomTab } from "../../../shared-types/panel-windows";
+  import { BOTTOM_TABS, detachTip, panelLabel, panelOfTab, type BottomTab } from "../../../shared-types/panel-windows";
   import Console from "./Console.svelte";
   import PanelButton from "./PanelButton.svelte";
   import ProblemsBody from "./ProblemsBody.svelte";
@@ -56,31 +57,31 @@
 
 <div class="bottom" class:collapsed class:fill class:gone={tabs.length === 0} style:height={collapsed || fill ? undefined : `${height}px`}>
   <div class="btabs">
-    {#each tabs as t}
-      <button class="btab" class:active={current === t} onclick={() => { tab = t; onopen(); }} data-testid="btab-{t}">
-        {t}
-        {#if t === "Probleme" && errors > 0}<span class="badge" data-testid="problems-badge">{errors}</span>{/if}
-        {#if t === "Tests" && last}
+    {#each tabs as bt}
+      <button class="btab" class:active={current === bt} onclick={() => { tab = bt; onopen(); }} data-testid="btab-{bt}">
+        {panelLabel(panelOfTab(bt), t)}
+        {#if bt === "Probleme" && errors > 0}<span class="badge" data-testid="problems-badge">{errors}</span>{/if}
+        {#if bt === "Tests" && last}
           <span class="badge" class:ok data-testid="tests-badge">{ok ? `${last.summary.passed}/${last.summary.total}` : failedCount}</span>
         {/if}
       </button>
     {/each}
     <span class="spacer"></span>
     {#if current === "Tests" && last && tests?.stale}
-      <span class="chip late-hand" data-testid="tests-stale">Code geändert – bitte neu testen</span>
+      <span class="chip late-hand" data-testid="tests-stale">{t("ui.tests.stale")}</span>
     {/if}
     {#if current === "Tests" && last}
-      <span class="small" data-testid="tests-time">zuletzt getestet {formatTime(last.at)}</span>
+      <span class="small" data-testid="tests-time">{t("ui.tests.lastTested", { time: formatTime(last.at) })}</span>
     {/if}
     {#if current === "Konsole" && !collapsed}
-      <button class="btn ghost clear" onclick={() => run.clear()} data-testid="clear-console">Leeren</button>
+      <button class="btn ghost clear" onclick={() => run.clear()} data-testid="clear-console">{t("ui.console.clear")}</button>
     {/if}
     {#if ondetach}
-      <PanelButton icon="external" tip={detachTip(panelOfTab(current))} place="above-right" onclick={() => ondetach(current)} testid="detach-bottom" />
+      <PanelButton icon="external" tip={detachTip(panelOfTab(current), t)} place="above-right" onclick={() => ondetach(current)} testid="detach-bottom" />
     {/if}
     <PanelButton
       icon={collapsed ? "up" : "down"}
-      tip={collapsed ? "Ausgabe aufklappen (Alt+3)" : "Ausgabe einklappen (Alt+3)"}
+      tip={collapsed ? t("ui.bottom.expand") : t("ui.bottom.collapse")}
       place="above-right"
       onclick={ontoggle}
       testid="bottom-toggle"

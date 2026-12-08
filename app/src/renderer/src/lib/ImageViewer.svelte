@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "./translate";
   import { onMount } from "svelte";
   import {
     fitScale,
@@ -85,13 +86,13 @@
 
 <div class="viewer" data-testid="image-viewer">
   <div class="bar">
-    <span class="name">{path} · nur lesen</span>
+    <span class="name">{t("ui.image.readOnly", { path })}</span>
     <span class="spacer"></span>
-    <button class="btn" onclick={zoomBy(zoomOut)} title="Verkleinern" data-testid="zoom-out">−</button>
+    <button class="btn" onclick={zoomBy(zoomOut)} title={t("ui.image.zoomOut")} data-testid="zoom-out">−</button>
     <span class="level" data-testid="zoom-level">{percent} %</span>
-    <button class="btn" onclick={zoomBy(zoomIn)} title="Vergrößern" data-testid="zoom-in">+</button>
+    <button class="btn" onclick={zoomBy(zoomIn)} title={t("ui.image.zoomIn")} data-testid="zoom-in">+</button>
     <button class="btn" onclick={() => setZoom(1)} data-testid="zoom-100">100 %</button>
-    <button class="btn" class:active={fit} onclick={() => (fit = true)} data-testid="zoom-fit">Einpassen</button>
+    <button class="btn" class:active={fit} onclick={() => (fit = true)} data-testid="zoom-fit">{t("ui.image.fit")}</button>
   </div>
   <div class="area" data-own-zoom bind:clientWidth={areaW} bind:clientHeight={areaH}>
     <div
@@ -116,7 +117,7 @@
         />
       </div>
     </div>
-    <div class="hint">Strg + Mausrad zoomt · Ziehen/Scrollen verschiebt</div>
+    <div class="hint">{t("ui.image.hint")}</div>
   </div>
 </div>
 

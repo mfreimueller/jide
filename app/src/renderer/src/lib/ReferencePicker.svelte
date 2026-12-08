@@ -1,5 +1,6 @@
 <!-- "Datei zum Nachschauen öffnen": Java files of the student's other exercises and Scratch programs (Figma: Schüler-App 44 / 44d). -->
 <script lang="ts">
+  import { t } from "./translate";
   import { onMount } from "svelte";
   import type { ReferenceExercise } from "../../../shared-types/api";
   import { pickerSections, STATUS_CHIP } from "./reference-ui";
@@ -29,7 +30,7 @@
         if (r.ok) list = r.exercises;
         else error = r.message;
       } catch {
-        error = "Das hat leider nicht geklappt.";
+        error = t("msg.genericFailure");
       }
     })();
   });
@@ -40,7 +41,7 @@
     try {
       error = (await onPick(e, path)) ?? "";
     } catch {
-      error = "Das hat leider nicht geklappt.";
+      error = t("msg.genericFailure");
     } finally {
       busy = false;
     }
@@ -57,7 +58,7 @@
   <button class="row task" aria-expanded={open[e.id] === true} onclick={() => (open[e.id] = !open[e.id])} data-testid="reference-exercise" data-id={e.id}>
     <span class="caret" aria-hidden="true">{open[e.id] ? "⌄" : "›"}</span>
     <span class="name">{e.title}</span>
-    {#if e.status}<span class="pill {STATUS_CHIP[e.status].tone}" data-testid="reference-status">{STATUS_CHIP[e.status].text}</span>{/if}
+    {#if e.status}<span class="pill {STATUS_CHIP[e.status]().tone}" data-testid="reference-status">{STATUS_CHIP[e.status]().text}</span>{/if}
   </button>
   {#if open[e.id]}
     {#each e.files as path (path)}
@@ -72,15 +73,15 @@
 <div class="overlay" data-testid="reference-dialog">
   <div class="dialog" role="dialog" aria-labelledby="ref-title" aria-describedby="ref-sub">
     <div class="head">
-      <h1 id="ref-title">Datei zum Nachschauen öffnen</h1>
-      <p id="ref-sub">Die Datei öffnet sich als eigener Tab, nur zum Ansehen. Du kannst daraus kopieren, aber nichts ändern.</p>
+      <h1 id="ref-title">{t("ui.refpick.title")}</h1>
+      <p id="ref-sub">{t("ui.refpick.sub")}</p>
     </div>
     <div class="list">
       {#if list !== undefined && list.length === 0}
-        <p class="empty" data-testid="reference-empty">Du hast noch keine andere Aufgabe bearbeitet.</p>
+        <p class="empty" data-testid="reference-empty">{t("ui.refpick.empty")}</p>
       {/if}
       {#if sections.tasks.length > 0}
-        <div class="section first">AUFGABEN</div>
+        <div class="section first">{t("ui.refpick.exercises")}</div>
         {#each sections.tasks as e (e.id)}{@render group(e)}{/each}
       {/if}
       {#if sections.scratch.length > 0}
@@ -90,8 +91,8 @@
     </div>
     {#if error}<p class="error" role="alert" data-testid="reference-error">{error}</p>{/if}
     <div class="foot">
-      <span class="hint">Hier stehen nur Aufgaben, an denen du schon gearbeitet hast.</span>
-      <button class="cancel" onclick={onCancel} data-testid="reference-cancel">Abbrechen</button>
+      <span class="hint">{t("ui.refpick.hint")}</span>
+      <button class="cancel" onclick={onCancel} data-testid="reference-cancel">{t("ui.dialog.cancel")}</button>
     </div>
   </div>
 </div>

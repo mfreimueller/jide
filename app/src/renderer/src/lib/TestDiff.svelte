@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "./translate";
   import { diffNote, diffViewRows, type DiffSegment, type ResultDiffMode } from "./diff-view";
 
   // T34: expected vs. actual output of a failed io test, line by line (Figma screen 16).
@@ -10,8 +11,8 @@
 {#snippet cell(segs: DiffSegment[])}{#each segs as s}<span class={s.kind}>{s.text}</span>{/each}{/snippet}
 
 <div class="diff" data-testid="test-diff">
-  <div class="head">ERWARTET</div>
-  <div class="head">{match === "value" ? "DEIN ERGEBNIS" : "DEINE AUSGABE"}</div>
+  <div class="head">{t("ui.tests.labelExpected")}</div>
+  <div class="head">{match === "value" ? t("ui.tests.labelResult") : t("ui.tests.labelOutput")}</div>
   <div class="head"></div>
   {#each rows as r}
     <div class="cell exp {r.kind}" data-testid="diff-row" data-kind={r.kind}>{@render cell(r.expected)}</div>

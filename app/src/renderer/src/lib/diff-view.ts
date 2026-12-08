@@ -1,6 +1,7 @@
 /** Pure helpers for the line diff in the Tests panel (T34). */
 // Subpath import: the package root also holds Node-only code (files, yaml) that must not end up in the renderer.
 import { diffOutput, splitDifference, type DiffMode, type DiffRow } from "@jide/shared/output-diff";
+import { t } from "./translate";
 
 export type DiffSegmentKind = "plain" | "mark" | "ws";
 export interface DiffSegment {
@@ -8,19 +9,18 @@ export interface DiffSegment {
   kind: DiffSegmentKind;
 }
 
-export const MSG_NOTE_NORMALISED =
-  "Leerzeichen am Zeilenende und Leerzeilen werden nicht verglichen. 3,5 und 3.5 gelten als gleich.";
-export const MSG_NOTE_EXACT = "Hier muss die Ausgabe genau übereinstimmen.";
-export const MSG_NOTE_CONTAINS = "Dieser Text kommt in deiner Ausgabe nicht vor.";
+export const MSG_NOTE_NORMALISED = (): string => t("ui.diff.noteNormalised");
+export const MSG_NOTE_EXACT = (): string => t("ui.diff.noteExact");
+export const MSG_NOTE_CONTAINS = (): string => t("ui.diff.noteContains");
 
-export const MSG_NOTE_VALUE = "Leerzeichen am Anfang und Ende werden nicht verglichen. 3,5 und 3.5 gelten als gleich.";
+export const MSG_NOTE_VALUE = (): string => t("ui.diff.noteValue");
 
 /** The diff modes of the shared output diff plus "value" (a failed check test comparing a return value). */
 export type ResultDiffMode = DiffMode | "value";
 
 export function diffNote(mode: ResultDiffMode): string {
-  if (mode === "value") return MSG_NOTE_VALUE;
-  return mode === "exact" ? MSG_NOTE_EXACT : MSG_NOTE_NORMALISED;
+  if (mode === "value") return MSG_NOTE_VALUE();
+  return mode === "exact" ? MSG_NOTE_EXACT() : MSG_NOTE_NORMALISED();
 }
 
 /** `3 ⏎ 4 ⏎` for "3\n4\n"; empty for an empty input. */
@@ -33,21 +33,21 @@ export function inputLabel(input: string): string {
 
 /** The grey summary after the test name. */
 export function failSummary(input: string | undefined, match?: string): string {
-  if (match === "value") return "Ergebnis stimmt nicht";
+  if (match === "value") return t("ui.diff.valueWrong");
   const label = inputLabel(input ?? "");
-  return label === "" ? "Ausgabe stimmt nicht" : `Eingabe: ${label} · Ausgabe stimmt nicht`;
+  return label === "" ? t("ui.diff.outputWrong") : t("ui.diff.inputOutputWrong", { input: label });
 }
 
 /** Summary of a failed `contains` test (M16). */
 export function containsSummary(input: string | undefined): string {
   const label = inputLabel(input ?? "");
-  return label === "" ? "Text kommt nicht vor" : `Eingabe: ${label} · Text kommt nicht vor`;
+  return label === "" ? t("ui.diff.textMissing") : t("ui.diff.inputTextMissing", { input: label });
 }
 
 /** Summary of a passed io test (M16): the input, nothing without input. */
 export function passedSummary(input: string | undefined): string {
   const label = inputLabel(input ?? "");
-  return label === "" ? "" : `Eingabe: ${label}`;
+  return label === "" ? "" : t("ui.diff.input", { input: label });
 }
 
 /** A failed io test with `match: contains` (own view: expected text next to the whole output). */
@@ -78,7 +78,7 @@ export function textLines(text: string): string[] {
  */
 export function splitAtLine(message: string, line: number | undefined): { before: string; after: string } | undefined {
   if (line === undefined) return undefined;
-  const needle = `Zeile ${line}`;
+  const needle = t("ui.diff.lineWord", { line });
   const i = message.lastIndexOf(needle);
   return i < 0 ? undefined : { before: message.slice(0, i), after: message.slice(i + needle.length) };
 }
@@ -135,12 +135,12 @@ export interface DiffViewRow {
   tag: string;
 }
 
-const TAGS: Record<DiffRow["kind"], string> = {
-  equal: "",
-  extra: "zu viel",
-  missing: "fehlt",
-  different: "anders",
-  ignored: "ignoriert",
+const TAGS: Record<DiffRow["kind"], () => string> = {
+  equal: () => "",
+  extra: () => t("ui.diff.tagExtra"),
+  missing: () => t("ui.diff.tagMissing"),
+  different: () => t("ui.diff.tagDifferent"),
+  ignored: () => t("ui.diff.tagIgnored"),
 };
 
 /** The rows of the diff block, ready to draw. */
@@ -156,7 +156,7 @@ export function diffViewRows(actual: string, expected: string, mode: ResultDiffM
       kind: row.kind,
       expected: row.expected === undefined ? [] : cellSegments(row.expected, mark, exact),
       actual: row.actual === undefined ? [] : cellSegments(row.actual, null, exact),
-      tag: TAGS[row.kind],
+      tag: TAGS[row.kind](),
     };
   });
 }

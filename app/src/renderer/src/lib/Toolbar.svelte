@@ -18,6 +18,7 @@
 </script>
 
 <script lang="ts">
+  import { t } from "./translate";
   import { MSG_TEST_BLOCKED } from "./test.svelte";
 
   let {
@@ -42,7 +43,7 @@
 <div class="toolbar">
   {#if canRun}
   <button class="btn run" disabled={run.state !== "idle" || tests?.state === "running"} onclick={() => void run.start()} data-testid="run">
-    ▶ Ausführen
+    {t("ui.toolbar.run")}
   </button>
   {/if}
   {#if canRun || hasBench}
@@ -52,25 +53,25 @@
     onclick={() => run.stop()}
     data-testid="stop"
   >
-    ■ Stopp
+    {t("ui.toolbar.stop")}
   </button>
   {/if}
   {#if tests}
     <!-- A disabled button gets no mouse events: the wrapper carries the tooltip (dark tooltip as in PanelButton). -->
-    <span class="tipwrap" data-tip={run.state !== "idle" ? MSG_TEST_BLOCKED : undefined} data-testid="test-wrap">
+    <span class="tipwrap" data-tip={run.state !== "idle" ? MSG_TEST_BLOCKED() : undefined} data-testid="test-wrap">
       <button
         class="btn"
         disabled={run.state !== "idle" || tests.state === "running"}
         onclick={() => void tests.start()}
         data-testid="test"
       >
-        ✓ Testen
+        {t("ui.toolbar.test")}
       </button>
     </span>
   {/if}
   {#if handIn}
     <button class="btn primary" disabled={handIn.busy} onclick={handIn.onClick} data-testid="hand-in">
-      {handIn.busy ? "Wird abgegeben …" : handIn.label}
+      {handIn.busy ? t("ui.toolbar.submitting") : handIn.label}
     </button>
   {/if}
 </div>

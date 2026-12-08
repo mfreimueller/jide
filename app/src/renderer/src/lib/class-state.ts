@@ -1,8 +1,11 @@
 // State rules of the class diagram (M15 T73): "nicht übersetzt" and the class context menu. Pure functions.
 import type { OutlineClass, OutlineMember } from "../../../shared-types/outline";
+import { t } from "./translate";
 
 export const CLASSES_TAB = "▦ Klassen";
-export const NOT_COMPILED_LABEL = "nicht übersetzt";
+/** The tab key (never shown). */
+export const CLASSES_TAB_LABEL = (): string => t("ui.classes.tab");
+export const NOT_COMPILED_LABEL = (): string => t("ui.classes.notCompiled");
 
 /**
  * Files whose content differs from the content at the last successful compile.

@@ -1,5 +1,6 @@
 <!-- Tab of a file of another exercise: "<Datei> · <Aufgabe> ×" (Figma: Schüler-App 45 / 45d). -->
 <script lang="ts">
+  import { t } from "./translate";
   import type { PanelReference } from "../../../shared-types/panel-messages";
 
   let {
@@ -12,7 +13,7 @@
 
 <span class="tab" class:active data-testid="reference-tab">
   <button class="open" onclick={onopen}>{reference.path}<span class="from">{" · "}{reference.exerciseTitle}</span></button>
-  <button class="x" aria-label={`${reference.path} schließen`} onclick={onclose} data-testid="reference-tab-close">×</button>
+  <button class="x" aria-label={t("ui.reference.closeTab", { path: reference.path })} onclick={onclose} data-testid="reference-tab-close">×</button>
 </span>
 
 <style>

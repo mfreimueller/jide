@@ -1,7 +1,8 @@
 <script lang="ts">
+  import { t } from "./translate";
   import { stripLeadingHeading } from "./exam-ui";
   import { renderMarkdown } from "./markdown";
-  import { BACK_LABEL, detachTip } from "../../../shared-types/panel-windows";
+  import { backLabel, detachTip } from "../../../shared-types/panel-windows";
   import PanelButton from "./PanelButton.svelte";
   import PanelStrip from "./PanelStrip.svelte";
 
@@ -52,37 +53,37 @@
 </script>
 
 {#if collapsed && !windowed}
-  <PanelStrip side="right" label="Angabe" tip="Angabe aufklappen (Alt+2)" onclick={ontoggle} testid="assign" />
+  <PanelStrip side="right" label={t("ui.assign.title")} tip={t("ui.assign.expand")} onclick={ontoggle} testid="assign" />
 {/if}
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 <aside class="assign" class:collapsed={collapsed && !windowed} class:windowed style:width={windowed ? undefined : `${width}px`} data-testid="assignment" onclick={blockLinks}>
   <div class="head">
-    <span class="pane-title">Angabe</span>
+    <span class="pane-title">{t("ui.assign.title")}</span>
     {#if onpick && !empty}
-      <button class="change" onclick={onpick} data-testid="assign-change">Ändern …</button>
+      <button class="change" onclick={onpick} data-testid="assign-change">{t("ui.assign.change")}</button>
     {/if}
     {#if windowed}
-      <button class="btn back" onclick={onback} data-testid="panel-back">{BACK_LABEL}</button>
+      <button class="btn back" onclick={onback} data-testid="panel-back">{backLabel(t)}</button>
     {:else}
       {#if ondetach}
-        <PanelButton icon="external" tip={detachTip("assign")} place="below-right" onclick={ondetach} testid="detach-assign" />
+        <PanelButton icon="external" tip={detachTip("assign", t)} place="below-right" onclick={ondetach} testid="detach-assign" />
       {/if}
-      <PanelButton icon="right" tip="Angabe einklappen (Alt+2)" place="below-right" onclick={ontoggle} testid="assign-collapse" />
+      <PanelButton icon="right" tip={t("ui.assign.collapse")} place="below-right" onclick={ontoggle} testid="assign-collapse" />
     {/if}
   </div>
   <div class="body">
   {#if deadline}
     <div class="deadline" data-testid="deadline">
-      {#if submittedAt}<span class="chip" class:done={!late} class:late-hand={late}>{late ? "Abgegeben · verspätet" : "Abgegeben"}</span>{:else if isPast(deadline)}<span class="chip late"
-          >Frist vorbei</span
-        >{/if}Abgabe bis {formatDateTime(deadline)}
+      {#if submittedAt}<span class="chip" class:done={!late} class:late-hand={late}>{late ? t("ui.list.chipSubmittedLate") : t("ui.list.chipSubmitted")}</span>{:else if isPast(deadline)}<span class="chip late"
+          >{t("ui.assign.deadlinePassed")}</span
+        >{/if}{t("ui.assign.deadlineUntil", { when: formatDateTime(deadline) })}
     </div>
   {/if}
   {#if empty}
     <div class="empty" data-testid="assign-empty">
-      <h1>Noch keine Angabe</h1>
-      <p>Du kannst eine Markdown-Datei (.md) als Angabe dazugeben. Sie wird dann hier angezeigt.</p>
-      <button class="btn" onclick={onpick} data-testid="assign-pick">Angabe wählen …</button>
+      <h1>{t("ui.assign.emptyTitle")}</h1>
+      <p>{t("ui.assign.emptyText")}</p>
+      <button class="btn" onclick={onpick} data-testid="assign-pick">{t("ui.assign.pick")}</button>
     </div>
   {:else}
     {#if heading}<h1 data-testid="assignment-heading">{heading}</h1>{/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "./translate";
   import type { Snippet } from "svelte";
 
   /**
@@ -20,7 +21,7 @@
 </script>
 
 <div class="exam-bar" data-testid="exam-bar">
-  <span class="badge">PRÜFUNG</span>
+  <span class="badge">{t("ui.exam.badge")}</span>
   <span class="exam-title" data-testid="exam-title">{title}</span>
   {@render children?.()}
   <span class="spacer"></span>

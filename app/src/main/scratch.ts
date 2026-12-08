@@ -1,4 +1,4 @@
-import { t } from "./i18n";
+import { currentLang, t } from "./i18n";
 import { randomBytes } from "node:crypto";
 import { copyFile, mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
@@ -122,7 +122,7 @@ export class ScratchStore {
         const info = await this.importedInfo(e.id);
         if (info) imported.set(e.id, info);
       }
-      return { exercises, errors: r.errors.map((e) => e.message), imported };
+      return { exercises, errors: r.errors.map((e) => e.translate(currentLang())), imported };
     } catch {
       return { exercises: [], errors: [], imported: new Map() }; // no scratch folder yet
     }
@@ -150,7 +150,7 @@ export class ScratchStore {
   }
 
   private fail(e: unknown): { ok: false; message: string } {
-    return { ok: false, message: e instanceof ExerciseError ? e.message : FAILED() };
+    return { ok: false, message: e instanceof ExerciseError ? e.translate(currentLang()) : FAILED() };
   }
 
   create(title: unknown): Promise<ScratchResult<{ id: string }>> {
@@ -290,7 +290,7 @@ export class ScratchStore {
       try {
         pkg = await readExerciseZip(bytes);
       } catch (e) {
-        if (e instanceof ExerciseError) return { ok: false, message: e.message };
+        if (e instanceof ExerciseError) return { ok: false, message: e.translate(currentLang()) };
         return { ok: false, message: t("msg.fileUnreadable") };
       }
       const raw = pkg.files.get("tests.yaml");
@@ -327,7 +327,7 @@ export class ScratchStore {
           testsYaml = raw === undefined ? undefined : Buffer.from(raw).toString("utf8");
         }
       } catch (e) {
-        if (e instanceof ExerciseError) return { ok: false, message: e.message };
+        if (e instanceof ExerciseError) return { ok: false, message: e.translate(currentLang()) };
         const code = (e as NodeJS.ErrnoException).code;
         return { ok: false, message: code === "ENOENT" ? t("msg.fileNotFound") : t("msg.fileUnreadable") };
       }

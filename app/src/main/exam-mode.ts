@@ -12,6 +12,8 @@ export interface ExamMode {
   config?: ExamConfig;
   /** German parser message; a broken exam.json is still exam mode (error screen only). */
   configError?: string;
+  /** The parser error itself, to show it in the language of the moment (exam.json cannot say which one: it is broken). */
+  configFault?: ExamConfigError;
 }
 
 export interface DetectInput {
@@ -45,8 +47,8 @@ export function detectExamMode(input: DetectInput): ExamMode | undefined {
   try {
     return { ...base, config: parseExamConfig(text) };
   } catch (e) {
-    const message = e instanceof ExamConfigError ? e.message : t("msg.examConfigUnreadable");
-    return { ...base, configError: message };
+    if (e instanceof ExamConfigError) return { ...base, configError: e.message, configFault: e };
+    return { ...base, configError: t("msg.examConfigUnreadable") };
   }
 }
 

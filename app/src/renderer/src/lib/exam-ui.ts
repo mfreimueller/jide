@@ -1,17 +1,18 @@
 import type { SaveStatus } from "../../../shared-types/api";
 import { formatTime } from "../../../shared-types/datetime";
+import { t } from "./translate";
 
 /** Texts and small helpers of the exam screens (start screen, workspace tabs, save status). */
 
 /** Footer of the start screen (Figma 07), e.g. "2 Aufgaben · Testen ist erlaubt". */
 export function startFooter(count: number, allowTests: boolean): string {
-  const n = `${count} ${count === 1 ? "Aufgabe" : "Aufgaben"}`;
-  return `${n} · ${allowTests ? "Testen ist erlaubt" : "Testen ist nicht erlaubt"}`;
+  const tests = allowTests ? t("ui.exam.testsAllowed") : t("ui.exam.testsNotAllowed");
+  return count === 1 ? t("ui.exam.footerOne", { tests }) : t("ui.exam.footerMany", { count, tests });
 }
 
 /** Label of the tab button of the exercise at `index` (0-based): "Aufgabe 1". */
 export function tabLabel(index: number): string {
-  return `Aufgabe ${index + 1}`;
+  return t("ui.exam.tabLabel", { n: index + 1 });
 }
 
 /** Heading of the assignment panel: "Aufgabe 1: Summe zweier Zahlen". */
@@ -36,11 +37,11 @@ export function saveStatusView(
 ): { tone: "ok" | "warn"; text: string } | undefined {
   if (!status) return undefined;
   return status.ok
-    ? { tone: "ok", text: `● zuletzt gesichert auf ${handInPath} um ${formatTime(status.at)}` }
-    : { tone: "warn", text: `● ${handInPath} nicht erreichbar – deine Arbeit ist nur auf diesem PC gesichert` };
+    ? { tone: "ok", text: t("ui.exam.savedAt", { path: handInPath, time: formatTime(status.at) }) }
+    : { tone: "warn", text: t("ui.exam.unreachable", { path: handInPath }) };
 }
 
 /** Toast after a successful exam hand-in. */
 export function handInToast(handInPath: string, iso: string): string {
-  return `Abgabe gespeichert auf ${handInPath} – ${formatTime(iso)}`;
+  return t("ui.exam.handInSaved", { path: handInPath, time: formatTime(iso) });
 }

@@ -3,10 +3,11 @@ import type { RunController } from "./run.svelte";
 import { MSG_HAS_ERRORS } from "./run.svelte";
 import type { EditorSession } from "./session.svelte";
 import { eventLog } from "./event-log";
+import { t } from "./translate";
 import { editableContents, getLastTest, isStale, setLastTest, type LastTest } from "./test-state";
 
 /** Tooltip of the disabled Testen button while a program runs (T44). */
-export const MSG_TEST_BLOCKED = "Dein Programm läuft noch. Beende es mit Stopp, dann kannst du testen.";
+export const MSG_TEST_BLOCKED = (): string => t("ui.test.blocked");
 
 export type TestState = "idle" | "running";
 
@@ -61,7 +62,7 @@ export class TestController {
         eventLog.add(`Testen nicht gestartet: ${res.diagnostics.filter((d) => d.severity === "error").length} Fehler im Code`);
         if (this.disposed) return;
         this.problems.setFromRun(res.diagnostics);
-        this.run.console.writeError(MSG_HAS_ERRORS);
+        this.run.console.writeError(MSG_HAS_ERRORS());
         this.showTab("Probleme");
         return;
       }
@@ -74,7 +75,7 @@ export class TestController {
     } catch {
       eventLog.add("Testen nicht gestartet: unerwarteter Fehler");
       if (this.disposed) return;
-      this.run.console.writeError("Die Tests konnten nicht gestartet werden.");
+      this.run.console.writeError(t("ui.test.startFailed"));
       this.showTab("Konsole");
     } finally {
       if (!this.disposed) this.state = "idle";

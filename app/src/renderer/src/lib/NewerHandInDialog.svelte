@@ -1,5 +1,6 @@
 <!-- Online mode: a hand-in from another device is newer than the unsubmitted code on this laptop (same look as CloseDialog). -->
 <script lang="ts">
+  import { t } from "./translate";
   import { formatDateTime } from "../../../shared-types/datetime";
 
   let {
@@ -13,15 +14,14 @@
 <div class="overlay" data-testid="newer-hand-in-dialog">
   <div class="dialog" role="alertdialog" aria-labelledby="nhd-title" aria-describedby="nhd-text">
     <div class="dialog-icon">!</div>
-    <h1 id="nhd-title">Neuere Abgabe von einem anderen Gerät</h1>
+    <h1 id="nhd-title">{t("ui.newer.title")}</h1>
     <p class="muted" id="nhd-text" data-testid="newer-hand-in-text">
-      Du hast {formatDateTime(submittedAt)} auf einem anderen Gerät abgegeben. Dein Code hier ist anders. Möchtest du die Abgabe laden? Dein
-      Code hier wird dann ersetzt.
+      {t("ui.newer.text", { when: formatDateTime(submittedAt) })}
     </p>
     <div class="dialog-actions">
-      <button class="btn" onclick={onKeep} disabled={busy} data-testid="newer-hand-in-keep">Meinen Stand behalten</button>
+      <button class="btn" onclick={onKeep} disabled={busy} data-testid="newer-hand-in-keep">{t("ui.newer.keep")}</button>
       <!-- svelte-ignore a11y_autofocus -->
-      <button class="btn primary" onclick={onLoad} disabled={busy} autofocus data-testid="newer-hand-in-load">Abgabe laden</button>
+      <button class="btn primary" onclick={onLoad} disabled={busy} autofocus data-testid="newer-hand-in-load">{t("ui.newer.load")}</button>
     </div>
   </div>
 </div>

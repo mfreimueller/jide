@@ -1,5 +1,6 @@
 <!-- Everything of the object bench that is drawn in the Klassen tab: strip, dialogs, inspector, result popup (M15 T76). -->
 <script lang="ts">
+  import { t } from "./translate";
   import type { BenchArg, BenchObject } from "../../../shared-types/bench";
   import type { OutlineClass, OutlineMember } from "../../../shared-types/outline";
   import { callTitle } from "./bench-menu";
@@ -92,14 +93,14 @@
   {#if dialog}
     {@const req = dialog}
     <BenchDialog
-      title={req.kind === "new" ? `Neues ${req.cls.name}-Objekt` : req.kind === "static" ? callTitle(req.cls.name, req.member.name) : callTitle(req.obj.name, req.member.name)}
+      title={req.kind === "new" ? t("ui.benchUi.newObject", { name: req.cls.name }) : req.kind === "static" ? callTitle(req.cls.name, req.member.name) : callTitle(req.obj.name, req.member.name)}
       signature={req.kind === "new" ? constructorSignature(req.cls.name, req.member) : methodSignature(req.member)}
       nameField={req.kind === "new" ? { value: defaultObjectName(req.cls.name, names) } : undefined}
       params={req.member.params}
       objects={bench.objects}
-      confirmLabel={req.kind === "new" ? "Erzeugen" : "Aufrufen"}
+      confirmLabel={req.kind === "new" ? t("ui.benchUi.create") : t("ui.benchUi.call")}
       onCancel={() => (dialog = undefined)}
-      onSubmit={(n, a, t) => submit(req, n, a, t)}
+      onSubmit={(n, a, texts) => submit(req, n, a, texts)}
     />
   {/if}
 </div>

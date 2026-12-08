@@ -1,5 +1,6 @@
 <!-- Constructor / method dialog of the object bench: one field per parameter, errors inline (Figma 39 / 39d). -->
 <script lang="ts">
+  import { t } from "./translate";
   import { onMount } from "svelte";
   import type { BenchArg, BenchObject } from "../../../shared-types/bench";
   import { objectNameError } from "../../../shared-types/bench-names";
@@ -77,7 +78,7 @@
       if (r.close) onCancel();
       else general = r.error;
     } catch {
-      general = "Das hat leider nicht geklappt.";
+      general = t("msg.genericFailure");
     } finally {
       busy = false;
     }
@@ -104,7 +105,7 @@
     </div>
     {#if nameField}
       <div class="field">
-        <label for="bd-name">Name des Objekts</label>
+        <label for="bd-name">{t("ui.benchDialog.nameLabel")}</label>
         <input id="bd-name" bind:value={name} class:bad={nameError} aria-invalid={nameError ? "true" : "false"} oninput={() => (nameError = undefined)} autocomplete="off" spellcheck="false" data-testid="bench-name" />
         {#if nameError}<p class="field-error" data-testid="bench-name-error">{nameError}</p>{/if}
       </div>
@@ -126,11 +127,11 @@
       </div>
     {/each}
     {#if params.length > 0}
-      <p class="hint">Kommazahlen mit Komma oder Punkt. Für ein Objekt von der Objektbank gib seinen Namen ein, z. B. {example}.</p>
+      <p class="hint">{t("ui.benchDialog.hint", { example })}</p>
     {/if}
     {#if general}<p class="error" role="alert" data-testid="bench-dialog-error">{general}</p>{/if}
     <div class="actions">
-      <button class="btn" onclick={onCancel} data-testid="bench-dialog-cancel">Abbrechen</button>
+      <button class="btn" onclick={onCancel} data-testid="bench-dialog-cancel">{t("ui.dialog.cancel")}</button>
       <button class="btn primary" onclick={() => void submit()} disabled={busy} data-testid="bench-dialog-confirm">{confirmLabel}</button>
     </div>
   </div>

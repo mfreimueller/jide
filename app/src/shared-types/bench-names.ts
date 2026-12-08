@@ -1,3 +1,5 @@
+import { t } from "../renderer/src/lib/translate";
+
 /** Names of objects on the bench (T75): Java identifiers, not reserved, unique. */
 
 const KEYWORDS = new Set(
@@ -10,14 +12,14 @@ const KEYWORDS = new Set(
 
 const IDENTIFIER = /^[\p{L}_$][\p{L}\p{N}_$]*$/u;
 
-/** German error for an unusable object name, or undefined when it is fine. `taken` = names already on the bench. */
+/** Error text for an unusable object name, or undefined when it is fine. `taken` = names already on the bench. */
 export function objectNameError(name: string, taken: Iterable<string>): string | undefined {
-  if (name.trim() === "") return "Bitte gib dem Objekt einen Namen.";
+  if (name.trim() === "") return t("ui.benchName.empty");
   if (!IDENTIFIER.test(name)) {
-    return `„${name}“ ist kein gültiger Name. Erlaubt sind Buchstaben, Ziffern und _ (am Anfang keine Ziffer, keine Leerzeichen).`;
+    return t("ui.benchName.invalid", { name });
   }
-  if (KEYWORDS.has(name)) return `„${name}“ ist in Java ein reserviertes Wort und kann nicht als Name dienen.`;
-  for (const t of taken) if (t === name) return `Es gibt schon ein Objekt mit dem Namen „${name}“.`;
+  if (KEYWORDS.has(name)) return t("ui.benchName.reserved", { name });
+  for (const other of taken) if (other === name) return t("ui.benchName.taken", { name });
   return undefined;
 }
 

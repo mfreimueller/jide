@@ -1,4 +1,4 @@
-import { t } from "./i18n";
+import { currentLang, t } from "./i18n";
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
 import { app, ipcMain } from "electron";
@@ -55,7 +55,7 @@ export function findExercise(id: unknown): Promise<Exercise | undefined> {
 }
 
 function errorMessage(e: unknown, fallback: string): string {
-  if (e instanceof ExerciseError) return e.message;
+  if (e instanceof ExerciseError) return e.translate(currentLang());
   const code = (e as NodeJS.ErrnoException | undefined)?.code;
   return code ? `${fallback} (${code})` : fallback;
 }

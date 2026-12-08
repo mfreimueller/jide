@@ -1,15 +1,16 @@
 import type { ExerciseGroup, ExerciseSummary } from "./api";
+import { t } from "../renderer/src/lib/translate";
 
 /** One block of the student's exercise list. `title` null = no heading (plain list). */
 export interface ExerciseSection {
   key: string;
   title: string | null;
-  /** "N / M abgegeben" for a group, null for other blocks. */
+  /** "N / M abgegeben" (or "submitted") for a group, null for other blocks. */
   progress: string | null;
   exercises: ExerciseSummary[];
 }
 
-export const OTHER_EXERCISES_TITLE = "Weitere Übungen";
+export const otherExercisesTitle = (): string => t("ui.grouping.other");
 
 /** Open exercises first, then handed-in ones; each part keeps the incoming order. */
 function openFirst(list: ExerciseSummary[]): ExerciseSummary[] {
@@ -29,12 +30,12 @@ export function sectionExercises(exercises: ExerciseSummary[], groups: ExerciseG
     const items = exercises.filter((e) => e.groupId === g.id);
     if (items.length === 0) continue;
     const done = items.filter((e) => e.status === "abgegeben").length;
-    sections.push({ key: `group-${g.id}`, title: g.name, progress: `${done} / ${items.length} abgegeben`, exercises: openFirst(items) });
+    sections.push({ key: `group-${g.id}`, title: g.name, progress: t("ui.grouping.progress", { done, total: items.length }), exercises: openFirst(items) });
   }
   const rest = openFirst(exercises.filter((e) => e.groupId === null || e.groupId === undefined || !known.has(e.groupId)));
   if (sections.length === 0) {
     return rest.length > 0 ? [{ key: "plain", title: null, progress: null, exercises: rest }] : [];
   }
-  if (rest.length > 0) sections.push({ key: "other", title: OTHER_EXERCISES_TITLE, progress: null, exercises: rest });
+  if (rest.length > 0) sections.push({ key: "other", title: otherExercisesTitle(), progress: null, exercises: rest });
   return sections;
 }

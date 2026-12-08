@@ -1,5 +1,6 @@
 // Display helpers for grades (M8): symbols, colour class, texts, where line comments go.
 import { formatDate } from "./datetime";
+import { t } from "../renderer/src/lib/translate";
 
 // Same as GradeSymbol / GradeLineComment of @jide/shared (api.ts). Not imported: the renderer must not pull in
 // the Node-only shared package; main/graded.test.ts checks that the two stay in line.
@@ -32,14 +33,14 @@ export function gradeTone(symbol: GradeSymbol): GradeTone {
  * not carry it) or with none, just "Beurteilt am Mo, 16.11.".
  */
 export function gradeSubtitle(gradedAt: string, commentCount?: number): string {
-  const base = `Beurteilt am ${formatDate(gradedAt)}`;
-  if (!commentCount || commentCount < 1) return base;
-  return `${base} · ${commentCount} ${commentCount === 1 ? "Kommentar" : "Kommentare"}`;
+  const date = formatDate(gradedAt);
+  if (!commentCount || commentCount < 1) return t("ui.grade.gradedOn", { date });
+  return commentCount === 1 ? t("ui.grade.gradedOnComment", { date }) : t("ui.grade.gradedOnComments", { date, n: commentCount });
 }
 
 /** Grey part of the "Rückmeldung" box: "beurteilt am Mo, 16.11." */
 export function feedbackDate(gradedAt: string): string {
-  return `beurteilt am ${formatDate(gradedAt)}`;
+  return t("ui.grade.feedbackDate", { date: formatDate(gradedAt) });
 }
 
 /** A line comment as shown below a line of code. `afterLine` is 1-based. */

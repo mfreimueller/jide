@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "./translate";
   import type { Diagnostic } from "../../../shared-types/api";
   import { locationLabel } from "./diagnostics";
 
@@ -30,7 +31,7 @@
       <span class="loc">{locationLabel(d)}</span>
     </button>
   {:else}
-    {#if !systemError}<p class="empty">Keine Probleme gefunden.</p>{/if}
+    {#if !systemError}<p class="empty">{t("ui.problems.none")}</p>{/if}
   {/each}
 </div>
 

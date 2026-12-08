@@ -3,6 +3,7 @@ import type { OutlineClass } from "../../../shared-types/outline";
 import { mergeOutline, uncompiledFiles } from "./class-state";
 import { errorCountByFile, markersByFile } from "./diagnostics";
 import type { EditorSession } from "./session.svelte";
+import { t } from "./translate";
 
 export const COMPILE_DELAY_MS = 500;
 export const MARKER_OWNER = "javac";
@@ -70,7 +71,7 @@ export class LiveCompiler {
     try {
       result = await window.jide.compile(this.exerciseId, files);
     } catch {
-      result = { ok: false as const, message: "Der Java-Helfer hat nicht geantwortet." };
+      result = { ok: false as const, message: t("ui.problems.helperSilent") };
     }
     if (mine !== this.seq || this.disposed) return; // a newer request exists: this answer is stale
     if (result.ok) {

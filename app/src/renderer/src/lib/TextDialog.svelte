@@ -1,5 +1,6 @@
 <!-- Dialog in the style of the Abgeben confirmation: icon badge, heading, text, optional input, two buttons (Scratch, Figma 20-24). -->
 <script lang="ts">
+  import { t } from "./translate";
   import { onMount } from "svelte";
 
   let {
@@ -23,7 +24,7 @@
     value?: string;
     confirmLabel: string;
     onCancel: () => void;
-    /** Returns a German error message to show inline, or undefined when it worked (the caller closes the dialog). */
+    /** Returns an error message to show inline, or undefined when it worked (the caller closes the dialog). */
     onSubmit: (value: string) => Promise<string | undefined>;
     testid?: string;
   } = $props();
@@ -47,7 +48,7 @@
     try {
       error = (await onSubmit(input)) ?? "";
     } catch {
-      error = "Das hat leider nicht geklappt.";
+      error = t("msg.genericFailure");
     } finally {
       busy = false;
     }
@@ -77,7 +78,7 @@
     {/if}
     {#if error}<p class="error" role="alert" data-testid="text-dialog-error">{error}</p>{/if}
     <div class="dialog-actions">
-      <button class="btn" onclick={onCancel} data-testid="text-dialog-cancel">Abbrechen</button>
+      <button class="btn" onclick={onCancel} data-testid="text-dialog-cancel">{t("ui.dialog.cancel")}</button>
       <button class="btn primary" onclick={() => void submit()} disabled={!ready} data-testid="text-dialog-confirm">{confirmLabel}</button>
     </div>
   </div>

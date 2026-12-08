@@ -1,5 +1,6 @@
 <!-- Strip "OBJEKTE" with the object chips and their context menu (Figma 37 / 38). -->
 <script lang="ts">
+  import { t } from "./translate";
   import { onMount } from "svelte";
   import type { BenchObject } from "../../../shared-types/bench";
   import type { OutlineClass, OutlineMember } from "../../../shared-types/outline";
@@ -85,8 +86,8 @@
 
 <div class="strip" data-testid="bench-strip">
   <div class="head">
-    <span class="title">OBJEKTE</span>
-    <span class="hint">Rechtsklick auf eine Klasse erzeugt ein Objekt, Rechtsklick auf ein Objekt ruft eine Methode auf.</span>
+    <span class="title">{t("ui.benchStrip.title")}</span>
+    <span class="hint">{t("ui.benchStrip.hint")}</span>
   </div>
   <div class="chips">
     {#each objects as o (o.name)}
@@ -113,7 +114,7 @@
   <div class="backdrop" onpointerdown={close} oncontextmenu={(e) => (e.preventDefault(), close())}></div>
   <div class="menu" bind:this={menuEl} style:left="{menu.x}px" style:top="{menu.y}px" role="menu" data-testid="bench-object-menu">
     {#if model.own.length > 0}
-      <div class="section" role="presentation">Methoden von {o.className}</div>
+      <div class="section" role="presentation">{t("ui.benchStrip.methodsOf", { name: o.className })}</div>
       {#each model.own as e (e.label)}
         <button class="item mono" role="menuitem" disabled={!!disabledReason} title={disabledReason} onclick={() => act((x) => onMethod(x, e.member))} onmouseenter={() => (sub = undefined)} data-testid="bench-object-method">{e.label}</button>
       {/each}
@@ -131,7 +132,7 @@
           data-testid="bench-object-inherited"
           data-from={g.from}
         >
-          <span>Geerbt von {g.from}</span><span class="arrow">›</span>
+          <span>{t("ui.benchStrip.inheritedFrom", { name: g.from })}</span><span class="arrow">›</span>
         </button>
         {#if sub === g.from}
           <div class="menu flyout" class:flip role="menu" data-testid="bench-object-submenu">
@@ -143,8 +144,8 @@
       </div>
     {/each}
     <div class="sep" role="separator"></div>
-    <button class="item" role="menuitem" disabled={!!disabledReason} title={disabledReason} onmouseenter={() => (sub = undefined)} onclick={() => act(onInspect)} data-testid="bench-object-inspect">Inspizieren</button>
-    <button class="item" role="menuitem" disabled={!!disabledReason} title={disabledReason} onmouseenter={() => (sub = undefined)} onclick={() => act(onRemove)} data-testid="bench-object-remove">Entfernen</button>
+    <button class="item" role="menuitem" disabled={!!disabledReason} title={disabledReason} onmouseenter={() => (sub = undefined)} onclick={() => act(onInspect)} data-testid="bench-object-inspect">{t("ui.benchStrip.inspect")}</button>
+    <button class="item" role="menuitem" disabled={!!disabledReason} title={disabledReason} onmouseenter={() => (sub = undefined)} onclick={() => act(onRemove)} data-testid="bench-object-remove">{t("ui.benchStrip.remove")}</button>
   </div>
 {/if}
 

@@ -1,5 +1,6 @@
 <!-- "In Scratch kopieren": copies a server exercise into Scratch, from the starter code or from the student's code (Figma: Schüler-App 30). -->
 <script lang="ts">
+  import { t } from "./translate";
   let {
     exerciseId,
     title,
@@ -29,7 +30,7 @@
       if (!r.ok) error = r.message;
       else await onCopied(r.id);
     } catch {
-      error = "Das hat leider nicht geklappt.";
+      error = t("msg.genericFailure");
     } finally {
       busy = false;
     }
@@ -41,28 +42,28 @@
 <div class="overlay" data-testid="copy-dialog">
   <div class="dialog" role="dialog" aria-labelledby="cd-title" aria-describedby="cd-text">
     <div class="dialog-icon">{"{ }"}</div>
-    <h1 id="cd-title">In Scratch kopieren</h1>
-    <p class="muted" id="cd-text">„{title}“ wird als eigenes Programm in Scratch kopiert – mit Angabe und Tests. Womit willst du starten?</p>
+    <h1 id="cd-title">{t("ui.copy.title")}</h1>
+    <p class="muted" id="cd-text">{t("ui.copy.text", { title })}</p>
     <div class="options" role="radiogroup" aria-labelledby="cd-title">
       <label class="option" class:selected={mode === "fresh"}>
         <input type="radio" name="copy-mode" value="fresh" bind:group={mode} data-testid="copy-fresh" />
         <span class="option-text">
-          <span class="option-title">Neu beginnen</span>
-          <span class="option-sub">mit dem Startcode der Aufgabe</span>
+          <span class="option-title">{t("ui.copy.freshTitle")}</span>
+          <span class="option-sub">{t("ui.copy.freshSub")}</span>
         </span>
       </label>
       <label class="option" class:selected={mode === "mine"}>
         <input type="radio" name="copy-mode" value="mine" bind:group={mode} data-testid="copy-mine" />
         <span class="option-text">
-          <span class="option-title">Mit meinem Code</span>
-          <span class="option-sub">mit deinem aktuellen Stand{testsLabel ? ` (${testsLabel})` : ""}</span>
+          <span class="option-title">{t("ui.copy.mineTitle")}</span>
+          <span class="option-sub">{testsLabel ? t("ui.copy.mineSubTests", { tests: testsLabel }) : t("ui.copy.mineSub")}</span>
         </span>
       </label>
     </div>
     {#if error}<p class="error" role="alert" data-testid="copy-error">{error}</p>{/if}
     <div class="dialog-actions">
-      <button class="btn" onclick={onCancel} data-testid="copy-cancel">Abbrechen</button>
-      <button class="btn primary" onclick={() => void submit()} disabled={busy} data-testid="copy-confirm">Kopieren</button>
+      <button class="btn" onclick={onCancel} data-testid="copy-cancel">{t("ui.dialog.cancel")}</button>
+      <button class="btn primary" onclick={() => void submit()} disabled={busy} data-testid="copy-confirm">{t("ui.copy.confirm")}</button>
     </div>
   </div>
 </div>

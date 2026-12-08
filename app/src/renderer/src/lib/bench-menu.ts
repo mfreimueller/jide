@@ -1,6 +1,7 @@
 // Menu model of the object context menu (M15 T76). Pure.
 import type { OutlineClass, OutlineMember } from "../../../shared-types/outline";
 import { methodSignature, type MenuEntry } from "./class-state";
+import { t } from "./translate";
 
 /** Methods every object has; the object menu offers exactly these three under "Geerbt von Object ›". */
 export const OBJECT_METHODS: OutlineMember[] = [
@@ -63,12 +64,12 @@ export function callTitle(target: string, method: string): string {
   return `${target}.${method}(…)`;
 }
 
-export const MSG_PROGRAM_RUNNING = "Während ein Programm läuft, kann die Objektbank nicht verwendet werden.";
-export const MSG_BENCH_BUSY = "Die Objektbank arbeitet noch. Warte kurz, bis der Aufruf fertig ist.";
+export const MSG_PROGRAM_RUNNING = (): string => t("ui.bench.programRunning");
+export const MSG_BENCH_BUSY = (): string => t("ui.bench.busy");
 
 /** Tooltip for disabled bench entries, or undefined when the bench can be used. */
 export function benchDisabledReason(programRunning: boolean, busy: boolean): string | undefined {
-  if (programRunning) return MSG_PROGRAM_RUNNING;
-  if (busy) return MSG_BENCH_BUSY;
+  if (programRunning) return MSG_PROGRAM_RUNNING();
+  if (busy) return MSG_BENCH_BUSY();
   return undefined;
 }

@@ -1,7 +1,8 @@
 <script lang="ts">
+  import { t } from "./translate";
   import { onDestroy, onMount, type Snippet } from "svelte";
   import type { BottomTab } from "../../../shared-types/panel-windows";
-  import { bottomPanelVisible, PANEL_LABEL, chips, panelOfTab, remainingBottomTabs, type DetachablePanel } from "../../../shared-types/panel-windows";
+  import { bottomPanelVisible, detachTip, panelLabel, chips, panelOfTab, remainingBottomTabs, type DetachablePanel } from "../../../shared-types/panel-windows";
   import type { OpenedExercise, ReferenceExercise, ReportEnv } from "../../../shared-types/api";
   import { formatDate, formatDateTime, formatTime } from "../../../shared-types/datetime";
   import { commentCounts, feedbackDate } from "../../../shared-types/grade";
@@ -100,16 +101,16 @@
   let picking = $state(false);
   let bottomTab = $state<BottomTab>("Konsole");
   // svelte-ignore state_referenced_locally
-  const run = new RunController(session, problems, exercise.id, exercise.mainFile, (t) => (bottomTab = t));
+  const run = new RunController(session, problems, exercise.id, exercise.mainFile, (tab) => (bottomTab = tab));
   // svelte-ignore state_referenced_locally
   const tests = exercise.hasTests && allowTests
-    ? new TestController(session, problems, run, exercise.id, exercise.mainFile, (t) => (bottomTab = t))
+    ? new TestController(session, problems, run, exercise.id, exercise.mainFile, (tab) => (bottomTab = tab))
     : undefined;
   // objectBench: the object bench of the Klassen tab (not in the graded view)
   // svelte-ignore state_referenced_locally
   const bench =
     exercise.objectBench === true && !graded
-      ? new BenchController(session, problems, exercise.id, (t) => (bottomTab = t), () => run.state !== "idle")
+      ? new BenchController(session, problems, exercise.id, (tab) => (bottomTab = tab), () => run.state !== "idle")
       : undefined;
   let benchUi = $state<BenchUi>();
   const errorsByFile = $derived(problems.errorsByFile);
@@ -209,7 +210,7 @@
       const opened = await window.jide.openExercise(exercise.id);
       if (opened.ok) assignmentMd = opened.exercise.assignment;
     } catch {
-      showToast("error", "Das hat leider nicht geklappt.");
+      showToast("error", t("msg.genericFailure"));
     }
   }
 
@@ -248,7 +249,7 @@
   const bottomTabs = $derived(remainingBottomTabs(panels.detached, tests !== undefined));
   const codeDetached = $derived(isDetached("code"));
   const bottomShown = $derived(!graded && bottomPanelVisible(panels.detached, tests !== undefined));
-  const panelChips = $derived(chips(panels.detached));
+  const panelChips = $derived(chips(panels.detached, t));
 
   /** The student picked a file in "Datei zum Nachschauen öffnen": read it, open it as a read-only tab. */
   async function pickReference(e: ReferenceExercise, path: string): Promise<string | undefined> {
@@ -275,7 +276,7 @@
       await session.flush();
       if (!session.clean) {
         eventLog.add("Abgeben abgebrochen: Änderungen nicht gespeichert");
-        showToast("error", "Deine Änderungen konnten nicht gespeichert werden. Versuch es gleich nochmal.");
+        showToast("error", t("ui.app.saveFailedRetry"));
         return;
       }
       const current = editableContents(session.files, session.fileContents());
@@ -294,7 +295,7 @@
       }
       await upload(plan);
     } catch {
-      showToast("error", "Das hat leider nicht geklappt.");
+      showToast("error", t("msg.genericFailure"));
     } finally {
       handInBusy = false;
     }
@@ -309,7 +310,7 @@
     try {
       await upload(plan);
     } catch {
-      showToast("error", "Das hat leider nicht geklappt.");
+      showToast("error", t("msg.genericFailure"));
     } finally {
       handInBusy = false;
     }
@@ -325,8 +326,8 @@
         handInTarget !== undefined
           ? handInToast(handInTarget, r.submittedAt)
           : r.late
-          ? `Abgabe gespeichert – verspätet (${formatDateTime(r.submittedAt)})`
-          : `Abgabe gespeichert – ${formatDateTime(r.submittedAt)}`
+          ? t("ui.ws.handInSavedLate", { when: formatDateTime(r.submittedAt) })
+          : t("ui.ws.handInSaved", { when: formatDateTime(r.submittedAt) })
       );
     } else {
       showToast("error", r.message);
@@ -341,14 +342,14 @@
     try {
       await session.flush();
       if (!graded && !session.clean) {
-        showToast("error", "Deine Änderungen konnten nicht gespeichert werden. Versuch es gleich nochmal.");
+        showToast("error", t("ui.app.saveFailedRetry"));
         return;
       }
       const r = await window.jide.saveProjectAs(exercise.id);
       if (!r.ok) showToast("error", r.message);
-      else if (!r.canceled) showToast("ok", "Als ZIP-Datei gespeichert.");
+      else if (!r.canceled) showToast("ok", t("ui.ws.savedZip"));
     } catch {
-      showToast("error", "Das hat leider nicht geklappt.");
+      showToast("error", t("msg.genericFailure"));
     } finally {
       saveAsBusy = false;
     }
@@ -365,7 +366,7 @@
   /** "Abgegeben 10:44" for today, "Abgegeben Do, 12.11." otherwise. */
   function handInChip(iso: string): string {
     const today = formatDate(new Date().toISOString()) === formatDate(iso);
-    return `Abgegeben${late ? " · verspätet" : ""} ${today ? formatTime(iso) : formatDate(iso)}`;
+    return t(late ? "ui.ws.chipSubmittedLate" : "ui.ws.chipSubmitted", { when: today ? formatTime(iso) : formatDate(iso) });
   }
 
   // Panel layout (T29): the sizes live in the shared `layout`; here are only the container sizes for the limits.
@@ -442,9 +443,9 @@
   {/if}
   {#if classDialog?.kind === "add"}
     <TextDialog
-      heading="Neue Klasse"
-      label="Name der Klasse"
-      confirmLabel="Erstellen"
+      heading={t("ui.ws.newClass")}
+      label={t("ui.ws.className")}
+      confirmLabel={t("ui.scratch.create")}
       onCancel={() => (classDialog = undefined)}
       onSubmit={addClass}
       testid="class-dialog"
@@ -452,11 +453,11 @@
   {:else if classDialog?.kind === "delete"}
     {@const path = classDialog.path}
     <TextDialog
-      heading={`„${path}“ löschen?`}
-      text="Die Datei wird von diesem Laptop gelöscht."
+      heading={t("ui.scratch.deleteTitle", { title: path })}
+      text={t("ui.ws.deleteFileText")}
       badge="!"
       tone="danger"
-      confirmLabel="Löschen"
+      confirmLabel={t("ui.scratch.deleteConfirm")}
       onCancel={() => (classDialog = undefined)}
       onSubmit={() => deleteClass(path)}
       testid="class-dialog"
@@ -472,7 +473,7 @@
       onCancel={() => (copying = false)}
       onCopied={() => {
         copying = false;
-        showToast("ok", "In Scratch kopiert – du findest es unter „Scratch“ in der Aufgabenliste.");
+        showToast("ok", t("ui.ws.copiedToScratch"));
       }}
     />
   {/if}
@@ -480,26 +481,26 @@
     {#if leading}
       {@render leading()}
     {:else}
-      <button class="btn ghost" onclick={back}>← Aufgaben</button>
+      <button class="btn ghost" onclick={back}>{t("ui.ws.back")}</button>
       <span class="title">{exercise.title}</span>
       {#if scratch}<span class="chip grey" data-testid="scratch-chip">Scratch</span>{/if}
       {#if graded}<GradeChip symbol={graded.symbol} />{/if}
     {/if}
     {#if graded}
-      <span class="status" data-testid="graded-status">Abgegeben: {formatDateTime(graded.submittedAt)} · nur lesen</span>
+      <span class="status" data-testid="graded-status">{t("ui.ws.gradedStatus", { when: formatDateTime(graded.submittedAt) })}</span>
     {:else if session.saveState === "error"}
-      <span class="status err" title={session.saveError} data-testid="save-status">Speichern fehlgeschlagen</span>
+      <span class="status err" title={session.saveError} data-testid="save-status">{t("ui.save.failed")}</span>
     {:else if session.saveState === "saving"}
-      <span class="status" data-testid="save-status">Wird gespeichert …</span>
+      <span class="status" data-testid="save-status">{t("ui.save.saving")}</span>
     {:else}
-      <span class="status" data-testid="save-status">Gespeichert</span>
+      <span class="status" data-testid="save-status">{t("ui.save.saved")}</span>
     {/if}
     {#if submittedAt && !graded}
       <span class="chip" class:done={!late} class:late-hand={late} data-testid="handed-in">{handInChip(submittedAt)}</span>
     {/if}
     {#each panelChips as c (c.panel)}
       <button class="panel-chip" data-tip={c.tip} aria-label={c.text} onclick={() => window.jide.panels.focus(c.panel)} data-testid="panel-chip-{c.panel}">
-        {PANEL_LABEL[c.panel]}
+        {panelLabel(c.panel, t)}
         <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M13 9.5V12a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 12V5a1.5 1.5 0 0 1 1.5-1.5H7M13.5 2.5 8 8M10 2.5h3.5V6" />
         </svg>
@@ -507,10 +508,10 @@
     {/each}
     <span class="spacer"></span>
     {#if canSaveAs}
-      <button class="btn ghost" onclick={() => void saveAs()} data-testid="save-as">Speichern unter…</button>
+      <button class="btn ghost" onclick={() => void saveAs()} data-testid="save-as">{t("menu.saveAs")}</button>
     {/if}
     {#if graded}
-      <button class="btn" onclick={() => (copying = true)} data-testid="copy-to-scratch">In Scratch kopieren …</button>
+      <button class="btn" onclick={() => (copying = true)} data-testid="copy-to-scratch">{t("ui.list.copyToScratch")}</button>
     {:else}
       <Toolbar
         {run}
@@ -518,22 +519,22 @@
         canRun={exercise.mainFile !== undefined}
         hasBench={exercise.objectBench === true}
         handIn={canHandIn
-          ? { label: submittedAt ? "Erneut abgeben" : "Abgeben", busy: handInBusy, onClick: () => void handIn() }
+          ? { label: submittedAt ? t("ui.ws.submitAgain") : t("ui.ws.submit"), busy: handInBusy, onClick: () => void handIn() }
           : undefined}
       />
     {/if}
   </div>
   <div class="work" bind:clientWidth={workWidth}>
     {#if layout.filesCollapsed}
-      <PanelStrip side="left" label="Dateien" tip="Dateien aufklappen (Alt+1)" onclick={() => togglePanel("files")} testid="files" />
+      <PanelStrip side="left" label={t("ui.ws.files")} tip={t("ui.ws.filesExpand")} onclick={() => togglePanel("files")} testid="files" />
     {/if}
     <div class="files" class:collapsed={layout.filesCollapsed} style:width="{layout.filesWidth}px" data-testid="file-list">
       <div class="pane-head">
-        <span class="pane-title">Dateien</span>
+        <span class="pane-title">{t("ui.ws.files")}</span>
         {#if scratch}
-          <PanelButton icon="plus" tip="Neue Klasse" place="below-right" onclick={() => (classDialog = { kind: "add" })} testid="add-class" />
+          <PanelButton icon="plus" tip={t("ui.ws.newClass")} place="below-right" onclick={() => (classDialog = { kind: "add" })} testid="add-class" />
         {/if}
-        <PanelButton icon="left" tip="Dateien einklappen (Alt+1)" onclick={() => togglePanel("files")} testid="files-collapse" />
+        <PanelButton icon="left" tip={t("ui.ws.filesCollapse")} onclick={() => togglePanel("files")} testid="files-collapse" />
       </div>
       <div class="file-scroll">
       {#each session.files as f (f.path)}
@@ -543,16 +544,16 @@
           onclick={() => openFromList(f.path)}
         >
           <span class="java" class:ro={!f.editable}>J</span>{f.path}
-          {#if !f.editable}<span class="lock">nur lesen</span>{/if}
+          {#if !f.editable}<span class="lock">{t("ui.ws.readOnly")}</span>{/if}
           {#if errorsByFile.get(f.path)}<span class="err" data-testid="file-errors">{errorsByFile.get(f.path)}</span>{/if}
-          {#if lineCommentCounts.get(f.path)}<span class="badge" data-testid="file-comments" title="Kommentare in dieser Datei">💬 {lineCommentCounts.get(f.path)}</span>{/if}
+          {#if lineCommentCounts.get(f.path)}<span class="badge" data-testid="file-comments" title={t("ui.ws.commentsInFile")}>💬 {lineCommentCounts.get(f.path)}</span>{/if}
           {#if scratch && canDeleteClass(f.path, exercise.mainFile, exercise.importedFiles)}
             <!-- svelte-ignore a11y_click_events_have_key_events -->
             <span
               class="del"
               role="button"
               tabindex="-1"
-              aria-label={`${f.path} löschen`}
+              aria-label={t("ui.ws.deleteClass", { path: f.path })}
               onclick={(e) => {
                 e.stopPropagation();
                 classDialog = { kind: "delete", path: f.path };
@@ -578,7 +579,7 @@
         </button>
       {/each}
       {#if session.references.length > 0}
-        <div class="pane-title ref-title" data-testid="reference-section">Zum Nachschauen</div>
+        <div class="pane-title ref-title" data-testid="reference-section">{t("ui.ws.forReference")}</div>
         {#each session.references as r (r.key)}
           <button class="file ref" class:active={session.active === r.key} onclick={() => openFromList(r.key)} data-testid="reference-file-row">
             <span class="java ro">J</span>
@@ -591,7 +592,7 @@
               class="del shown"
               role="button"
               tabindex="-1"
-              aria-label={`${r.path} schließen`}
+              aria-label={t("ui.reference.closeTab", { path: r.path })}
               onclick={(e) => {
                 e.stopPropagation();
                 session.closeReference(r.key);
@@ -602,7 +603,7 @@
         {/each}
       {/if}
       {#if canReference}
-        <button class="open-other" onclick={() => (picking = true)} data-testid="open-reference">+&nbsp; Andere Datei öffnen…</button>
+        <button class="open-other" onclick={() => (picking = true)} data-testid="open-reference">+&nbsp; {t("ui.ws.openOther")}</button>
       {/if}
       </div>
     </div>
@@ -623,13 +624,13 @@
           {/each}
         </div>
         {#if canDetach && !graded}
-          <span class="tab-action"><PanelButton icon="external" tip="Code in eigenem Fenster öffnen" place="below-right" onclick={() => detachPanel("code")} testid="detach-code" /></span>
+          <span class="tab-action"><PanelButton icon="external" tip={detachTip("code", t)} place="below-right" onclick={() => detachPanel("code")} testid="detach-code" /></span>
         {/if}
       </div>
       {#if graded && graded.comment.trim() !== ""}
         <div class="feedback" data-testid="feedback">
           <div class="feedback-head">
-            <span class="feedback-title">Rückmeldung</span>
+            <span class="feedback-title">{t("ui.ws.feedback")}</span>
             <span class="feedback-date">{feedbackDate(graded.gradedAt)}</span>
           </div>
           <p class="feedback-text" data-testid="feedback-text">{graded.comment}</p>
@@ -676,7 +677,7 @@
           height={layout.bottomHeight}
           ontoggle={() => togglePanel("bottom")}
           onopen={openBottom}
-          ondetach={canDetach ? (t) => detachPanel(panelOfTab(t)) : undefined}
+          ondetach={canDetach ? (tab) => detachPanel(panelOfTab(tab)) : undefined}
         />
       {/if}
       {#if toast}

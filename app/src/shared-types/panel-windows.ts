@@ -2,6 +2,8 @@
  * Panels in their own windows (M10, #11). Pure logic shared by main and renderer: which panels exist,
  * which are detached, what the main window shows meanwhile, window titles and where a new window opens.
  */
+import type { Params } from "@jide/shared/i18n";
+import type { AppKey } from "../i18n";
 
 /** The five panels that can have their own window; the order is the order of the chips. */
 export const DETACHABLE_PANELS = ["code", "assign", "console", "problems", "tests"] as const;
@@ -10,15 +12,21 @@ export type DetachablePanel = (typeof DETACHABLE_PANELS)[number];
 export const BOTTOM_TABS = ["Konsole", "Probleme", "Tests"] as const;
 export type BottomTab = (typeof BOTTOM_TABS)[number];
 
-export const PANEL_LABEL: Record<DetachablePanel, string> = {
-  code: "Code",
-  assign: "Angabe",
-  console: "Konsole",
-  problems: "Probleme",
-  tests: "Tests"
+/** Anything that turns a dictionary key into text: the renderer's `t`, or main's. */
+export type Translate = (key: AppKey, params?: Params) => string;
+
+/** Dictionary key of the label of each panel (also used for the native window titles). */
+export const PANEL_LABEL_KEY: Record<DetachablePanel, AppKey> = {
+  code: "panel.code",
+  assign: "panel.assign",
+  console: "panel.console",
+  problems: "panel.problems",
+  tests: "panel.tests"
 };
 
-export const BACK_LABEL = "↙ Zurück ins Hauptfenster";
+export const panelLabel = (panel: DetachablePanel, t: Translate): string => t(PANEL_LABEL_KEY[panel]);
+
+export const backLabel = (t: Translate): string => t("ui.panels.back");
 
 export function isDetachablePanel(value: unknown): value is DetachablePanel {
   return typeof value === "string" && (DETACHABLE_PANELS as readonly string[]).includes(value);
@@ -44,8 +52,8 @@ export function dock(set: readonly DetachablePanel[], panel: DetachablePanel): D
 }
 
 /** Tooltip of the ⧉ button. */
-export function detachTip(panel: DetachablePanel): string {
-  return `${PANEL_LABEL[panel]} in eigenem Fenster öffnen`;
+export function detachTip(panel: DetachablePanel, t: Translate): string {
+  return t("ui.panels.detachTip", { panel: panelLabel(panel, t) });
 }
 
 export interface PanelChip {
@@ -56,16 +64,16 @@ export interface PanelChip {
 }
 
 /** One chip per detached panel, in the canonical order. */
-export function chips(set: readonly DetachablePanel[]): PanelChip[] {
+export function chips(set: readonly DetachablePanel[], t: Translate): PanelChip[] {
   return DETACHABLE_PANELS.filter((p) => set.includes(p)).map((panel) => ({
     panel,
-    text: `${PANEL_LABEL[panel]} ↗`,
-    tip: `${PANEL_LABEL[panel]} ist in einem eigenen Fenster – Klick holt es nach vorne. Schließen holt es zurück.`
+    text: `${panelLabel(panel, t)} ↗`,
+    tip: t("ui.panels.chipTip", { panel: panelLabel(panel, t) })
   }));
 }
 
 /** Native window title: "J;DE – Angabe – Summe". */
-export function windowTitle(panel: DetachablePanel, exerciseTitle: string, labels: Record<DetachablePanel, string> = PANEL_LABEL): string {
+export function windowTitle(panel: DetachablePanel, exerciseTitle: string, labels: Record<DetachablePanel, string>): string {
   return `J;DE – ${labels[panel]} – ${exerciseTitle}`;
 }
 

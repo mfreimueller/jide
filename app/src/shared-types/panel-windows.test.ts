@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { translate } from "../i18n";
 import {
   bottomPanelVisible,
   chips,
@@ -24,15 +25,18 @@ describe("detach / dock", () => {
   });
 });
 
+const de = (key: Parameters<typeof translate>[1], params?: Parameters<typeof translate>[2]): string => translate("de", key, params);
+const labels = { code: "Code", assign: "Angabe", console: "Konsole", problems: "Probleme", tests: "Tests" };
+
 describe("texts", () => {
   it("tooltip, chips and title", () => {
-    expect(detachTip("console")).toBe("Konsole in eigenem Fenster öffnen");
-    expect(chips(["tests", "assign"]).map((c) => c.text)).toEqual(["Angabe ↗", "Tests ↗"]);
-    expect(chips(["code"])[0]?.tip).toBe(
+    expect(detachTip("console", de)).toBe("Konsole in eigenem Fenster öffnen");
+    expect(chips(["tests", "assign"], de).map((c) => c.text)).toEqual(["Angabe ↗", "Tests ↗"]);
+    expect(chips(["code"], de)[0]?.tip).toBe(
       "Code ist in einem eigenen Fenster – Klick holt es nach vorne. Schließen holt es zurück."
     );
-    expect(chips([])).toEqual([]);
-    expect(windowTitle("assign", "Summe")).toBe("J;DE – Angabe – Summe");
+    expect(chips([], de)).toEqual([]);
+    expect(windowTitle("assign", "Summe", labels)).toBe("J;DE – Angabe – Summe");
   });
 });
 

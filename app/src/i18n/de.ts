@@ -2,6 +2,8 @@
 // (typecheck enforces it). Placeholders are written {name}. Used by main (menu, dialogs, messages)
 // and by the renderer.
 
+import { deUi } from "./de-ui";
+
 export const de = {
   menu: {
     file: "Datei",
@@ -154,11 +156,5 @@ export const de = {
     jdkFolderMissing: "Ordner nicht gefunden",
     jdkFound: "gefunden"
   },
-  ui: {
-    kind: {
-      pflicht: "Pflicht",
-      uebung: "Übung",
-      bonus: "Bonus"
-    }
-  }
+  ui: deUi
 };

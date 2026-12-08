@@ -1,5 +1,6 @@
 import type { Dict } from "@jide/shared/i18n";
 import type { de } from "./de";
+import { enUi } from "./en-ui";
 
 export const en: Dict<typeof de> = {
   menu: {
@@ -152,11 +153,5 @@ export const en: Dict<typeof de> = {
     jdkFolderMissing: "folder not found",
     jdkFound: "found"
   },
-  ui: {
-    kind: {
-      pflicht: "Required",
-      uebung: "Practice",
-      bonus: "Bonus"
-    }
-  }
+  ui: enUi
 };

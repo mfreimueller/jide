@@ -1,4 +1,4 @@
-import { t } from "./i18n";
+import { currentLang, t } from "./i18n";
 import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { ExerciseError, type Exercise } from "@jide/shared";
@@ -102,6 +102,6 @@ export async function readReferenceFile(exerciseId: unknown, path: unknown, d: R
     if (Buffer.byteLength(content, "utf8") > MAX_CONTENT_BYTES) return { ok: false, message: UNREADABLE() };
     return { ok: true, content, title: entry.title, status: c.status, scratch: entry.scratch === true };
   } catch (e) {
-    return { ok: false, message: e instanceof ExerciseError ? e.message : UNREADABLE() };
+    return { ok: false, message: e instanceof ExerciseError ? e.translate(currentLang()) : UNREADABLE() };
   }
 }

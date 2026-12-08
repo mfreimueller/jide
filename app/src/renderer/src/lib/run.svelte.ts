@@ -3,16 +3,17 @@ import { ConsoleTerm } from "./console-term";
 import { eventLog } from "./event-log";
 import type { LiveCompiler } from "./problems.svelte";
 import type { EditorSession } from "./session.svelte";
+import { t } from "./translate";
 
 export type RunState = "idle" | "starting" | "running";
 
-export const MSG_HAS_ERRORS = "Dein Programm enthält noch Fehler – schau unter Probleme.";
-export const MSG_OUTPUT_LIMIT = "Dein Programm hat sehr viel ausgegeben und wurde gestoppt (Endlosschleife?).";
+export const MSG_HAS_ERRORS = (): string => t("ui.run.hasErrors");
+export const MSG_OUTPUT_LIMIT = (): string => t("ui.run.outputLimit");
 
 export function endMessage(reason: RunEndReason, code: number | null): string {
-  if (reason === "stopped") return "■ Programm wurde gestoppt.";
-  if (code === 0) return "■ Programm beendet.";
-  return `■ Programm mit Fehler beendet (Code ${code ?? "?"}).`;
+  if (reason === "stopped") return t("ui.run.stopped");
+  if (code === 0) return t("ui.run.ended");
+  return t("ui.run.endedError", { code: code ?? "?" });
 }
 
 /** Ausführen / Stopp: starts the program through the main process and feeds the console. */
@@ -66,13 +67,13 @@ export class RunController {
       }
       this.problems.setFromRun(res.diagnostics);
       if (!res.started) {
-        this.console.writeError(MSG_HAS_ERRORS);
+        this.console.writeError(MSG_HAS_ERRORS());
         this.showTab("Probleme");
         this.state = "idle";
       }
       // started: the "started" event switches to "running"
     } catch {
-      this.console.writeError("Das Programm konnte nicht gestartet werden.");
+      this.console.writeError(t("ui.run.startFailed"));
       this.state = "idle";
     }
   }
@@ -91,14 +92,14 @@ export class RunController {
     if (e.kind === "started") {
       this.state = "running";
       this.console.setRunning(true);
-      this.console.writeSystem(`▶ ${this.mainFile} wird ausgeführt …`);
+      this.console.writeSystem(t("ui.run.running", { file: this.mainFile ?? "" }));
       this.console.focus();
     } else if (e.kind === "output") {
       for (const c of e.chunks) this.console.writeOutput(c.stream, c.text);
     } else {
       this.console.setRunning(false);
-      if (e.reason === "failed") this.console.writeError(e.message ?? "Das Programm konnte nicht gestartet werden.");
-      else if (e.reason === "output-limit") this.console.writeError(MSG_OUTPUT_LIMIT);
+      if (e.reason === "failed") this.console.writeError(e.message ?? t("ui.run.startFailed"));
+      else if (e.reason === "output-limit") this.console.writeError(MSG_OUTPUT_LIMIT());
       else this.console.writeSystem(endMessage(e.reason, e.code));
       this.state = "idle";
     }

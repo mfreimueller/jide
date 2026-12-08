@@ -1,5 +1,6 @@
 <!-- Inspector of an object: floating panel with fields and static fields; an object in a field opens in the same panel (back button). Figma 40 / 40d. -->
 <script lang="ts">
+  import { t } from "./translate";
   import type { BenchField, BenchValue } from "../../../shared-types/bench";
   import BenchKeep from "./BenchKeep.svelte";
   import type { BenchController } from "./bench.svelte";
@@ -46,7 +47,7 @@
         if (cancelled) return;
         if (!r.ok) {
           // the agent is busy (e.g. with a call of the student): ask again shortly
-          if (/beschäftigt/.test(r.message)) setTimeout(() => (retry += 1), 250);
+          if (r.message === t("msg.benchBusy")) setTimeout(() => (retry += 1), 250);
           else onClose();
           return;
         }
@@ -86,16 +87,16 @@
 
 <svelte:window onkeydown={onKey} />
 
-<div class="panel" role="dialog" aria-label="Inspektor" data-testid="bench-inspector">
+<div class="panel" role="dialog" aria-label={t("ui.inspector.title")} data-testid="bench-inspector">
   <div class="head">
     {#if trail.length > 1}
-      <button class="icon" onclick={back} aria-label="Zurück" title="Zurück" data-testid="bench-inspector-back">‹</button>
+      <button class="icon" onclick={back} aria-label={t("ui.inspector.back")} title={t("ui.inspector.back")} data-testid="bench-inspector-back">‹</button>
     {/if}
     <div class="title" data-testid="bench-inspector-title">
       {#if named}<span class="oname">{named.name}</span>{/if}
       <span class="oclass">: {top.className}</span>
     </div>
-    <button class="icon" onclick={onClose} aria-label="Schließen" title="Schließen" data-testid="bench-inspector-close">✕</button>
+    <button class="icon" onclick={onClose} aria-label={t("ui.inspector.close")} title={t("ui.inspector.close")} data-testid="bench-inspector-close">✕</button>
   </div>
 
   {#snippet rows(list: BenchField[], testid: string)}
@@ -120,14 +121,14 @@
   {/snippet}
 
   {#if loaded}
-    <div class="section">FELDER</div>
+    <div class="section">{t("ui.inspector.fields")}</div>
     {#if fields.length > 0}
       {@render rows(fields, "bench-fields")}
     {:else}
-      <p class="empty">Dieses Objekt hat keine Felder.</p>
+      <p class="empty">{t("ui.inspector.noFields")}</p>
     {/if}
     {#if statics.length > 0}
-      <div class="section">STATISCHE FELDER</div>
+      <div class="section">{t("ui.inspector.staticFields")}</div>
       {@render rows(statics, "bench-statics")}
     {/if}
   {/if}
@@ -136,10 +137,10 @@
     {#if naming}
       <BenchKeep className={top.className} {taken} onKeep={(n) => bench.keep(top.ref, n)} onCancel={() => (naming = false)} />
     {:else}
-      <button class="btn keepbtn" onclick={() => (naming = true)} data-testid="bench-inspector-keep">Auf Objektbank legen</button>
+      <button class="btn keepbtn" onclick={() => (naming = true)} data-testid="bench-inspector-keep">{t("ui.inspector.keep")}</button>
     {/if}
   {/if}
-  <p class="foot">Klick auf ein Objekt öffnet es. Mit „Auf Objektbank legen“ bekommt es einen Namen.</p>
+  <p class="foot">{t("ui.inspector.foot")}</p>
 </div>
 
 <style>

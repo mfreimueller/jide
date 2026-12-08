@@ -1,5 +1,6 @@
 <!-- "Fehlerbericht" dialog (T44, Figma Schüler-App 26/27): the report to copy or save for the teacher. -->
 <script lang="ts">
+  import { t } from "./translate";
   import { onDestroy } from "svelte";
   import BugIcon from "./BugIcon.svelte";
 
@@ -27,17 +28,17 @@
       clearTimeout(timer);
       timer = setTimeout(() => (copied = false), 2000);
     } catch {
-      note = { text: "Das Kopieren hat nicht geklappt.", err: true };
+      note = { text: t("ui.bug.copyFailed"), err: true };
     }
   }
 
   async function save(): Promise<void> {
     try {
       const r = await window.jide.reportSave(fileName, report);
-      if (r.ok) note = { text: "Gespeichert", err: false };
-      else if (!r.canceled) note = { text: "Das Speichern hat nicht geklappt.", err: true };
+      if (r.ok) note = { text: t("ui.bug.saved"), err: false };
+      else if (!r.canceled) note = { text: t("ui.bug.saveFailed"), err: true };
     } catch {
-      note = { text: "Das Speichern hat nicht geklappt.", err: true };
+      note = { text: t("ui.bug.saveFailed"), err: true };
     }
   }
 </script>
@@ -47,18 +48,18 @@
 <div class="overlay" data-testid="bug-report-dialog">
   <div class="dialog" role="dialog" aria-labelledby="bug-title" aria-describedby="bug-text">
     <div class="dialog-icon"><BugIcon size={22} /></div>
-    <h1 id="bug-title">Fehlerbericht</h1>
-    <p class="muted" id="bug-text">Kopiere den Bericht und schick ihn deiner Lehrkraft. Er enthält keine Passwörter oder Codes.</p>
+    <h1 id="bug-title">{t("ui.bug.title")}</h1>
+    <p class="muted" id="bug-text">{t("ui.bug.text")}</p>
     <!-- focusable so the keyboard can scroll the report -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <pre class="report" tabindex="0" data-testid="bug-report-text">{report}</pre>
     <div class="dialog-actions">
       {#if note}<span class="note" class:err={note.err} role="status" data-testid="bug-report-note">{note.text}</span>{/if}
       <span class="spacer"></span>
-      <button class="btn" onclick={onClose} data-testid="bug-report-close">Schließen</button>
-      <button class="btn" onclick={() => void save()} data-testid="bug-report-save">Als Datei speichern …</button>
+      <button class="btn" onclick={onClose} data-testid="bug-report-close">{t("ui.bug.close")}</button>
+      <button class="btn" onclick={() => void save()} data-testid="bug-report-save">{t("ui.bug.saveAs")}</button>
       <!-- svelte-ignore a11y_autofocus -->
-      <button class="btn primary" onclick={() => void copy()} autofocus data-testid="bug-report-copy">{copied ? "Kopiert" : "Kopieren"}</button>
+      <button class="btn primary" onclick={() => void copy()} autofocus data-testid="bug-report-copy">{copied ? t("ui.bug.copied") : t("ui.bug.copy")}</button>
     </div>
   </div>
 </div>

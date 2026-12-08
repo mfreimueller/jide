@@ -1,4 +1,5 @@
 import type { OpenedFile, SourceFileInput, TestResult } from "../../../shared-types/api";
+import { t } from "./translate";
 
 /** The last finished test run of an exercise, with the code it ran against. */
 export interface LastTest {
@@ -56,11 +57,11 @@ export function allPassed(summary: { passed: number; total: number }): boolean {
   return summary.total > 0 && summary.passed === summary.total;
 }
 
-export const MSG_TESTS_OK = "Dein Code sieht richtig aus!";
-export const MSG_TESTS_FAILED = "Da sind noch Fehler in deinem Programm.";
+export const MSG_TESTS_OK = (): string => t("ui.tests.ok");
+export const MSG_TESTS_FAILED = (): string => t("ui.tests.failed");
 
 export function countLabel(summary: { passed: number; total: number }): string {
-  return `${summary.passed} von ${summary.total} Tests bestanden`;
+  return t("ui.tests.count", { passed: summary.passed, total: summary.total });
 }
 
 /** True if the editable files differ from the code of the last run (nothing tested yet: false). */

@@ -1,4 +1,4 @@
-import { t } from "./i18n";
+import { currentLang, t } from "./i18n";
 import { tmpdir } from "node:os";
 import { app, ipcMain } from "electron";
 import type { ExamSession, ExamStartResult } from "../shared-types/api";
@@ -48,7 +48,7 @@ export async function initExam(): Promise<void> {
   const exam = examMode();
   if (!exam) return;
   if (!exam.config) {
-    session = { status: "config-error", message: exam.configError ?? t("msg.examConfigUnreadable"), programDir: exam.dir };
+    session = { status: "config-error", message: exam.configFault?.translate(currentLang()) ?? t("msg.examConfigUnreadable"), programDir: exam.dir };
     return;
   }
   const { title, handInPath, jdkPath, allowTests } = exam.config;

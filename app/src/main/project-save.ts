@@ -1,4 +1,4 @@
-import { t } from "./i18n";
+import { currentLang, t } from "./i18n";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { buildExerciseZip, ExerciseError, openWorkspace, type Exercise } from "@jide/shared";
@@ -55,7 +55,7 @@ export async function saveProject(id: unknown, d: ProjectSaveDeps): Promise<Proj
     const testsYaml = await readFile(join(ex.dir, "tests.yaml"), "utf8").catch(() => undefined);
     bytes = buildExerciseZip(ex, current.files, testsYaml);
   } catch (e) {
-    return { ok: false, message: e instanceof ExerciseError ? e.message : t("msg.filesUnreadable") };
+    return { ok: false, message: e instanceof ExerciseError ? e.translate(currentLang()) : t("msg.filesUnreadable") };
   }
   const target = await d.pick(projectFileName(ex.title));
   if (target === undefined) return { ok: true, canceled: true };

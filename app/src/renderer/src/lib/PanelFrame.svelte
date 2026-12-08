@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { t } from "./translate";
   import type { Snippet } from "svelte";
-  import { BACK_LABEL, type DetachablePanel } from "../../../shared-types/panel-windows";
+  import { backLabel, type DetachablePanel } from "../../../shared-types/panel-windows";
 
-  /** The frame of the Konsole / Probleme / Tests window: a tab-like title, extras, "Zurück ins Hauptfenster", the body. */
+  /** The frame of the Konsole / Probleme / Tests window: a tab-like title, extras, "Back to the main window", the body. */
   let {
     panel,
     title,
@@ -31,7 +32,7 @@
     </span>
     <span class="spacer"></span>
     {#if extras}{@render extras()}{/if}
-    <button class="btn back" onclick={() => window.jide.panels.dock(panel)} data-testid="panel-back">{BACK_LABEL}</button>
+    <button class="btn back" onclick={() => window.jide.panels.dock(panel)} data-testid="panel-back">{backLabel(t)}</button>
   </div>
   <div class="body" class:dark>
     {@render children()}

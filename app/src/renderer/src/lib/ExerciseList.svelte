@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "./translate";
   import { onMount } from "svelte";
   import iconUrl from "../assets/icon.svg";
   import { formatDateTime, isPast } from "../../../shared-types/datetime";
@@ -72,8 +73,8 @@
   }
 
   function openLabel(ex: ExerciseSummary): string {
-    if (ex.grade || ex.status === "abgegeben") return "Ansehen";
-    return ex.status === "neu" ? "Öffnen" : "Weiterarbeiten";
+    if (ex.grade || ex.status === "abgegeben") return t("ui.list.view");
+    return ex.status === "neu" ? t("ui.list.open") : t("ui.list.continue");
   }
 
   async function reloadScratch(): Promise<void> {
@@ -92,7 +93,7 @@
       if (!scratchOnly) modes = await window.jide.hiddenGet().catch(() => ({}));
       now = new Date();
     } catch {
-      failure = "Die Aufgaben konnten nicht geladen werden.";
+      failure = t("ui.app.loadFailed");
       list = { exercises: [], groups: [], errors: [], offline: false };
     }
     // Tell main that the start screen is on screen (smoke test).
@@ -114,27 +115,27 @@
       {#if ex.grade}
         <span class="muted" data-testid="grade-subtitle">{gradeSubtitle(ex.grade.gradedAt)}</span>
       {:else if ex.submittedAt}
-        <span class="muted">Zuletzt abgegeben: {formatDateTime(ex.submittedAt)}</span>
+        <span class="muted">{t("ui.list.lastSubmitted", { when: formatDateTime(ex.submittedAt) })}</span>
       {/if}
     </div>
     <div class="meta">
-      {#if ex.deadline}<span class="small">bis {formatDateTime(ex.deadline)}</span>{/if}
+      {#if ex.deadline}<span class="small">{t("ui.list.until", { when: formatDateTime(ex.deadline) })}</span>{/if}
       {#if ex.grade}
         <GradeChip symbol={ex.grade.symbol} />
       {:else if ex.status === "abgegeben"}
-        <span class="chip" class:done={!ex.late} class:late-hand={ex.late}>{ex.late ? "Abgegeben · verspätet" : "Abgegeben"}</span>
+        <span class="chip" class:done={!ex.late} class:late-hand={ex.late}>{ex.late ? t("ui.list.chipSubmittedLate") : t("ui.list.chipSubmitted")}</span>
       {:else if late(ex)}
-        <span class="chip late">Frist vorbei · Abgabe noch möglich</span>
+        <span class="chip late">{t("ui.list.chipDeadlinePassed")}</span>
       {:else if ex.status === "neu"}
-        <span class="chip new">Neu</span>
+        <span class="chip new">{t("ui.list.chipNew")}</span>
       {:else}
-        <span class="chip wip">In Arbeit</span>
+        <span class="chip wip">{t("ui.list.chipWip")}</span>
       {/if}
     </div>
     <div class="menu-wrap">
       <button
         class="btn icon-btn"
-        aria-label="Mehr"
+        aria-label={t("ui.list.more")}
         aria-haspopup="menu"
         aria-expanded={menuFor === ex.id}
         onclick={(e) => {
@@ -154,7 +155,7 @@
               copying = ex;
             }}
             data-testid="exercise-copy"
-          >In Scratch kopieren …</button>
+          >{t("ui.list.copyToScratch")}</button>
           {#if !ex.scratch}
             <button
               class="menu-item"
@@ -165,7 +166,7 @@
               }}
               data-testid="exercise-hide"
             >
-              Ausblenden
+              {t("ui.list.hide")}
             </button>
           {/if}
         </div>
@@ -184,11 +185,11 @@
     {#if st.kind === "graded" && ex.grade}
       <GradeChip symbol={ex.grade.symbol} />
     {:else if st.kind === "handed-in"}
-      <span class="chip" class:done={!ex.late} class:late-hand={ex.late}>{ex.late ? "Abgegeben · verspätet" : "Abgegeben"}</span>
+      <span class="chip" class:done={!ex.late} class:late-hand={ex.late}>{ex.late ? t("ui.list.chipSubmittedLate") : t("ui.list.chipSubmitted")}</span>
     {:else if st.kind === "late"}
-      <span class="chip grey">Nicht abgegeben</span>
+      <span class="chip grey">{t("ui.list.chipNotSubmitted")}</span>
     {/if}
-    <button class="btn small-btn" onclick={() => void setMode(ex.id, "shown")} data-testid="hidden-show">Wieder anzeigen</button>
+    <button class="btn small-btn" onclick={() => void setMode(ex.id, "shown")} data-testid="hidden-show">{t("ui.list.showAgain")}</button>
     <button class="btn small-btn" class:primary={!ex.grade && ex.status === "neu"} onclick={() => onOpen(ex.id)}>{openLabel(ex)}</button>
   </div>
 {/snippet}
@@ -203,20 +204,20 @@
 <div class="screen">
   <div class="topbar">
     <img class="logo-mark" src={iconUrl} alt="J;DE" />
-    <span class="title">{scratchOnly ? "Scratch" : "Meine Aufgaben"}</span>
+    <span class="title">{scratchOnly ? "Scratch" : t("ui.list.myExercises")}</span>
     {#if student}
       <span class="chip grey" data-testid="course">{student.course.subject} · {student.course.className}</span>
     {/if}
     <span class="spacer"></span>
     {#if student && list}
       {#if list.offline}
-        <span class="sync off" data-testid="sync"><span class="dot"></span>Offline</span>
+        <span class="sync off" data-testid="sync"><span class="dot"></span>{t("ui.list.offline")}</span>
       {:else}
-        <span class="sync" data-testid="sync"><span class="dot"></span>Verbunden</span>
+        <span class="sync" data-testid="sync"><span class="dot"></span>{t("ui.list.connected")}</span>
       {/if}
     {/if}
     {#if scratchOnly}
-      <button class="btn primary" onclick={() => onLogin?.()} data-testid="scratch-login">Mit Code anmelden</button>
+      <button class="btn primary" onclick={() => onLogin?.()} data-testid="scratch-login">{t("ui.list.loginWithCode")}</button>
     {/if}
     {#if student}
       <span class="user" data-testid="student"><span class="avatar">{initials}</span>{student.name}</span>
@@ -225,7 +226,7 @@
   <div class="content">
     {#if list}
       {#if list.offline}
-        <div class="notice" data-testid="offline-hint">Offline – du siehst die zuletzt geladenen Aufgaben.</div>
+        <div class="notice" data-testid="offline-hint">{t("ui.list.offlineHint")}</div>
       {/if}
       {#each scratchOnly ? [] : sections as section (section.key)}
         {#if section.title}
@@ -239,7 +240,7 @@
         {/each}
       {/each}
       {#if !scratchOnly && serverCount === 0 && !failure && list.errors.length === 0}
-        <p class="muted">Keine Aufgaben vorhanden.</p>
+        <p class="muted">{t("ui.list.none")}</p>
       {/if}
       {#if failure}
         <div class="notice" data-testid="load-errors"><p>{failure}</p></div>
@@ -254,15 +255,15 @@
       {#if hidden.length > 0}
         <div class="hidden-box" data-testid="hidden-section">
           <div class="hidden-head">
-            <span class="section-title">Ausgeblendet</span>
+            <span class="section-title">{t("ui.list.hidden")}</span>
             <span class="progress" data-testid="hidden-count">{hiddenCount(hidden.length)}</span>
             <span class="spacer"></span>
             <button class="btn small-btn" aria-expanded={showHidden} onclick={() => (showHidden = !showHidden)} data-testid="hidden-toggle">
-              {showHidden ? "Verbergen ▴" : "Anzeigen ▾"}
+              {showHidden ? t("ui.list.hiddenHide") : t("ui.list.hiddenShow")}
             </button>
           </div>
           {#if showHidden}
-            <p class="hidden-hint">Beurteilte Aufgaben kommen 7 Tage nach der Beurteilung von selbst hierher. „Wieder anzeigen“ holt eine Aufgabe zurück in die Liste.</p>
+            <p class="hidden-hint">{t("ui.list.hiddenHint")}</p>
             <div class="hidden-list">
               {#each hidden as ex (ex.id)}
                 {@render hiddenRow(ex)}
@@ -273,7 +274,7 @@
       {/if}
       <ScratchSection
         items={scratchItems}
-        hint={scratchOnly ? "Nur auf diesem Laptop gespeichert" : "Deine eigenen Programme – ohne Abgabe"}
+        hint={scratchOnly ? t("ui.list.scratchHintLocal") : t("ui.list.scratchHintOwn")}
         {onOpen}
         onChanged={reloadScratch}
       />

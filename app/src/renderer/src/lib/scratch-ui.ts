@@ -1,16 +1,19 @@
+import { t } from "./translate";
+
 /** "1 Klasse" / "2 Klassen". */
 export function classCountLabel(n: number): string {
-  return n === 1 ? "1 Klasse" : `${n} Klassen`;
+  return n === 1 ? t("ui.scratch.classOne") : t("ui.scratch.classMany", { n });
 }
 
 /** Second line of a Scratch card. */
 export function scratchLine(classCount: number): string {
-  return `Eigenes Programm · ${classCountLabel(classCount)}`;
+  return t("ui.scratch.ownProgram", { classes: classCountLabel(classCount) });
 }
 
 /** "Importiert · 3 Tests" (second line of an imported card), "Kopie · 3 Tests" for a copy of a server exercise. */
 export function importedLine(testCount: number, copied = false): string {
-  return `${copied ? "Kopie" : "Importiert"} · ${testCount === 0 ? "keine Tests" : testCount === 1 ? "1 Test" : `${testCount} Tests`}`;
+  const tests = testCount === 0 ? t("ui.scratch.noTests") : testCount === 1 ? t("ui.scratch.oneTest") : t("ui.scratch.nTests", { n: testCount });
+  return t("ui.scratch.importedLine", { kind: copied ? t("ui.scratch.copy") : t("ui.scratch.imported"), tests });
 }
 
 /**
