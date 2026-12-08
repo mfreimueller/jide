@@ -1,4 +1,4 @@
-import type { Hono } from 'hono';
+import type { Context, Hono } from 'hono';
 import type { Teacher } from '../lib/teachers.js';
 
 // What a provider has verified about the person. `subject` is stable and unique per provider
@@ -24,6 +24,7 @@ export interface LoginCore {
   /**
    * Finds the teacher for this identity and creates a session. 401 NO_ACCOUNT if no teacher has this
    * identity (teachers are never auto-created). `identity.provider` must be the id of the calling provider.
+   * Pass the request `c` so the audit log can record the client address.
    */
-  completeLogin(identity: VerifiedIdentity): Promise<{ token: string; expiresAt: Date; teacher: Teacher }>;
+  completeLogin(identity: VerifiedIdentity, c?: Context): Promise<{ token: string; expiresAt: Date; teacher: Teacher }>;
 }

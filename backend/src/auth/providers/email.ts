@@ -4,6 +4,7 @@ import { getDb } from '../../db/connection.js';
 import type { SQLInstance } from '../../db/sql.js';
 import { AppError } from '../../errors.js';
 import { config } from '../../config.js';
+import { audit } from '../../lib/audit.js';
 import { hashToken } from '../../lib/hash.js';
 import { parseJson, clientIp } from '../../lib/http.js';
 import { sendMail } from '../../lib/mailer.js';
@@ -86,6 +87,13 @@ export async function claimLoginLink(db: SQLInstance, token: string): Promise<st
   return rows[0].subject;
 }
 
+// Why a claim failed, as written to the audit log. NO_ACCOUNT (identity vanished) is audited by the route, not by completeLogin.
+const LINK_FAILURE_REASONS: Record<string, 'link_invalid' | 'link_expired' | 'no_account'> = {
+  LINK_INVALID: 'link_invalid',
+  LINK_EXPIRED: 'link_expired',
+  NO_ACCOUNT: 'no_account',
+};
+
 export const emailProvider: LoginProvider = {
   id: 'email',
   label: 'Anmeldelink per E-Mail',
@@ -97,16 +105,26 @@ export const emailProvider: LoginProvider = {
       const { email } = await parseJson(c, requestSchema);
       // Limits apply whether or not the address exists, so they reveal nothing.
       if (!hit(`link-ip:${clientIp(c)}`, 20, LINK_WINDOW_MS) || !hit(`link-email:${email}`, 5, LINK_WINDOW_MS)) {
+        await audit(c, { actorType: 'anonymous', event: 'teacher.rate_limited', detail: { limiter: 'request-link' } });
         throw new AppError(429, 'RATE_LIMITED', 'Too many sign-in requests. Please try again in a few minutes.');
       }
       await requestLoginLink(getDb(), email);
+      // Also for unknown addresses: that is what makes probing visible.
+      await audit(c, { actorType: 'anonymous', event: 'teacher.link_requested', detail: { email } });
       return c.json({ ok: true }, 202);
     });
 
-    routes.post('/verify', rateLimit('verify', 30, 60_000), async (c) => {
+    routes.post('/verify', rateLimit('verify', 30, 60_000, (c) => audit(c, { actorType: 'anonymous', event: 'teacher.rate_limited', detail: { limiter: 'verify' } })), async (c) => {
       const { token } = await parseJson(c, verifySchema);
-      const subject = await claimLoginLink(getDb(), token);
-      const session = await core.completeLogin({ provider: 'email', subject });
+      let subject: string;
+      try {
+        subject = await claimLoginLink(getDb(), token);
+      } catch (err) {
+        const reason = err instanceof AppError ? LINK_FAILURE_REASONS[err.code] : undefined;
+        if (reason) await audit(c, { actorType: 'anonymous', event: 'teacher.login_failed', detail: { provider: 'email', reason } });
+        throw err;
+      }
+      const session = await core.completeLogin({ provider: 'email', subject }, c);
       return c.json({ token: session.token, expiresAt: session.expiresAt.toISOString(), teacher: session.teacher });
     });
 

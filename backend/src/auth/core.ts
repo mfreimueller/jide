@@ -1,6 +1,7 @@
 import { getDb } from '../db/connection.js';
 import type { SQLInstance } from '../db/sql.js';
 import { AppError } from '../errors.js';
+import { audit } from '../lib/audit.js';
 import { hashToken } from '../lib/hash.js';
 import { generateToken } from '../lib/token.js';
 import type { Teacher } from '../lib/teachers.js';
@@ -19,7 +20,7 @@ export function noAccountError(): AppError {
 // The core handed to one provider: it only accepts identities of that provider.
 export function createLoginCore(providerId: string, db: () => SQLInstance = getDb): LoginCore {
   return {
-    async completeLogin(identity) {
+    async completeLogin(identity, c) {
       if (identity.provider !== providerId) {
         throw new Error(`login provider "${providerId}" tried to sign in an identity of provider "${identity.provider}"`);
       }
@@ -29,8 +30,12 @@ export function createLoginCore(providerId: string, db: () => SQLInstance = getD
         WHERE i.provider = ${identity.provider} AND i.subject = ${identity.subject}
       `;
       const teacher = rows[0];
-      if (!teacher) throw noAccountError();
+      if (!teacher) {
+        await audit(c ?? null, { actorType: 'anonymous', event: 'teacher.login_failed', detail: { provider: providerId, reason: 'no_account' } });
+        throw noAccountError();
+      }
       const session = await createSession(db(), teacher.id);
+      await audit(c ?? null, { actorType: 'teacher', actorId: teacher.id, event: 'teacher.login', detail: { provider: providerId } });
       return { ...session, teacher: { id: teacher.id, email: teacher.email, displayName: teacher.displayName } };
     },
   };
