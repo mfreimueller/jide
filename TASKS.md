@@ -391,4 +391,19 @@ Decisions (user, 2026-12-08):
 - Claude writes the English texts and only asks the user about wording it is unsure of.
 - Own milestone, no parallel feature work (touches nearly every UI file).
 
-Open (ask when planning): where the switch goes (Figma first); javac / bench / catalogue.yaml language; exam mode; does the language affect decimal comma vs. point (M6)?; e2e tests select by German text → pin tests to German or switch to test ids.
+Also decided (user, 2026-12-08):
+- Student app: switch in the native menu **Ansicht › Sprache** (System / Deutsch / English, radio like Darstellung), stored in the settings JSON next to the theme. No Figma screen (native menu). English menus: View › Appearance (Light / Dark / System), View › Language.
+- Language names are always in their own language ("Deutsch", "English"); only "System" is translated.
+- Teacher web: small DE | EN toggle in the sidebar footer (above "Abmelden") and on the login page, stored in localStorage; Figma screens first (page Lehrer-Web).
+- Java side follows the app language: javac messages (java-helper `Locale`), catalogue.yaml gets English `doc` / `example` per entry (Claude drafts), bench-agent / object-bench messages translated.
+- Backend: clients send their UI language (`Accept-Language`); backend error messages and the teacher sign-in email use it (fallback German). The JVM locale of student programs is NOT changed (M6 rule: `3,14` = `3.14` in tests stays).
+- Exam mode: optional `language: "de" | "en"` in exam.json; if set it wins and the Sprache menu is hidden; otherwise system language + switch as outside exams.
+- e2e tests are pinned to German (forced language), plus new specs for English and the switch. No switch to test ids.
+- Strings live in a small own module (no library): typed dictionaries, `de` is the source of truth, `en` must have the same keys (typecheck enforces it), tiny `t()` with `{placeholders}`, a Svelte store for reactivity. Shared core in `shared/`.
+
+- [ ] **T89 i18n core** – `shared/src/i18n`: `Lang = 'de' | 'en'`, `pickLang(candidates)` (first de/en among system/browser languages, else `de`), `createT(dict)` with `{name}` placeholders, key-parity type helper. Forced language for tests (env `JIDE_LANG` in the app, `localStorage`/query in the teacher web). Unit tests.
+- [ ] **T90 Student app** – Ansicht › Sprache menu + settings, main-process texts (dialogs, menu, notices), all renderer texts, exam.json `language` (shared schema + menu hidden), language change applies without restart (menu rebuilt, renderer store). e2e pinned to `de`; new spec: English UI + switch + exam.json override.
+- [ ] **T91 Java side** – java-helper compiles with the app language's `Locale`; catalogue.yaml `doc_en` / `example_en` for every entry (parser + test require both); bench-agent / object-bench messages in both languages; `verify-runtime.mjs` also checks English javac messages.
+- [ ] **T92 Teacher web** – Figma: toggle in sidebar footer + login page (approve first); then all texts, toggle, `Accept-Language` on every API call. Playwright check of both languages.
+- [ ] **T93 Backend** – `Accept-Language` → language per request; every user-facing error message and the sign-in email in both languages (fallback German). Student app sends `Accept-Language` too. Tests for both languages.
+- [ ] **T94 Docs + release** – SPEC (language section), READMEs (manual untouched, not in M19); release.
