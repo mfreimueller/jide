@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import { api, ApiError } from '#lib/api.js';
 	import Button from '#lib/components/Button.svelte';
+	import { t } from '#lib/i18n.svelte.js';
 
 	const email = $derived(page.url.searchParams.get('email') ?? '');
 	const COOLDOWN = 45;
@@ -24,31 +25,30 @@
 		try {
 			await api('/teacher/auth/request-link', { method: 'POST', body: { email }, auth: false });
 			seconds = COOLDOWN;
-			message = 'Wir haben dir einen neuen Link geschickt.';
+			message = t('sent.resent');
 		} catch (err) {
-			message = err instanceof ApiError && err.code !== 'RATE_LIMITED' ? err.message : 'Zu viele Anfragen. Bitte versuche es in ein paar Minuten erneut.';
+			message = err instanceof ApiError && err.code !== 'RATE_LIMITED' ? err.message : t('login.rateLimited');
 		} finally {
 			resending = false;
 		}
 	}
 
-	const label = $derived(seconds > 0 ? `Link erneut senden in 0:${String(seconds).padStart(2, '0')}` : 'Link erneut senden');
+	const label = $derived(seconds > 0 ? t('sent.resendIn', { seconds: String(seconds).padStart(2, '0') }) : t('sent.resend'));
 </script>
 
-<svelte:head><title>Link wurde gesendet · J;DE Lehrkraft</title></svelte:head>
+<svelte:head><title>{t('sent.title')} · {t('app.title')}</title></svelte:head>
 
 <div class="icon" aria-hidden="true">✉</div>
 <div class="head">
-	<h1>Link wurde gesendet</h1>
+	<h1>{t('sent.title')}</h1>
 	<p class="muted">
-		Wenn <strong>{email || 'deine Adresse'}</strong> registriert ist, ist ein Anmelde-Link unterwegs. Er funktioniert einmal und läuft
-		nach 15 Minuten ab.
+		{t('sent.body1')} <strong>{email || t('sent.yourAddress')}</strong> {t('sent.body2')}
 	</p>
 </div>
-<p class="tip">Noch nichts angekommen? Schau auch im Spam-Ordner nach.</p>
+<p class="tip">{t('sent.tip')}</p>
 <div class="actions">
 	<Button block disabled={seconds > 0} loading={resending} onclick={resend}>{label}</Button>
-	<Button variant="ghost" block href="/login">Andere E-Mail-Adresse verwenden</Button>
+	<Button variant="ghost" block href="/login">{t('sent.otherEmail')}</Button>
 </div>
 <p class="status" role="status">{message ?? ''}</p>
 

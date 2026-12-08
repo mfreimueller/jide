@@ -1,13 +1,15 @@
 <script lang="ts">
+	import { t } from '#lib/i18n.svelte.js';
+
 	let { size = 'md' }: { size?: 'md' | 'lg' } = $props();
 </script>
 
 <div class="logo {size}">
 	<img src="/icon.svg" alt="" />
 	{#if size === 'lg'}
-		<span class="line">J;DE <span class="sub">Lehrkraft</span></span>
+		<span class="line">J;DE <span class="sub">{t('app.teacher')}</span></span>
 	{:else}
-		<span class="stack">J;DE<span class="sub">Lehrkraft</span></span>
+		<span class="stack">J;DE<span class="sub">{t('app.teacher')}</span></span>
 	{/if}
 </div>
 

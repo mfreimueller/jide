@@ -6,7 +6,9 @@
 	import { auth } from '#lib/auth.svelte.js';
 	import { courseLabel, courseStore } from '#lib/course.svelte.js';
 	import { lastCourseId } from '#lib/last_course.js';
+	import LangSwitch from '#lib/components/LangSwitch.svelte';
 	import Logo from '#lib/components/Logo.svelte';
+	import { t } from '#lib/i18n.svelte.js';
 
 	let { children } = $props();
 
@@ -56,10 +58,10 @@
 	}
 
 	const items = $derived([
-		{ key: 'abgaben', icon: '▦', label: 'Abgaben', count: null as number | null },
-		{ key: 'schueler', icon: '☺', label: 'Schüler:innen', count: course?.studentCount ?? null },
-		{ key: 'aufgaben', icon: '≡', label: 'Aufgaben', count: courseStore.exerciseCount },
-		{ key: 'einstellungen', icon: '⛓', label: 'Einstellungen', count: null as number | null }
+		{ key: 'abgaben', icon: '▦', label: t('nav.submissions'), count: null as number | null },
+		{ key: 'schueler', icon: '☺', label: t('nav.students'), count: course?.studentCount ?? null },
+		{ key: 'aufgaben', icon: '≡', label: t('nav.exercises'), count: courseStore.exerciseCount },
+		{ key: 'einstellungen', icon: '⛓', label: t('nav.settings'), count: null as number | null }
 	]);
 </script>
 
@@ -72,21 +74,21 @@
 		<div class="switcher">
 			<button class="course" aria-haspopup="listbox" aria-expanded={menuOpen} onclick={() => (menuOpen = !menuOpen)}>
 				<span class="meta">
-					<span class="small">Kurs</span>
-					<span class="name">{course ? courseLabel(course) : 'Kein Kurs gewählt'}</span>
+					<span class="small">{t('nav.course')}</span>
+					<span class="name">{course ? courseLabel(course) : t('nav.noCourse')}</span>
 				</span>
 				<span class="small" aria-hidden="true">▾</span>
 			</button>
 			{#if menuOpen}
 				<!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
 				<div class="backdrop" onclick={() => (menuOpen = false)}></div>
-				<ul class="menu" role="listbox" aria-label="Kurs wählen">
+				<ul class="menu" role="listbox" aria-label={t('nav.pickCourse')}>
 					{#each courseStore.active as c (c.id)}
 						<li role="option" aria-selected={c.id === course?.id}>
 							<button class:current={c.id === course?.id} onclick={() => pick(c.id)}>{courseLabel(c)}</button>
 						</li>
 					{:else}
-						<li class="empty small">Noch kein Kurs vorhanden.</li>
+						<li class="empty small">{t('nav.noCourses')}</li>
 					{/each}
 				</ul>
 			{/if}
@@ -102,9 +104,13 @@
 		{/if}
 
 		<div class="foot">
-			<a class="nav" class:active={page.url.pathname === '/konto/api-schluessel'} href="/konto/api-schluessel"><span class="ico" aria-hidden="true">⚿</span>API-Schlüssel</a>
-			<a class="nav" class:active={page.url.pathname === '/kurse'} href="/kurse"><span class="ico" aria-hidden="true">⚙</span>Kurse verwalten</a>
-			<button class="nav" onclick={signOut}><span class="ico" aria-hidden="true">↩</span>Abmelden</button>
+			<a class="nav" class:active={page.url.pathname === '/konto/api-schluessel'} href="/konto/api-schluessel"><span class="ico" aria-hidden="true">⚿</span>{t('nav.apiKeys')}</a>
+			<a class="nav" class:active={page.url.pathname === '/kurse'} href="/kurse"><span class="ico" aria-hidden="true">⚙</span>{t('nav.manageCourses')}</a>
+			<div class="row lang-row">
+				<span class="ico" aria-hidden="true">🌐</span>{t('lang.label')}
+				<span class="slot"><LangSwitch /></span>
+			</div>
+			<button class="nav" onclick={signOut}><span class="ico" aria-hidden="true">↩</span>{t('nav.signOut')}</button>
 		</div>
 	</aside>
 	<main>{@render children()}</main>
@@ -208,6 +214,17 @@
 		text-align: left;
 		text-decoration: none;
 		cursor: pointer;
+	}
+	.lang-row {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 9px 12px;
+		color: var(--text-body);
+		font-size: 14px;
+	}
+	.slot {
+		margin-left: auto;
 	}
 	.nav:hover {
 		background: var(--surface-alt);

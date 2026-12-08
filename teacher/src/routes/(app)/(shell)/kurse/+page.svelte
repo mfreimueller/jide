@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { api } from '#lib/api.js';
 	import Button from '#lib/components/Button.svelte';
+	import { t } from '#lib/i18n.svelte.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import TextField from '#lib/components/TextField.svelte';
 	import { courseLabel, courseStore } from '#lib/course.svelte.js';
@@ -47,32 +48,32 @@
 	}
 </script>
 
-<svelte:head><title>Kurse verwalten · J;DE Lehrkraft</title></svelte:head>
+<svelte:head><title>{t('courses.title')} · {t('app.title')}</title></svelte:head>
 
-<PageHeader title="Kurse verwalten" crumb="Kurse" />
+<PageHeader title={t('courses.title')} crumb={t('courses.crumb')} />
 
 <div class="body">
 	<div class="split">
 		<div class="panel list">
 			<div class="toolbar">
-				<span class="card-title">Deine Kurse</span>
+				<span class="card-title">{t('courses.yours')}</span>
 				<span class="spacer"></span>
 				{#if archivedCount > 0 || showArchived}
 					<Button size="sm" pressed={showArchived} onclick={() => (showArchived = !showArchived)}>
-						Archivierte anzeigen{archivedCount ? ` (${archivedCount})` : ''}
+						{t('courses.showArchived')}{archivedCount ? ` (${archivedCount})` : ''}
 					</Button>
 				{/if}
 			</div>
 			<table class="data">
 				<thead>
-					<tr><th>Kurs</th><th>Schüler:innen</th><th></th></tr>
+					<tr><th>{t('courses.course')}</th><th>{t('common.students')}</th><th></th></tr>
 				</thead>
 				<tbody>
 					{#each shown as c (c.id)}
 						<tr class:archived={c.archived}>
 							<td class="stud">
 								{#if c.archived}
-									{courseLabel(c)} <span class="chip grey">archiviert</span>
+									{courseLabel(c)} <span class="chip grey">{t('courses.archived')}</span>
 								{:else}
 									<a href="/kurse/{c.id}/abgaben">{courseLabel(c)}</a>
 								{/if}
@@ -80,12 +81,12 @@
 							<td>{c.studentCount}</td>
 							<td class="right">
 								<Button size="sm" loading={busyId === c.id} onclick={() => setArchived(c, !c.archived)}>
-									{c.archived ? 'Wiederherstellen' : 'Archivieren'}
+									{c.archived ? t('courses.restore') : t('courses.archive')}
 								</Button>
 							</td>
 						</tr>
 					{:else}
-						<tr><td colspan="3" class="muted empty">Noch kein Kurs vorhanden. Lege rechts deinen ersten Kurs an.</td></tr>
+						<tr><td colspan="3" class="muted empty">{t('courses.empty')}</td></tr>
 					{/each}
 				</tbody>
 			</table>
@@ -93,15 +94,15 @@
 
 		<div class="infocol">
 			<form class="panel card-pad" onsubmit={create}>
-				<span class="card-title">Kurs anlegen</span>
-				<TextField label="Fach" bind:value={subject} placeholder="z. B. POS" required />
-				<TextField label="Klasse" bind:value={className} placeholder="z. B. 1AHIF" required />
+				<span class="card-title">{t('courses.create')}</span>
+				<TextField label={t('courses.subject')} bind:value={subject} placeholder={t('courses.subjectPlaceholder')} required />
+				<TextField label={t('courses.className')} bind:value={className} placeholder={t('courses.classPlaceholder')} required />
 				{#if error}<p class="alert" role="alert">{error}</p>{/if}
-				<Button variant="primary" type="submit" loading={saving}>Kurs anlegen</Button>
+				<Button variant="primary" type="submit" loading={saving}>{t('courses.create')}</Button>
 			</form>
 			<div class="panel card-pad">
-				<span class="card-title">Hinweis</span>
-				<span class="muted">Archivierte Kurse verschwinden aus der Kursauswahl. Schüler:innen und Abgaben bleiben erhalten.</span>
+				<span class="card-title">{t('common.note')}</span>
+				<span class="muted">{t('courses.hint')}</span>
 			</div>
 		</div>
 	</div>

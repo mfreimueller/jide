@@ -1,10 +1,8 @@
 import { goto } from '$app/navigation';
 import { auth } from './auth.svelte.js';
+import { locale, t } from './i18n.svelte.js';
 
 const API = import.meta.env.VITE_API_URL ?? '/api';
-
-const NETWORK_MESSAGE = 'Der Server ist nicht erreichbar. Bitte prüfe die Verbindung und versuche es erneut.';
-const FALLBACK_MESSAGE = 'Etwas ist schiefgelaufen.';
 
 export class ApiError extends Error {
 	constructor(
@@ -25,17 +23,18 @@ interface Options {
 }
 
 function toError(status: number, data: Record<string, unknown>): ApiError {
-	return new ApiError(status, (data.error as string) ?? 'ERROR', (data.message as string) ?? FALLBACK_MESSAGE, data);
+	return new ApiError(status, (data.error as string) ?? 'ERROR', (data.message as string) ?? t('common.wrong'), data);
 }
 
 async function send(path: string, init: RequestInit, useAuth: boolean): Promise<Response> {
 	const headers = new Headers(init.headers);
+	headers.set('Accept-Language', locale.lang);
 	if (useAuth && auth.token) headers.set('Authorization', `Bearer ${auth.token}`);
 	let res: Response;
 	try {
 		res = await fetch(`${API}${path}`, { ...init, headers });
 	} catch {
-		throw new ApiError(0, 'NETWORK', NETWORK_MESSAGE);
+		throw new ApiError(0, 'NETWORK', t('common.network'));
 	}
 	if (res.status === 401 && useAuth) {
 		auth.clear();

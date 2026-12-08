@@ -3,6 +3,7 @@
 	import { api } from '#lib/api.js';
 	import { auth } from '#lib/auth.svelte.js';
 	import Button from '#lib/components/Button.svelte';
+	import { t } from '#lib/i18n.svelte.js';
 	import Dialog from '#lib/components/Dialog.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import TextField from '#lib/components/TextField.svelte';
@@ -40,7 +41,7 @@
 			auth.clear();
 			await goto('/login');
 		} catch {
-			logoutAllError = 'Das hat nicht geklappt – die anderen Geräte sind noch angemeldet. Bitte versuch es noch einmal.';
+			logoutAllError = t('keys.logoutAllFailed');
 		} finally {
 			loggingOutAll = false;
 		}
@@ -69,7 +70,7 @@
 			await navigator.clipboard.writeText(created);
 			copied = true;
 		} catch {
-			error = 'Kopieren hat nicht geklappt. Markiere den Schlüssel und kopiere ihn von Hand.';
+			error = t('keys.copyFailed');
 		}
 	}
 
@@ -95,16 +96,16 @@
 	}
 </script>
 
-<svelte:head><title>API-Schlüssel · J;DE Lehrkraft</title></svelte:head>
+<svelte:head><title>{t('keys.title')} · {t('app.title')}</title></svelte:head>
 
-<PageHeader title="API-Schlüssel" crumb="Konto" />
+<PageHeader title={t('keys.title')} crumb={t('keys.crumb')} />
 
 <div class="body">
 	<div class="split">
 		<div class="panel table">
 			<table class="data">
 				<thead>
-					<tr><th>Name</th><th>Schlüssel</th><th>Zuletzt benutzt</th><th>Erstellt</th><th></th></tr>
+					<tr><th>{t('keys.colName')}</th><th>{t('keys.colKey')}</th><th>{t('keys.colLastUsed')}</th><th>{t('keys.colCreated')}</th><th></th></tr>
 				</thead>
 				<tbody>
 					{#each keys as k (k.id)}
@@ -112,13 +113,13 @@
 							<td class="nm">{k.name}</td>
 							<td class="nowrap"><span class="code-pill">{k.prefix}…</span></td>
 							<td class="nowrap">
-								<span class="dot" class:never={k.lastUsedAt === null}></span>{k.lastUsedAt === null ? 'noch nie benutzt' : formatRelative(k.lastUsedAt)}
+								<span class="dot" class:never={k.lastUsedAt === null}></span>{k.lastUsedAt === null ? t('keys.neverUsed') : formatRelative(k.lastUsedAt)}
 							</td>
 							<td class="nowrap">{formatRelative(k.createdAt)}</td>
-							<td class="right"><Button variant="danger" size="sm" onclick={() => askRevoke(k)}>Widerrufen …</Button></td>
+							<td class="right"><Button variant="danger" size="sm" onclick={() => askRevoke(k)}>{t('keys.revoke')}</Button></td>
 						</tr>
 					{:else}
-						<tr><td colspan="5" class="muted empty">Noch kein API-Schlüssel. Erzeuge rechts den ersten.</td></tr>
+						<tr><td colspan="5" class="muted empty">{t('keys.empty')}</td></tr>
 					{/each}
 				</tbody>
 			</table>
@@ -126,65 +127,62 @@
 
 		<div class="infocol">
 			<form class="panel card-pad" onsubmit={create}>
-				<span class="card-title">Neuer API-Schlüssel</span>
+				<span class="card-title">{t('keys.newTitle')}</span>
 				<span class="muted">
-					Für Grader: Gradeflow liest damit die Abgaben und trägt die Beurteilungen ein. Der Name hilft dir, Schlüssel auseinanderzuhalten.
+					{t('keys.newText')}
 				</span>
-				<TextField label="Name" bind:value={name} max={100} placeholder="z. B. Grader am Schul-Laptop" />
+				<TextField label={t('common.name')} bind:value={name} max={100} placeholder={t('keys.namePlaceholder')} />
 				{#if error}<p class="alert" role="alert">{error}</p>{/if}
-				<Button variant="primary" type="submit" loading={creating} disabled={name.trim() === ''}>Schlüssel erzeugen</Button>
+				<Button variant="primary" type="submit" loading={creating} disabled={name.trim() === ''}>{t('keys.generate')}</Button>
 			</form>
 
 			{#if created}
 				<div class="panel card-pad created" role="status">
-					<span class="card-title">Schlüssel erzeugt – nur jetzt sichtbar</span>
-					<span class="muted">Kopiere ihn jetzt in Grader (Einstellungen → J;DE). Danach zeigt jide nur noch den Anfang.</span>
+					<span class="card-title">{t('keys.createdTitle')}</span>
+					<span class="muted">{t('keys.createdText')}</span>
 					<code class="full" data-testid="new-key">{created}</code>
-					<Button variant="primary" onclick={copy}>{copied ? 'Kopiert' : 'Kopieren'}</Button>
+					<Button variant="primary" onclick={copy}>{copied ? t('keys.copied') : t('keys.copy')}</Button>
 				</div>
 			{/if}
 
 			<div class="panel card-pad">
-				<span class="card-title">Hinweis</span>
+				<span class="card-title">{t('common.note')}</span>
 				<span class="muted">
-					Mit einem Schlüssel kann Grader alle deine Kurse, Aufgaben und Abgaben lesen und Beurteilungen eintragen. Gib ihn nicht weiter. „Widerrufen“
-					macht ihn sofort ungültig.
+					{t('keys.hint')}
 				</span>
 			</div>
 
 			<div class="panel card-pad">
-				<span class="card-title">Angemeldete Geräte</span>
+				<span class="card-title">{t('keys.devicesTitle')}</span>
 				<span class="muted">
-					Du bleibst auf jedem Gerät angemeldet, solange du J;DE mindestens einmal in 30 Tagen benutzt. Hast du dich auf einem fremden oder verlorenen Gerät nicht
-					abgemeldet? Dann meldest du dich hier überall ab – auch auf diesem Gerät.
+					{t('keys.devicesText')}
 				</span>
 				<Button variant="danger" block onclick={() => {
 					logoutAllError = null;
 					logoutAllOpen = true;
-				}}>Auf allen Geräten abmelden …</Button>
+				}}>{t('keys.logoutAll')}</Button>
 			</div>
 		</div>
 	</div>
 </div>
 
-<Dialog bind:open={revokeOpen} title="Schlüssel „{revokeTarget?.name}“ widerrufen?" width={460}>
+<Dialog bind:open={revokeOpen} title={t('keys.revokeDialog', { name: revokeTarget?.name ?? '' })} width={460}>
 	<p class="muted">
-		Der Schlüssel <span class="code-pill">{revokeTarget?.prefix}…</span> funktioniert sofort nicht mehr. Grader muss dann einen neuen Schlüssel bekommen.
-		Bereits eingetragene Beurteilungen bleiben erhalten.
+		{t('keys.revokeText1')} <span class="code-pill">{revokeTarget?.prefix}…</span> {t('keys.revokeText2')}
 	</p>
 	{#if revokeError}<p class="alert" role="alert">{revokeError}</p>{/if}
 	<div class="dialog-actions">
-		<Button onclick={() => (revokeOpen = false)}>Abbrechen</Button>
-		<Button variant="danger" loading={revoking} onclick={revoke}>Widerrufen</Button>
+		<Button onclick={() => (revokeOpen = false)}>{t('common.cancel')}</Button>
+		<Button variant="danger" loading={revoking} onclick={revoke}>{t('keys.revokeConfirm')}</Button>
 	</div>
 </Dialog>
 
-<Dialog bind:open={logoutAllOpen} title="Auf allen Geräten abmelden?" width={460}>
-	<p class="muted">Alle Anmeldungen enden sofort, auch die auf diesem Gerät. Danach meldest du dich mit einem neuen Anmeldelink wieder an.</p>
+<Dialog bind:open={logoutAllOpen} title={t('keys.logoutAllDialog')} width={460}>
+	<p class="muted">{t('keys.logoutAllText')}</p>
 	{#if logoutAllError}<p class="alert" role="alert">{logoutAllError}</p>{/if}
 	<div class="dialog-actions">
-		<Button onclick={() => (logoutAllOpen = false)}>Abbrechen</Button>
-		<Button variant="danger-solid" loading={loggingOutAll} onclick={logoutAll}>Überall abmelden</Button>
+		<Button onclick={() => (logoutAllOpen = false)}>{t('common.cancel')}</Button>
+		<Button variant="danger-solid" loading={loggingOutAll} onclick={logoutAll}>{t('keys.logoutAllConfirm')}</Button>
 	</div>
 </Dialog>
 

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { api, download } from '#lib/api.js';
 	import Button from '#lib/components/Button.svelte';
+	import { t } from '#lib/i18n.svelte.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { courseLabel } from '#lib/course.svelte.js';
 	import { messageOf } from '#lib/errors.js';
@@ -13,6 +14,7 @@
 		moreCount,
 		norm,
 		popoverCaption,
+		reasonLabel,
 		symbolText,
 		symbolTone
 	} from '#lib/matrix.js';
@@ -101,19 +103,19 @@
 	}
 </script>
 
-<svelte:head><title>Abgaben · {courseLabel(course)} · J;DE Lehrkraft</title></svelte:head>
+<svelte:head><title>{t('matrix.title')} · {courseLabel(course)} · {t('app.title')}</title></svelte:head>
 <svelte:window onkeydown={(e) => e.key === 'Escape' && ((zipOpen = false), (moreOpen = false))} />
 
-<PageHeader title="Abgaben" crumb={courseLabel(course)}>
+<PageHeader title={t('matrix.title')} crumb={courseLabel(course)}>
 	{#snippet actions()}
 		<div class="zip">
 			<Button loading={zipBusy !== null} disabled={shownCols.length === 0} onclick={() => (zipOpen = !zipOpen)}>
-				⤓ Alle Abgaben einer Aufgabe (ZIP)
+				{t('matrix.zipAll')}
 			</Button>
 			{#if zipOpen}
 				<!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
 				<div class="backdrop" onclick={() => (zipOpen = false)}></div>
-				<ul class="menu" aria-label="Aufgabe wählen">
+				<ul class="menu" aria-label={t('matrix.pickExercise')}>
 					{#each shownCols as { ex } (ex.id)}
 						<li><button onclick={() => zip(ex.id)}>{ex.title}</button></li>
 					{/each}
@@ -125,9 +127,9 @@
 
 <div class="body">
 	<div class="toolbar">
-		<input class="search" type="search" bind:value={query} placeholder="⌕  Schüler:in suchen …" aria-label="Schüler:in suchen" />
-		<Button pressed={onlyMissing} onclick={() => (onlyMissing = !onlyMissing)}>Nur fehlende Abgaben</Button>
-		<Button pressed={hideGraded} onclick={toggleHideGraded}>{hideGraded ? '✓ ' : ''}Beurteilte ausblenden</Button>
+		<input class="search" type="search" bind:value={query} placeholder={t('matrix.searchPlaceholder')} aria-label={t('matrix.search')} />
+		<Button pressed={onlyMissing} onclick={() => (onlyMissing = !onlyMissing)}>{t('matrix.onlyMissing')}</Button>
+		<Button pressed={hideGraded} onclick={toggleHideGraded}>{hideGraded ? '✓ ' : ''}{t('matrix.hideGraded')}</Button>
 		<span class="spacer"></span>
 		{#if hidden.length === 0}{@render legend()}{/if}
 	</div>
@@ -136,27 +138,27 @@
 
 	{#if hidden.length > 0}
 		<div class="hbar">
-			<span class="hcount">{hidden.length} ausgeblendet:</span>
+			<span class="hcount">{t('matrix.hiddenCount', { n: hidden.length })}</span>
 			{#each hidden.slice(0, CHIPS) as { ex, reason } (ex.id)}
 				<span class="hchip" title={chipLabel(ex.title, reason)}>
-					<span class="ht">{ex.title}</span><span class="hr">· {reason}</span>
-					<button class="einblenden" onclick={() => setVisibility(ex.id, 'shown')}>Einblenden</button>
+					<span class="ht">{ex.title}</span><span class="hr">· {reasonLabel(reason)}</span>
+					<button class="einblenden" onclick={() => setVisibility(ex.id, 'shown')}>{t('matrix.show')}</button>
 				</span>
 			{/each}
 			{#if more > 0}
 				<button class="more" aria-expanded={moreOpen} aria-haspopup="dialog" onclick={() => ((moreOpen = !moreOpen), (moreQuery = ''))}>
-					+{more} weitere {moreOpen ? '▴' : '▾'}
+					{t('matrix.more', { n: more })} {moreOpen ? '▴' : '▾'}
 				</button>
 				{#if moreOpen}
 					<!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
 					<div class="backdrop" onclick={() => (moreOpen = false)}></div>
-					<div class="popover" role="dialog" aria-label="Ausgeblendete Aufgaben">
+					<div class="popover" role="dialog" aria-label={t('matrix.hiddenExercises')}>
 						<input
 							class="psearch"
 							type="search"
 							bind:value={moreQuery}
-							placeholder="⌕  Aufgabe suchen …"
-							aria-label="Aufgabe suchen"
+							placeholder={t('matrix.searchExercise')}
+							aria-label={t('matrix.searchExerciseLabel')}
 							use:focusOnMount
 						/>
 						<span class="pcap">{popoverCaption(hidden.length)}</span>
@@ -164,43 +166,43 @@
 							{#each moreRows as { ex, reason } (ex.id)}
 								<li>
 									<span class="pt">{ex.title}</span>
-									<span class="pr">{reason}</span>
-									<button class="einblenden" onclick={() => setVisibility(ex.id, 'shown')}>Einblenden</button>
+									<span class="pr">{reasonLabel(reason)}</span>
+									<button class="einblenden" onclick={() => setVisibility(ex.id, 'shown')}>{t('matrix.show')}</button>
 								</li>
 							{:else}
-								<li class="muted">Keine Treffer.</li>
+								<li class="muted">{t('common.noMatches')}</li>
 							{/each}
 						</ul>
 					</div>
 				{/if}
 			{/if}
 			<span class="spacer"></span>
-			<button class="linkbtn" onclick={showAll}>Alle einblenden</button>
+			<button class="linkbtn" onclick={showAll}>{t('matrix.showAll')}</button>
 		</div>
 	{/if}
 
 	{#if matrix.exercises.length === 0}
 		<div class="panel card-pad">
-			<span class="card-title">Noch keine Aufgabe freigeschaltet</span>
-			<span class="muted">Schalte unter <a href="/kurse/{course.id}/aufgaben">Aufgaben</a> mindestens eine Aufgabe frei, dann erscheinen hier die Abgaben.</span>
+			<span class="card-title">{t('matrix.noneUnlockedTitle')}</span>
+			<span class="muted">{t('matrix.noneUnlocked1')} <a href="/kurse/{course.id}/aufgaben">{t('exercises.title')}</a> {t('matrix.noneUnlocked2')}</span>
 		</div>
 	{:else if shownCols.length === 0}
 		<div class="panel card-pad">
-			<span class="card-title">Alle Aufgaben sind ausgeblendet</span>
-			<span class="muted">Hol sie oben in der Leiste mit „Einblenden“ zurück.</span>
+			<span class="card-title">{t('matrix.allHiddenTitle')}</span>
+			<span class="muted">{t('matrix.allHiddenText')}</span>
 		</div>
 	{:else}
 		<div class="panel table">
 			<table class="data">
 				<thead>
 					<tr>
-						<th class="name">Schüler:in</th>
+						<th class="name">{t('matrix.colStudent')}</th>
 						{#each shownCols as { ex, j } (ex.id)}
 							<th class="ex">
 								<div class="ex-head">
 									<b>{ex.title}</b>
-									<span>{ex.deadline ? `Frist ${formatDay(ex.deadline)} · ` : ''}{handedIn[j]}/{matrix.students.length}{ex.gradedCount > 0 ? ` · 🔒 ${ex.gradedCount}` : ''}</span>
-									<button class="linkbtn small-link" onclick={() => setVisibility(ex.id, 'hidden')}>ausblenden</button>
+									<span>{ex.deadline ? t('matrix.deadlinePrefix', { day: formatDay(ex.deadline) }) : ''}{handedIn[j]}/{matrix.students.length}{ex.gradedCount > 0 ? ` · 🔒 ${ex.gradedCount}` : ''}</span>
+									<button class="linkbtn small-link" onclick={() => setVisibility(ex.id, 'hidden')}>{t('matrix.hide')}</button>
 								</div>
 							</th>
 						{/each}
@@ -217,25 +219,25 @@
 										<a
 											class="cell {cellTone(c)}"
 											href="/kurse/{course.id}/abgaben/{c.handinId}"
-											title={c.count > 1 ? `${c.count} Abgaben, die letzte zählt` : undefined}
+											title={c.count > 1 ? t('matrix.multiple', { n: c.count }) : undefined}
 										>
 											<span class="top">
 												<span>{cellLabel(c)}</span>
 												{#if c.grade}
-													<span class="pill" title="beurteilt – Abgabe gesperrt">🔒 <b class={symbolTone(c.grade.symbol)}>{symbolText(c.grade.symbol)}</b></span>
+													<span class="pill" title={t('matrix.gradedLocked')}>🔒 <b class={symbolTone(c.grade.symbol)}>{symbolText(c.grade.symbol)}</b></span>
 												{/if}
 											</span>
 											<span class="ts">{formatShort(c.submittedAt)}</span>
 										</a>
 									{:else}
-										<div class="cell none"><span class="top">–</span><span class="ts">keine Abgabe</span></div>
+										<div class="cell none"><span class="top">–</span><span class="ts">{t('matrix.none')}</span></div>
 									{/if}
 								</td>
 							{/each}
 						</tr>
 					{:else}
 						<tr><td colspan={shownCols.length + 1} class="muted empty">
-							{matrix.students.length === 0 ? 'Noch keine Schüler:innen in diesem Kurs.' : 'Keine Treffer.'}
+							{matrix.students.length === 0 ? t('matrix.noStudents') : t('common.noMatches')}
 						</td></tr>
 					{/each}
 				</tbody>
@@ -243,18 +245,18 @@
 		</div>
 	{/if}
 	<span class="small"
-		>Klick auf eine Zelle öffnet die Abgabe. „Beurteilte ausblenden“ blendet jede Aufgabe aus, in der schon eine Abgabe beurteilt ist; „Einblenden“ holt sie zurück. Gilt auch für den ZIP-Download.</span
+		>{t('matrix.footnote')}</span
 	>
 	{#if hidden.length > 0}{@render legend()}{/if}
 </div>
 
 {#snippet legend()}
 	<div class="legend">
-		<span><span class="sw" style="background: var(--success-soft)"></span>alle Tests bestanden</span>
-		<span><span class="sw" style="background: var(--warn-soft)"></span>Tests teilweise</span>
-		<span><span class="sw" style="background: var(--danger-soft)"></span>verspätet</span>
-		<span><span class="sw" style="background: var(--surface-alt)"></span>keine Abgabe</span>
-		<span>🔒 beurteilt – Abgabe gesperrt</span>
+		<span><span class="sw" style="background: var(--success-soft)"></span>{t('matrix.legendOk')}</span>
+		<span><span class="sw" style="background: var(--warn-soft)"></span>{t('matrix.legendPart')}</span>
+		<span><span class="sw" style="background: var(--danger-soft)"></span>{t('matrix.legendLate')}</span>
+		<span><span class="sw" style="background: var(--surface-alt)"></span>{t('matrix.legendNone')}</span>
+		<span>{t('matrix.legendGraded')}</span>
 	</div>
 {/snippet}
 

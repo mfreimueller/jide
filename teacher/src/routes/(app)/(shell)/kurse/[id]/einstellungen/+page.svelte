@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { api } from '#lib/api.js';
 	import Button from '#lib/components/Button.svelte';
+	import { t } from '#lib/i18n.svelte.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { courseLabel } from '#lib/course.svelte.js';
 	import { messageOf } from '#lib/errors.js';
@@ -54,25 +55,25 @@
 	}
 </script>
 
-<svelte:head><title>Einstellungen · {courseLabel(course)} · J;DE Lehrkraft</title></svelte:head>
+<svelte:head><title>{t('settings.title')} · {courseLabel(course)} · {t('app.title')}</title></svelte:head>
 
-<PageHeader title="Einstellungen" crumb={courseLabel(course)} />
+<PageHeader title={t('settings.title')} crumb={courseLabel(course)} />
 
 <div class="body">
 	<section class="panel card-pad">
-		<h2 class="card-title">Übungs-Links</h2>
+		<h2 class="card-title">{t('settings.practiceTitle')}</h2>
 		<p class="muted">
-			J;DE öffnet Übungs-Links (jide://practice) nur, wenn die ZIP-Datei von einem dieser Hosts kommt. Schüler:innen müssen dafür in J;DE angemeldet sein.
+			{t('settings.practiceText')}
 		</p>
 
 		{#if hosts.length === 0}
-			<p class="muted empty">Noch keine Hosts – Übungs-Links funktionieren für diesen Kurs nicht.</p>
+			<p class="muted empty">{t('settings.noHosts')}</p>
 		{:else}
-			<ul class="hosts" aria-label="Erlaubte Hosts">
+			<ul class="hosts" aria-label={t('settings.allowedHosts')}>
 				{#each hosts as host (host)}
 					<li>
 						<code>{host}</code>
-						<Button size="sm" disabled={saving} onclick={() => remove(host)}>Entfernen</Button>
+						<Button size="sm" disabled={saving} onclick={() => remove(host)}>{t('common.remove')}</Button>
 					</li>
 				{/each}
 			</ul>
@@ -80,19 +81,19 @@
 
 		<form class="add" onsubmit={add}>
 			<div class="field">
-				<label for="host-input">Host hinzufügen</label>
+				<label for="host-input">{t('settings.addHost')}</label>
 				<div class="row">
 					<input
 						id="host-input"
 						type="text"
 						autocomplete="off"
-						placeholder="z. B. die-spengergasse.github.io"
+						placeholder={t('settings.hostPlaceholder')}
 						bind:value={text}
 						oninput={() => (hint = null)}
 						aria-invalid={hint ? 'true' : undefined}
 						aria-describedby={hint ? 'host-hint' : undefined}
 					/>
-					<Button type="submit" variant="primary" disabled={saving}>Hinzufügen</Button>
+					<Button type="submit" variant="primary" disabled={saving}>{t('settings.add')}</Button>
 				</div>
 				{#if hint}<p class="error" id="host-hint" role="alert">{hint}</p>{/if}
 			</div>

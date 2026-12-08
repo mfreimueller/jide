@@ -1,8 +1,8 @@
+import { t } from './i18n.svelte.js';
+
 // Teachers think in school time. The server stores UTC; these helpers convert at the edge.
 export const SCHOOL_TZ = 'Europe/Vienna';
 export const DEFAULT_DEADLINE_TIME = '23:59';
-
-const WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 
 interface Parts {
 	year: number;
@@ -58,28 +58,38 @@ export function fromLocalParts(date: string, time: string, timeZone = SCHOOL_TZ)
 }
 
 function weekday(p: Parts): string {
-	return WEEKDAYS[new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay()]!;
+	return t('time.weekdays').split(',')[new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay()]!;
+}
+
+/** Fills a date template of the current language (`{dd}.{mm}.` / `{d} {mon}` ...) from broken-down parts. */
+function fmt(key: 'time.dateTime' | 'time.day' | 'time.short' | 'time.full', p: Parts): string {
+	return t(key, {
+		wd: weekday(p),
+		d: p.day,
+		dd: pad(p.day),
+		mm: pad(p.month),
+		mon: t('time.months').split(',')[p.month - 1]!,
+		yyyy: p.year,
+		clock: `${pad(p.hour)}:${pad(p.minute)}`
+	});
 }
 
 /** "Fr, 13.11. 23:59" */
 export function formatDateTime(iso: string | null, timeZone = SCHOOL_TZ): string {
-	if (!iso) return 'keine Frist';
-	const p = parts(new Date(iso), timeZone);
-	return `${weekday(p)}, ${pad(p.day)}.${pad(p.month)}. ${pad(p.hour)}:${pad(p.minute)}`;
+	if (!iso) return t('time.noDeadline');
+	return fmt('time.dateTime', parts(new Date(iso), timeZone));
 }
 
 /** "13.11." */
 export function formatDay(iso: string | null, timeZone = SCHOOL_TZ): string {
 	if (!iso) return '';
-	const p = parts(new Date(iso), timeZone);
-	return `${pad(p.day)}.${pad(p.month)}.`;
+	return fmt('time.day', parts(new Date(iso), timeZone));
 }
 
 /** "12.11. 10:42" */
 export function formatShort(iso: string | null, timeZone = SCHOOL_TZ): string {
 	if (!iso) return '';
-	const p = parts(new Date(iso), timeZone);
-	return `${pad(p.day)}.${pad(p.month)}. ${pad(p.hour)}:${pad(p.minute)}`;
+	return fmt('time.short', parts(new Date(iso), timeZone));
 }
 
 /** Whole calendar days between two instants on a Vienna calendar (later - earlier). */
@@ -92,12 +102,12 @@ function calendarDays(from: Parts, to: Parts): number {
  * Counted in calendar days on the Vienna clock.
  */
 export function formatRelative(iso: string | null, now: Date = new Date(), timeZone = SCHOOL_TZ): string {
-	if (!iso) return 'noch nie angemeldet';
+	if (!iso) return t('time.never');
 	const then = parts(new Date(iso), timeZone);
 	const days = calendarDays(then, parts(now, timeZone));
 	const clock = `${pad(then.hour)}:${pad(then.minute)}`;
-	if (days <= 0) return `heute ${clock}`;
-	if (days === 1) return `gestern ${clock}`;
-	if (days < 14) return `vor ${days} Tagen`;
-	return `${pad(then.day)}.${pad(then.month)}.${then.year}`;
+	if (days <= 0) return t('time.today', { clock });
+	if (days === 1) return t('time.yesterday', { clock });
+	if (days < 14) return t('time.daysAgo', { days });
+	return fmt('time.full', then);
 }

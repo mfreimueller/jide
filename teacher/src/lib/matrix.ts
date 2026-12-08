@@ -1,3 +1,4 @@
+import { t } from './i18n.svelte.js';
 import type { GradeSymbol, MatrixCell, MatrixExercise } from './types.js';
 
 export type CellTone = 'ok' | 'part' | 'late' | 'none' | 'plain';
@@ -16,40 +17,44 @@ export function cellTone(cell: MatrixCell | null): CellTone {
 
 /** "✓ 4/4", "2/5", "abgegeben" (no tests) — plus " · verspätet". */
 export function cellLabel(cell: MatrixCell): string {
-	const t = cell.testSummary;
-	let text = 'abgegeben';
-	if (t && t.total > 0) text = t.passed >= t.total ? `✓ ${t.passed}/${t.total}` : `${t.passed}/${t.total}`;
-	return cell.late ? `${text} · verspätet` : text;
+	const sum = cell.testSummary;
+	let text = t('matrix.submitted');
+	if (sum && sum.total > 0) text = sum.passed >= sum.total ? `✓ ${sum.passed}/${sum.total}` : `${sum.passed}/${sum.total}`;
+	return cell.late ? `${text} · ${t('matrix.late')}` : text;
 }
 
 export const norm = (s: string): string => s.toLocaleLowerCase('de').normalize('NFD').replace(/\p{M}/gu, '');
 
 // ---- grades ----
 
-const SYMBOLS: Record<GradeSymbol, { text: string; name: string; tone: 'good' | 'mid' | 'bad' }> = {
-	PLUS: { text: '+', name: 'Plus', tone: 'good' },
-	PLUS_WELLE: { text: '+~', name: 'Plus-Welle', tone: 'good' },
-	WELLE: { text: '~', name: 'Welle', tone: 'mid' },
-	MINUS_WELLE: { text: '\u2212~', name: 'Minus-Welle', tone: 'bad' },
-	MINUS: { text: '\u2212', name: 'Minus', tone: 'bad' }
+type SymbolNameKey = 'matrix.symbolPlus' | 'matrix.symbolPlusWave' | 'matrix.symbolWave' | 'matrix.symbolMinusWave' | 'matrix.symbolMinus';
+const SYMBOLS: Record<GradeSymbol, { text: string; name: SymbolNameKey; tone: 'good' | 'mid' | 'bad' }> = {
+	PLUS: { text: '+', name: 'matrix.symbolPlus', tone: 'good' },
+	PLUS_WELLE: { text: '+~', name: 'matrix.symbolPlusWave', tone: 'good' },
+	WELLE: { text: '~', name: 'matrix.symbolWave', tone: 'mid' },
+	MINUS_WELLE: { text: '\u2212~', name: 'matrix.symbolMinusWave', tone: 'bad' },
+	MINUS: { text: '\u2212', name: 'matrix.symbolMinus', tone: 'bad' }
 };
 
 /** "+", "+~", "~", "−~", "−" (U+2212). */
 export const symbolText = (s: GradeSymbol): string => SYMBOLS[s].text;
 /** "Plus", "Plus-Welle", "Welle", "Minus-Welle", "Minus". */
-export const symbolName = (s: GradeSymbol): string => SYMBOLS[s].name;
+export const symbolName = (s: GradeSymbol): string => t(SYMBOLS[s].name);
 /** + and +~ green, ~ amber, −~ and − red. */
 export const symbolTone = (s: GradeSymbol): 'good' | 'mid' | 'bad' => SYMBOLS[s].tone;
 
 /** "2 Zeilenkommentare im Code." / "1 Zeilenkommentar im Code." / "" for none. */
 export function lineCommentsText(n: number): string {
 	if (n <= 0) return '';
-	return n === 1 ? '1 Zeilenkommentar im Code.' : `${n} Zeilenkommentare im Code.`;
+	return n === 1 ? t('matrix.lineComment') : t('matrix.lineComments', { n });
 }
 
 // ---- hiding exercise columns ----
 
 export type HiddenReason = 'beurteilt' | 'von Hand';
+
+/** Display text of a hiding reason in the current language. */
+export const reasonLabel = (reason: HiddenReason): string => t(reason === 'beurteilt' ? 'matrix.reasonGraded' : 'matrix.reasonManual');
 
 /** Why the column is hidden, or null if it is visible. Override wins; otherwise graded + switch on. */
 export function hiddenReason(ex: Pick<MatrixExercise, 'visibility' | 'gradedCount'>, hideGraded: boolean): HiddenReason | null {
@@ -81,13 +86,13 @@ export function hiddenList<T extends MatrixExercise>(exercises: T[], hideGraded:
 }
 
 /** "Titel · beurteilt" */
-export const chipLabel = (title: string, reason: HiddenReason): string => `${title} · ${reason}`;
+export const chipLabel = (title: string, reason: HiddenReason): string => `${title} · ${reasonLabel(reason)}`;
 
 /** "+K weitere" count beyond the 3 chips; 0 when nothing more. */
 export const moreCount = (hiddenTotal: number, chips = 3): number => Math.max(0, hiddenTotal - chips);
 
 /** "N ausgeblendet · neueste zuerst" */
-export const popoverCaption = (n: number): string => `${n} ausgeblendet · neueste zuerst`;
+export const popoverCaption = (n: number): string => t('matrix.popoverCaption', { n });
 
 /** "16 / 16" or "16 / 16 · 🔒 12" */
 export const handInsText = (done: number, total: number, graded: number): string =>

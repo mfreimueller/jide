@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { api } from '#lib/api.js';
 	import Button from '#lib/components/Button.svelte';
+	import { t } from '#lib/i18n.svelte.js';
 	import { messageOf } from '#lib/errors.js';
 	import { DEFAULT_DEADLINE_TIME, fromLocalParts, toLocalParts } from '#lib/time.js';
 	import type { CourseExercise, ExerciseGroup } from '#lib/types.js';
@@ -53,7 +54,7 @@
 	<td>
 		<div class="title">
 			<span class="stud">{exercise.title}</span>
-			{#if isNew}<span class="chip new">neu</span>{/if}
+			{#if isNew}<span class="chip new">{t('row.new')}</span>{/if}
 			<span class="small mono id">{exercise.id}</span>
 		</div>
 	</td>
@@ -63,29 +64,29 @@
 			class:on={exercise.unlocked}
 			role="switch"
 			aria-checked={exercise.unlocked}
-			aria-label="„{exercise.title}“ für diesen Kurs freischalten"
+			aria-label={t('row.unlock', { title: exercise.title })}
 			disabled={busy}
 			onclick={toggle}
 		></button>
 	</td>
 	<td>
 		<div class="deadline">
-			<input type="date" aria-label="Frist: Datum" bind:value={date} oninput={() => { if (date && !time) time = DEFAULT_DEADLINE_TIME; }} />
-			<input type="time" aria-label="Frist: Uhrzeit" bind:value={time} disabled={!date} />
-			{#if dirty && date}<Button size="sm" variant="primary" loading={busy} onclick={saveDeadline}>Speichern</Button>{/if}
-			{#if exercise.deadline && !dirty}<Button size="sm" variant="ghost" loading={busy} onclick={clearDeadline}>Frist entfernen</Button>{/if}
-			{#if dirty && !date}<Button size="sm" variant="primary" loading={busy} onclick={clearDeadline}>Frist entfernen</Button>{/if}
+			<input type="date" aria-label={t('row.deadlineDate')} bind:value={date} oninput={() => { if (date && !time) time = DEFAULT_DEADLINE_TIME; }} />
+			<input type="time" aria-label={t('row.deadlineTime')} bind:value={time} disabled={!date} />
+			{#if dirty && date}<Button size="sm" variant="primary" loading={busy} onclick={saveDeadline}>{t('common.save')}</Button>{/if}
+			{#if exercise.deadline && !dirty}<Button size="sm" variant="ghost" loading={busy} onclick={clearDeadline}>{t('row.removeDeadline')}</Button>{/if}
+			{#if dirty && !date}<Button size="sm" variant="primary" loading={busy} onclick={clearDeadline}>{t('row.removeDeadline')}</Button>{/if}
 		</div>
 		{#if error}<p class="alert err" role="alert">{error}</p>{/if}
 	</td>
-	<td class:small={!handIns}>{handIns ?? 'nicht sichtbar'}</td>
+	<td class:small={!handIns}>{handIns ?? t('row.invisible')}</td>
 	<td>
-		<select aria-label="Gruppe von „{exercise.title}“" value={exercise.groupId === null ? '' : String(exercise.groupId)} disabled={busy} onchange={setGroup}>
+		<select aria-label={t('row.groupOf', { title: exercise.title })} value={exercise.groupId === null ? '' : String(exercise.groupId)} disabled={busy} onchange={setGroup}>
 			<option value="">–</option>
 			{#each groups as g (g.id)}<option value={String(g.id)}>{g.name}</option>{/each}
 		</select>
 	</td>
-	<td class="right"><Button size="sm" onclick={ondelete}>Löschen</Button></td>
+	<td class="right"><Button size="sm" onclick={ondelete}>{t('common.delete')}</Button></td>
 </tr>
 
 <style>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Button from '#lib/components/Button.svelte';
+	import { t } from '#lib/i18n.svelte.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { highlightJava, splitHighlightedLines } from '#lib/highlight.js';
 	import { lineCommentsText, symbolName, symbolText, symbolTone } from '#lib/matrix.js';
@@ -29,15 +30,15 @@
 
 	const tests = $derived(h.testSummary);
 	const toneClass = $derived(!tests || tests.total === 0 ? '' : tests.passed >= tests.total ? 'good' : 'partial');
-	const nameOf = (id: number) => data.names[id] ?? 'Nächste Person';
+	const nameOf = (id: number) => data.names[id] ?? t('handin.next');
 </script>
 
-<svelte:head><title>{h.student.name} · {h.exercise.title} · J;DE Lehrkraft</title></svelte:head>
+<svelte:head><title>{h.student.name} · {h.exercise.title} · {t('app.title')}</title></svelte:head>
 
-<PageHeader title={h.student.name} crumb="Abgaben › {h.exercise.title}" crumbHref="/kurse/{course.id}/abgaben">
+<PageHeader title={h.student.name} crumb={t('handin.breadcrumb', { title: h.exercise.title })} crumbHref="/kurse/{course.id}/abgaben">
 	{#snippet badge()}
-		{#if h.late}<span class="chip late">verspätet</span>{/if}
-		{#if grade}<span class="chip grade {symbolTone(grade.symbol)}">🔒 Beurteilt {symbolText(grade.symbol)}</span>{/if}
+		{#if h.late}<span class="chip late">{t('handin.late')}</span>{/if}
+		{#if grade}<span class="chip grade {symbolTone(grade.symbol)}">{t('handin.graded', { symbol: symbolText(grade.symbol) })}</span>{/if}
 	{/snippet}
 	{#snippet actions()}
 		{#if h.previous}
@@ -71,54 +72,54 @@
 					</div>
 				</div>
 			{:else}
-				<p class="muted pad">Diese Abgabe enthält keine Dateien.</p>
+				<p class="muted pad">{t('handin.noFiles')}</p>
 			{/if}
 		</div>
 
 		<div class="infocol">
 			{#if grade}
 				<div class="panel card-pad">
-					<span class="card-title">Beurteilung</span>
+					<span class="card-title">{t('handin.gradeTitle')}</span>
 					<div class="kv">
-						<span>Note</span>
+						<span>{t('handin.grade')}</span>
 						<span class="sym {symbolTone(grade.symbol)}">{symbolText(grade.symbol)}&nbsp; {symbolName(grade.symbol)}</span>
 					</div>
-					<div class="kv"><span>Beurteilt</span><span>{formatDateTime(grade.gradedAt)}</span></div>
-					<div class="kv"><span>Abgabe</span><span class="locked">🔒 gesperrt</span></div>
+					<div class="kv"><span>{t('handin.gradedAt')}</span><span>{formatDateTime(grade.gradedAt)}</span></div>
+					<div class="kv"><span>{t('handin.submission')}</span><span class="locked">{t('handin.locked')}</span></div>
 					{#if grade.comment.trim() !== ''}<div class="gcomment">„{grade.comment}“</div>{/if}
 					<span class="small">
-						{h.student.name.split(' ')[0]} kann diese Aufgabe nicht mehr abgeben. Ändern: in Grader neu beurteilen.
+						{t('handin.lockedHint', { name: h.student.name.split(' ')[0] ?? '' })}
 						{lineCommentsText(grade.lineComments.length)}
 					</span>
 				</div>
 			{/if}
 			<div class="panel card-pad">
-				<span class="card-title">Abgabe</span>
-				<div class="kv"><span>Abgegeben</span><span>{formatDateTime(h.submittedAt)}</span></div>
-				<div class="kv"><span>Frist</span><span>{formatDateTime(h.exercise.deadline)}</span></div>
+				<span class="card-title">{t('handin.submission')}</span>
+				<div class="kv"><span>{t('handin.submittedAt')}</span><span>{formatDateTime(h.submittedAt)}</span></div>
+				<div class="kv"><span>{t('handin.deadline')}</span><span>{formatDateTime(h.exercise.deadline)}</span></div>
 				<div class="kv">
-					<span>Tests (lokal)</span>
-					{#if tests}<span class="tests {toneClass}">{tests.passed} von {tests.total}</span>{:else}<span>–</span>{/if}
+					<span>{t('handin.testsLocal')}</span>
+					{#if tests}<span class="tests {toneClass}">{t('handin.testsOf', { passed: tests.passed, total: tests.total })}</span>{:else}<span>–</span>{/if}
 				</div>
 			</div>
 			<div class="panel card-pad">
-				<span class="card-title">Testergebnisse</span>
+				<span class="card-title">{t('handin.testResults')}</span>
 				{#if tests}
 					<div class="trow">
 						<span class={tests.passed >= tests.total ? 'pass' : 'fail'}>{tests.passed >= tests.total ? '✓' : '✗'}</span>
-						{tests.passed} von {tests.total} Tests bestanden
+						{t('handin.testsPassed', { passed: tests.passed, total: tests.total })}
 					</div>
 				{:else}
-					<span class="muted">Es wurden keine Testergebnisse übermittelt.</span>
+					<span class="muted">{t('handin.noTests')}</span>
 				{/if}
-				<span class="small">Ergebnis vom Laptop der Schülerin – nur ein Hinweis.</span>
+				<span class="small">{t('handin.testsHint')}</span>
 			</div>
 			<div class="panel card-pad">
-				<span class="card-title">Verlauf ({h.history.length} {h.history.length === 1 ? 'Abgabe' : 'Abgaben'})</span>
+				<span class="card-title">{t('handin.history', { n: h.history.length, unit: h.history.length === 1 ? t('handin.unitOne') : t('handin.unitMany') })}</span>
 				{#each h.history as item, i (item.id)}
 					<a class="hist" class:cur={item.id === h.id} href="/kurse/{course.id}/abgaben/{item.id}">
 						<span>{formatDateTime(item.submittedAt)}</span>
-						<span>{#if item.late}verspätet{/if}{#if item.late && i === 0} · {/if}{#if i === 0}zählt{/if}{#if item.graded}{i === 0 || item.late ? ' · ' : ''}🔒{/if}</span>
+						<span>{#if item.late}{t('handin.late')}{/if}{#if item.late && i === 0} · {/if}{#if i === 0}{t('handin.counts')}{/if}{#if item.graded}{i === 0 || item.late ? ' · ' : ''}🔒{/if}</span>
 					</a>
 				{/each}
 			</div>

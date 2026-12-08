@@ -5,6 +5,7 @@
 	import { api, ApiError } from '#lib/api.js';
 	import { auth, type Teacher } from '#lib/auth.svelte.js';
 	import Button from '#lib/components/Button.svelte';
+	import { t } from '#lib/i18n.svelte.js';
 
 	let phase = $state<'checking' | 'expired' | 'invalid' | 'error'>('checking');
 	let errorMessage = $state('');
@@ -28,28 +29,28 @@
 			else if (err instanceof ApiError && err.code === 'LINK_INVALID') phase = 'invalid';
 			else {
 				phase = 'error';
-				errorMessage = err instanceof ApiError ? err.message : 'Etwas ist schiefgelaufen.';
+				errorMessage = err instanceof ApiError ? err.message : t('common.wrong');
 			}
 		}
 	});
 </script>
 
-<svelte:head><title>Anmeldung · J;DE Lehrkraft</title></svelte:head>
+<svelte:head><title>{t('verify.title')} · {t('app.title')}</title></svelte:head>
 
 {#if phase === 'checking'}
-	<p class="muted" role="status">Du wirst angemeldet …</p>
+	<p class="muted" role="status">{t('verify.checking')}</p>
 {:else if phase === 'expired'}
-	<h1>Dieser Link ist abgelaufen</h1>
-	<p class="muted">Anmelde-Links gelten 15 Minuten und können nur einmal verwendet werden. Fordere einen neuen an, um fortzufahren.</p>
-	<Button variant="primary" block href="/login">Neuen Link senden</Button>
+	<h1>{t('verify.expiredTitle')}</h1>
+	<p class="muted">{t('verify.expiredText')}</p>
+	<Button variant="primary" block href="/login">{t('verify.newLink')}</Button>
 {:else if phase === 'invalid'}
-	<h1>Dieser Link funktioniert nicht</h1>
-	<p class="muted">Er wurde schon verwendet oder ist ungültig. Fordere einen neuen an, um fortzufahren.</p>
-	<Button variant="primary" block href="/login">Neuen Link senden</Button>
+	<h1>{t('verify.invalidTitle')}</h1>
+	<p class="muted">{t('verify.invalidText')}</p>
+	<Button variant="primary" block href="/login">{t('verify.newLink')}</Button>
 {:else}
-	<h1>Anmeldung nicht möglich</h1>
+	<h1>{t('verify.failedTitle')}</h1>
 	<p class="muted">{errorMessage}</p>
-	<Button variant="primary" block href="/login">Zurück zur Anmeldung</Button>
+	<Button variant="primary" block href="/login">{t('verify.back')}</Button>
 {/if}
 
 <style>

@@ -2,6 +2,7 @@
 	import { invalidate } from '$app/navigation';
 	import { api } from '#lib/api.js';
 	import Button from '#lib/components/Button.svelte';
+	import { t } from '#lib/i18n.svelte.js';
 	import Dialog from '#lib/components/Dialog.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { courseLabel, courseStore } from '#lib/course.svelte.js';
@@ -86,11 +87,11 @@
 	}
 </script>
 
-<svelte:head><title>Schüler:innen · {courseLabel(course)} · J;DE Lehrkraft</title></svelte:head>
+<svelte:head><title>{t('students.title')} · {courseLabel(course)} · {t('app.title')}</title></svelte:head>
 
-<PageHeader title="Schüler:innen" crumb={courseLabel(course)}>
+<PageHeader title={t('students.title')} crumb={courseLabel(course)}>
 	{#snippet actions()}
-		<Button href="/kurse/{course.id}/codezettel">⎙ Codezettel drucken</Button>
+		<Button href="/kurse/{course.id}/codezettel">{t('students.printSlips')}</Button>
 	{/snippet}
 </PageHeader>
 
@@ -99,7 +100,7 @@
 		<div class="panel table">
 			<table class="data">
 				<thead>
-					<tr><th>Name</th><th>Persönlicher Code</th><th>Zuletzt aktiv</th><th>Abgaben</th><th></th></tr>
+					<tr><th>{t('students.colName')}</th><th>{t('students.colCode')}</th><th>{t('students.colActive')}</th><th>{t('students.colSubmissions')}</th><th></th></tr>
 				</thead>
 				<tbody>
 					{#each students as s (s.id)}
@@ -112,13 +113,13 @@
 							<td>{s.handInCount} / {s.unlockedExerciseCount}</td>
 							<td class="right">
 								<div class="actions">
-									<Button size="sm" onclick={() => askReset(s)}>Code zurücksetzen</Button>
-									<Button size="sm" onclick={() => askRemove(s)}>Entfernen</Button>
+									<Button size="sm" onclick={() => askReset(s)}>{t('students.resetCode')}</Button>
+									<Button size="sm" onclick={() => askRemove(s)}>{t('common.remove')}</Button>
 								</div>
 							</td>
 						</tr>
 					{:else}
-						<tr><td colspan="5" class="muted empty">Noch keine Schüler:innen. Füge rechts Namen hinzu.</td></tr>
+						<tr><td colspan="5" class="muted empty">{t('students.empty')}</td></tr>
 					{/each}
 				</tbody>
 			</table>
@@ -126,40 +127,39 @@
 
 		<div class="infocol">
 			<form class="panel card-pad" onsubmit={add}>
-				<span class="card-title">Schüler:innen hinzufügen</span>
-				<span class="muted">Ein Name pro Zeile. Jede Person bekommt automatisch einen persönlichen Code.</span>
-				<textarea bind:value={names} rows="9" aria-label="Namen, einer pro Zeile" placeholder={'Ida Hofer\nJonas Lehner'}></textarea>
+				<span class="card-title">{t('students.addTitle')}</span>
+				<span class="muted">{t('students.addText')}</span>
+				<textarea bind:value={names} rows="9" aria-label={t('students.namesLabel')} placeholder={'Ida Hofer\nJonas Lehner'}></textarea>
 				{#if error}<p class="alert" role="alert">{error}</p>{/if}
 				<Button variant="primary" type="submit" loading={adding} disabled={nameCount === 0}>
-					{nameCount === 1 ? '1 Code erzeugen' : nameCount === 0 ? 'Codes erzeugen' : `${nameCount} Codes erzeugen`}
+					{nameCount === 1 ? t('students.oneCode') : nameCount === 0 ? t('students.codes') : t('students.nCodes', { n: nameCount })}
 				</Button>
 			</form>
 			<div class="panel card-pad">
-				<span class="card-title">Hinweis</span>
-				<span class="muted">„Code zurücksetzen“ macht den alten Code ungültig. Abgaben bleiben erhalten.</span>
+				<span class="card-title">{t('common.note')}</span>
+				<span class="muted">{t('students.hint')}</span>
 			</div>
 		</div>
 	</div>
 </div>
 
-<Dialog bind:open={resetOpen} title="Code zurücksetzen?" width={460}>
+<Dialog bind:open={resetOpen} title={t('students.resetDialog')} width={460}>
 	<p class="muted">
-		Für <strong>{resetTarget?.name}</strong> wird ein neuer Code erzeugt. Der alte Code funktioniert sofort nicht mehr – die Person
-		braucht den neuen Zettel. Bisherige Abgaben bleiben erhalten.
+		{t('students.resetText1')} <strong>{resetTarget?.name}</strong> {t('students.resetText2')}
 	</p>
 	{#if resetError}<p class="alert" role="alert">{resetError}</p>{/if}
 	<div class="dialog-actions">
-		<Button onclick={() => (resetOpen = false)}>Abbrechen</Button>
-		<Button variant="primary" loading={resetting} onclick={reset}>Code zurücksetzen</Button>
+		<Button onclick={() => (resetOpen = false)}>{t('common.cancel')}</Button>
+		<Button variant="primary" loading={resetting} onclick={reset}>{t('students.resetCode')}</Button>
 	</div>
 </Dialog>
 
-<Dialog bind:open={removeOpen} title="{removeTarget?.name} entfernen?" width={460}>
-	<p class="muted">Die Person kann sich danach nicht mehr anmelden.</p>
+<Dialog bind:open={removeOpen} title={t('students.removeDialog', { name: removeTarget?.name ?? '' })} width={460}>
+	<p class="muted">{t('students.removeText')}</p>
 	{#if removeError}<p class="alert" role="alert">{removeError}</p>{/if}
 	<div class="dialog-actions">
-		<Button onclick={() => (removeOpen = false)}>Abbrechen</Button>
-		<Button variant="danger" loading={removing} onclick={remove}>Entfernen</Button>
+		<Button onclick={() => (removeOpen = false)}>{t('common.cancel')}</Button>
+		<Button variant="danger" loading={removing} onclick={remove}>{t('common.remove')}</Button>
 	</div>
 </Dialog>
 

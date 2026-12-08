@@ -1,20 +1,21 @@
 <script lang="ts">
 	import Button from '#lib/components/Button.svelte';
+	import { t } from '#lib/i18n.svelte.js';
 
 	let { data } = $props();
 	const course = $derived(data.course);
 	const students = $derived(data.students);
 </script>
 
-<svelte:head><title>Codezettel · {course.subject} {course.className} · J;DE Lehrkraft</title></svelte:head>
+<svelte:head><title>{t('slips.title')} · {course.subject} {course.className} · {t('app.title')}</title></svelte:head>
 
 <div class="screen">
 	<div class="bar">
-		<Button variant="ghost" href="/kurse/{course.id}/schueler">← Schüler:innen</Button>
-		<strong>Codezettel · {course.subject} {course.className}</strong>
-		<span class="small">{students.length} Zettel · zum Ausschneiden</span>
+		<Button variant="ghost" href="/kurse/{course.id}/schueler">{t('slips.back')}</Button>
+		<strong>{t('slips.title')} · {course.subject} {course.className}</strong>
+		<span class="small">{t('slips.count', { n: students.length })}</span>
 		<span class="spacer"></span>
-		<Button variant="primary" onclick={() => window.print()}>⎙ Drucken</Button>
+		<Button variant="primary" onclick={() => window.print()}>{t('slips.print')}</Button>
 	</div>
 	<div class="paper-wrap">
 		<div class="paper">
@@ -22,10 +23,10 @@
 				<div class="slip">
 					<span class="who">{s.name} · {course.className}</span>
 					<span class="c">{s.code}</span>
-					<span class="hint">Öffne J;DE und gib diesen Code ein. Gut aufheben – nicht weitergeben!</span>
+					<span class="hint">{t('slips.hint')}</span>
 				</div>
 			{:else}
-				<p class="muted none">Noch keine Schüler:innen in diesem Kurs.</p>
+				<p class="muted none">{t('slips.empty')}</p>
 			{/each}
 		</div>
 	</div>

@@ -2,6 +2,7 @@
 	import { invalidate } from '$app/navigation';
 	import { api, upload } from '#lib/api.js';
 	import Button from '#lib/components/Button.svelte';
+	import { t } from '#lib/i18n.svelte.js';
 	import Dialog from '#lib/components/Dialog.svelte';
 	import TextField from '#lib/components/TextField.svelte';
 	import ExerciseRow from '#lib/components/ExerciseRow.svelte';
@@ -30,11 +31,14 @@
 	let deleteError = $state<string | null>(null);
 
 	const courseList = $derived(deleteUsage?.courses.map(courseLabel).join(', ') ?? '');
-	const handInText = $derived(deleteUsage?.handInCount === 1 ? '1 Abgabe wird' : `${deleteUsage?.handInCount} Abgaben werden`);
 	const deleteText = $derived(
 		deleteUsage
-			? `Die Aufgabe wird aus allen Kursen entfernt${deleteUsage.courses.length > 0 ? ` (${courseList})` : ''}.` +
-					(deleteUsage.handInCount > 0 ? ` ${handInText} endgültig gelöscht.` : '')
+			? t('exercises.deleteFromAll', { courses: deleteUsage.courses.length > 0 ? ` (${courseList})` : '' }) +
+					(deleteUsage.handInCount === 1
+						? t('exercises.deleteOne')
+						: deleteUsage.handInCount > 1
+							? t('exercises.deleteMany', { n: deleteUsage.handInCount })
+							: '')
 			: ''
 	);
 
@@ -92,7 +96,7 @@
 		e.preventDefault();
 		const name = nameValue.trim();
 		if (name === '') {
-			nameError = 'Bitte einen Namen eingeben.';
+			nameError = t('exercises.emptyName');
 			return;
 		}
 		nameBusy = true;
@@ -143,7 +147,7 @@
 		uploadError = null;
 		result = null;
 		if (!/\.zip$/i.test(file.name)) {
-			uploadError = 'Bitte eine ZIP-Datei auswählen.';
+			uploadError = t('exercises.needZip');
 			return;
 		}
 		uploading = true;
@@ -166,9 +170,9 @@
 	}
 </script>
 
-<svelte:head><title>Aufgaben · {courseLabel(course)} · J;DE Lehrkraft</title></svelte:head>
+<svelte:head><title>{t('exercises.title')} · {courseLabel(course)} · {t('app.title')}</title></svelte:head>
 
-<PageHeader title="Aufgaben" crumb={courseLabel(course)} />
+<PageHeader title={t('exercises.title')} crumb={courseLabel(course)} />
 
 <div class="body">
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -184,10 +188,10 @@
 	>
 		<div class="drop-ico" aria-hidden="true">⤒</div>
 		<div class="drop-text">
-			<span class="drop-title">Aufgabe hochladen</span>
-			<span class="muted">ZIP-Datei eines Aufgabenordners hierher ziehen (mit exercise.yaml, aufgabe.md, files/, tests.yaml).</span>
+			<span class="drop-title">{t('exercises.uploadTitle')}</span>
+			<span class="muted">{t('exercises.uploadText')}</span>
 		</div>
-		<Button loading={uploading} onclick={() => input?.click()}>Datei auswählen</Button>
+		<Button loading={uploading} onclick={() => input?.click()}>{t('exercises.pickFile')}</Button>
 		<input bind:this={input} type="file" accept=".zip,application/zip" hidden onchange={() => send(input?.files?.[0])} />
 	</div>
 
@@ -195,7 +199,7 @@
 		<div class="panel card-pad fail" role="alert">
 			<span class="mark">✗</span>
 			<div class="res-text">
-				<span class="res-title">Hochladen nicht möglich</span>
+				<span class="res-title">{t('exercises.uploadFailed')}</span>
 				<span class="muted">{uploadError}</span>
 			</div>
 		</div>
@@ -203,23 +207,23 @@
 		<div class="panel card-pad ok" role="status">
 			<span class="mark">✓</span>
 			<div class="res-text">
-				<span class="res-title">„{result.exercise.title}“ {result.replaced ? 'aktualisiert' : 'hochgeladen'}</span>
+				<span class="res-title">{t(result.replaced ? 'exercises.updated' : 'exercises.uploaded', { title: result.exercise.title })}</span>
 				<span class="small">
-					Format geprüft · {result.replaced ? 'Freischaltung und Frist bleiben erhalten' : 'noch nicht freigeschaltet'}
+					{t('exercises.checked', { state: result.replaced ? t('exercises.keepsState') : t('exercises.notUnlocked') })}
 				</span>
 			</div>
 		</div>
 	{/if}
 
 	<div class="group-bar">
-		<span class="small">Gruppen ordnen die Aufgaben in der Liste der Schüler:innen. Die Reihenfolge dort richtet sich nach der Freischaltung, die neueste Aufgabe steht oben.</span>
-		<Button size="sm" onclick={() => openName(null)}>+ Neue Gruppe</Button>
+		<span class="small">{t('exercises.groupsHint')}</span>
+		<Button size="sm" onclick={() => openName(null)}>{t('exercises.newGroup')}</Button>
 	</div>
 
 	<div class="panel table">
 		<table class="data">
 			<thead>
-				<tr><th>Aufgabe</th><th>Freigeschaltet</th><th>Frist (Wiener Zeit)</th><th>{data.exercises.some((e) => e.gradedCount > 0) ? 'Abgaben · 🔒' : 'Abgaben'}</th><th>Gruppe</th><th></th></tr>
+				<tr><th>{t('exercises.colExercise')}</th><th>{t('exercises.colUnlocked')}</th><th>{t('exercises.colDeadline')}</th><th>{data.exercises.some((e) => e.gradedCount > 0) ? t('exercises.colSubmissionsGraded') : t('exercises.colSubmissions')}</th><th>{t('exercises.colGroup')}</th><th></th></tr>
 			</thead>
 			<tbody>
 				{#each sections as section (section.group?.id ?? 'none')}
@@ -232,11 +236,11 @@
 									<div class="group-head">
 										<span>
 											<span class="group-name">{g.name}</span>
-											<span class="small count">{section.items.length} {section.items.length === 1 ? 'Aufgabe' : 'Aufgaben'}</span>
+											<span class="small count">{section.items.length} {section.items.length === 1 ? t('exercises.one') : t('exercises.many')}</span>
 										</span>
 										<span class="group-actions">
-											<button type="button" class="link" onclick={() => openName(g)}>Umbenennen</button>
-											<button type="button" class="link" onclick={() => askRemoveGroup(g)}>Löschen</button>
+											<button type="button" class="link" onclick={() => openName(g)}>{t('exercises.rename')}</button>
+											<button type="button" class="link" onclick={() => askRemoveGroup(g)}>{t('common.delete')}</button>
 										</span>
 									</div>
 								</td>
@@ -244,8 +248,8 @@
 						{:else}
 							<tr class="group-row">
 								<td colspan="6">
-									<span class="group-name">Ohne Gruppe</span>
-									<span class="small count">Schüler:innen sehen diese unter „Weitere Übungen“</span>
+									<span class="group-name">{t('exercises.noGroup')}</span>
+									<span class="small count">{t('exercises.noGroupHint')}</span>
 								</td>
 							</tr>
 						{/if}
@@ -265,41 +269,41 @@
 					{/each}
 				{/each}
 				{#if data.exercises.length === 0}
-					<tr><td colspan="6" class="muted empty">Noch keine Aufgaben. Lade oben die erste hoch.</td></tr>
+					<tr><td colspan="6" class="muted empty">{t('exercises.empty')}</td></tr>
 				{/if}
 			</tbody>
 		</table>
 	</div>
-	<span class="small">Die Frist ist weich: Abgaben danach werden angenommen und als „verspätet“ markiert.</span>
+	<span class="small">{t('exercises.softDeadline')}</span>
 </div>
 
-<Dialog bind:open={nameOpen} title={nameTarget ? 'Gruppe umbenennen' : 'Neue Gruppe'} width={420}>
+<Dialog bind:open={nameOpen} title={nameTarget ? t('exercises.renameGroup') : t('exercises.newGroupTitle')} width={420}>
 	<form class="name-form" onsubmit={saveName}>
-		<TextField label="Name" bind:value={nameValue} max={100} error={nameError} required />
+		<TextField label={t('common.name')} bind:value={nameValue} max={100} error={nameError} required />
 		<div class="dialog-actions">
-			<Button onclick={() => (nameOpen = false)}>Abbrechen</Button>
-			<Button type="submit" variant="primary" loading={nameBusy}>{nameTarget ? 'Speichern' : 'Anlegen'}</Button>
+			<Button onclick={() => (nameOpen = false)}>{t('common.cancel')}</Button>
+			<Button type="submit" variant="primary" loading={nameBusy}>{nameTarget ? t('common.save') : t('exercises.create')}</Button>
 		</div>
 	</form>
 </Dialog>
 
-<Dialog bind:open={removeOpen} title="Gruppe „{removeTarget?.name}“ löschen?" width={460}>
-	<p class="muted">Die Aufgaben bleiben erhalten und stehen danach unter „Ohne Gruppe“.</p>
+<Dialog bind:open={removeOpen} title={t('exercises.deleteGroup', { name: removeTarget?.name ?? '' })} width={460}>
+	<p class="muted">{t('exercises.deleteGroupText')}</p>
 	{#if removeError}<p class="alert" role="alert">{removeError}</p>{/if}
 	<div class="dialog-actions">
-		<Button onclick={() => (removeOpen = false)}>Abbrechen</Button>
-		<Button variant="danger" loading={removing} onclick={removeGroup}>Löschen</Button>
+		<Button onclick={() => (removeOpen = false)}>{t('common.cancel')}</Button>
+		<Button variant="danger" loading={removing} onclick={removeGroup}>{t('common.delete')}</Button>
 	</div>
 </Dialog>
 
-<Dialog bind:open={deleteOpen} title="„{deleteTarget?.title}“ löschen?" width={460}>
+<Dialog bind:open={deleteOpen} title={t('exercises.deleteExercise', { title: deleteTarget?.title ?? '' })} width={460}>
 	{#if deleteUsage}
 		<p class="muted">{deleteText}</p>
 	{/if}
 	{#if deleteError}<p class="alert" role="alert">{deleteError}</p>{/if}
 	<div class="dialog-actions">
-		<Button onclick={() => (deleteOpen = false)}>Abbrechen</Button>
-		<Button variant="danger" loading={deleting} disabled={!deleteUsage} onclick={remove}>Löschen</Button>
+		<Button onclick={() => (deleteOpen = false)}>{t('common.cancel')}</Button>
+		<Button variant="danger" loading={deleting} disabled={!deleteUsage} onclick={remove}>{t('common.delete')}</Button>
 	</div>
 </Dialog>
 
