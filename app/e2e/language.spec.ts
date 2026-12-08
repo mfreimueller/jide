@@ -138,7 +138,9 @@ test("System is stored and follows the OS language (German unless the OS is Engl
   expect(await checked(app)).toEqual(["system"]);
   expect(JSON.parse(readFileSync(join(ud, "settings.json"), "utf8"))).toEqual({ language: "system" });
   const expected = await app.evaluate(({ app: a }) => {
-    const first = [...a.getPreferredSystemLanguages(), a.getLocale()].map((l) => l.slice(0, 2).toLowerCase()).find((l) => l === "de" || l === "en");
+    const preferred = a.getPreferredSystemLanguages();
+    const list = preferred.length > 0 ? preferred : [a.getLocale()];
+    const first = list.map((l) => l.split(/[-_]/)[0].toLowerCase()).find((l) => l === "de" || l === "en");
     return first ?? "de";
   });
   await expect(pill(page)).toHaveText(expected === "en" ? "Required" : "Pflicht");
