@@ -368,7 +368,7 @@ Decisions (user, 2026-12-08):
 - No change to the teacher login page; `GET /api/teacher/auth/providers` lists the enabled providers for later.
 
 Also decided (user, 2026-12-08):
-- T85: the teacher app gets an **"Auf allen Geräten abmelden"** button (Figma first, then build). Draft awaiting approval (Lehrer-Web): T08b 105:180 (card "Angemeldete Geräte" on the API-Schlüssel page), T08c 105:311 (confirm dialog).
+- T85: the teacher app gets an **"Auf allen Geräten abmelden"** button (Figma first, then build). Figma approved 2026-12-08 (Lehrer-Web): T08b 105:180 (card "Angemeldete Geräte" on the API-Schlüssel page), T08c 105:311 (confirm dialog).
 - T86: audit rows are kept 180 days, configurable via env `AUDIT_RETENTION_DAYS` (default 180).
 
 - [x] **T82 Hardening basics** (merged a210068) – `clientIp()`: take the client from the right end of `X-Forwarded-For`, skipping `TRUSTED_PROXY_HOPS` (default 1, Uberspace nginx); no header → socket address; tests for spoofed headers (rate limits can no longer be bypassed). `config()`: with `NODE_ENV=production`, refuse to start if `DATABASE_URL`, `ALLOWED_ORIGINS`, `PUBLIC_TEACHER_URL` or SMTP settings are missing (no dev fallbacks). Hono `secureHeaders` on `/api/*`; global `bodyLimit` (3 MB) on JSON routes, exercise upload keeps its 10 MB. Unit + route tests.
