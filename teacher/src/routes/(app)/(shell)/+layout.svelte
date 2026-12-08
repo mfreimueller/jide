@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { onMount } from 'svelte';
 	import { api } from '#lib/api.js';
 	import { auth } from '#lib/auth.svelte.js';
 	import { courseLabel, courseStore } from '#lib/course.svelte.js';
@@ -36,6 +37,13 @@
 		menuOpen = false;
 		return goto(`/kurse/${id}/${['abgaben', 'schueler', 'aufgaben', 'einstellungen'].includes(section) ? section : 'abgaben'}`);
 	}
+
+	// Sessions slide: ask the server for the current expiry once per start of the app.
+	onMount(() => {
+		api<{ expiresAt: string }>('/teacher/me')
+			.then((r) => auth.extend(r.expiresAt))
+			.catch(() => {});
+	});
 
 	async function signOut() {
 		try {

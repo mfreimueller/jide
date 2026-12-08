@@ -47,6 +47,12 @@ class Auth {
 		}
 	}
 
+	/** The server pushes the expiry forward on every use; keep the stored copy in step so a reload does not sign out too early. */
+	extend(expiresAt: string): void {
+		if (!this.token || !this.teacher) return;
+		this.set({ token: this.token, teacher: this.teacher, expiresAt });
+	}
+
 	clear(): void {
 		this.token = null;
 		this.teacher = null;
