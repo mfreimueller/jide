@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { cleanPositions, type ClassPositions } from "../shared-types/class-positions";
+import { isPreviewId } from "./preview";
 
 /**
  * userData/class-positions.json: `{ "<account key>": { "<exercise id>": { "<class>": { "x": 0, "y": 0 } } } }`.
@@ -9,6 +10,8 @@ import { cleanPositions, type ClassPositions } from "../shared-types/class-posit
  */
 export class ClassPositionStore {
   private data: Record<string, Record<string, ClassPositions>> | undefined;
+  /** Positions in the teacher preview (`preview_<random>`): in memory only, never written to the file. */
+  private readonly preview = new Map<string, ClassPositions>();
 
   constructor(
     private readonly file: string,
@@ -39,6 +42,7 @@ export class ClassPositionStore {
 
   get(id: unknown): ClassPositions {
     if (typeof id !== "string" || !id) return {};
+    if (isPreviewId(id)) return { ...(this.preview.get(id) ?? {}) };
     return { ...(this.load()[this.account()]?.[id] ?? {}) };
   }
 
@@ -46,6 +50,11 @@ export class ClassPositionStore {
   set(id: unknown, positions: unknown): ClassPositions | undefined {
     if (typeof id !== "string" || !id) return undefined;
     const clean = cleanPositions(positions);
+    if (isPreviewId(id)) {
+      if (Object.keys(clean).length === 0) this.preview.delete(id);
+      else this.preview.set(id, clean);
+      return { ...clean };
+    }
     const all = this.load();
     const mine = { ...(all[this.account()] ?? {}) };
     if (Object.keys(clean).length === 0) delete mine[id];

@@ -152,3 +152,21 @@ describe("practiceInsecure (test override)", () => {
     expect(practiceInsecure({ JIDE_USER_DATA_DIR: "/tmp/x", JIDE_TEST_PRACTICE_INSECURE: "1" })).toBe(true);
   });
 });
+
+describe("parseDeepLink: preview", () => {
+  const TOKEN = "Abc_def-0123456789Abc_def-0123456789Abc_def0"; // 43 base64url characters
+  it("accepts jide://preview?token=<base64url>", () => {
+    expect(parseDeepLink(`jide://preview?token=${TOKEN}`)).toEqual({ kind: "preview", token: TOKEN });
+    expect(parseDeepLink(`JIDE://PREVIEW/?token=${TOKEN}`)).toEqual({ kind: "preview", token: TOKEN });
+  });
+  it("rejects a missing, repeated, padded or non base64url token", () => {
+    for (const q of ["", "?token=", `?token=${TOKEN}&token=${TOKEN}`, `?token=${TOKEN}==`, "?token=a/b+c", "?token=short", `?token=${"a".repeat(129)}`, `?src=${TOKEN}`]) {
+      expect(parseDeepLink(`jide://preview${q}`)).toEqual(unknown);
+    }
+  });
+  it("rejects a path, credentials and a port", () => {
+    expect(parseDeepLink(`jide://preview/x?token=${TOKEN}`)).toEqual(unknown);
+    expect(parseDeepLink(`jide://u:p@preview?token=${TOKEN}`)).toEqual(unknown);
+    expect(parseDeepLink(`jide://preview:80?token=${TOKEN}`)).toEqual(unknown);
+  });
+});

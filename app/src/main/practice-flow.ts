@@ -1,7 +1,7 @@
 import { t } from "./i18n";
 import type { AppNotice } from "../shared-types/api";
 import { ApiError } from "./api-client";
-import { isAllowedPracticeSrc, MSG_BAD_ORIGIN, MSG_EXAM_MODE, MSG_LOGIN_REQUIRED, parseDeepLink } from "./deep-link";
+import { isAllowedPracticeSrc, MSG_BAD_ORIGIN, MSG_EXAM_MODE, MSG_LOGIN_REQUIRED, MSG_UNKNOWN_LINK, parseDeepLink } from "./deep-link";
 import { importPractice, MSG_LOADING, MSG_OFFLINE, type DownloadOptions } from "./practice-import";
 import type { ScratchStore } from "./scratch";
 
@@ -32,6 +32,7 @@ export async function runPracticeFlow(raw: string, d: PracticeFlowDeps): Promise
   if (d.examMode) return { kind: "notice", notice: { kind: "info", text: MSG_EXAM_MODE() } };
   const link = parseDeepLink(raw);
   if (link.kind === "error") return error(link.message);
+  if (link.kind !== "practice") return error(MSG_UNKNOWN_LINK()); // preview links run through runPreviewFlow
   if (!d.signedIn) return { kind: "notice", notice: { kind: "info", text: MSG_LOGIN_REQUIRED() } };
   if (!d.scratch) return error(t("msg.scratchNotInExam"));
   const existing = await d.scratch.findBySource(link.src);

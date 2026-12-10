@@ -82,6 +82,8 @@
     });
     // A practice link was imported: open it like a click in the list.
     const stopOpen = window.jide.onOpenExercise((id) => void openFromLink(id));
+    // A teacher preview was fetched. Placeholder until T120 (Vorschau UI): opens it like a link-opened exercise.
+    const stopPreview = window.jide.onOpenPreview((info) => void openFromLink(info.id));
     window.jide.notifyAppReady(); // after subscribing: main sends queued links only now
     void window.jide.getSession().then((s) => {
       session = s;
@@ -93,6 +95,7 @@
       stopLoggedOut();
       stopNotice();
       stopOpen();
+      stopPreview();
       clearTimeout(noticeTimer);
       stopStatus();
       stopClose();

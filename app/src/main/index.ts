@@ -9,6 +9,7 @@ import { examMode, initExam, redirectPathsForExamMode, registerExamIpc } from ".
 import { findDeepLinkInArgv } from "./deep-link";
 import { attachMainWindow, focusMainWindow, listenForOpenUrl, queueStartupNotice, receiveDeepLink, setMainWindowOpener } from "./deep-link-handler";
 import { registerExerciseIpc } from "./exercises";
+import { registerPreviewIpc } from "./preview-ipc";
 import { registerScratchIpc } from "./scratch-ipc";
 import { registerLinuxDeepLink, runCommand } from "./linux-deep-link";
 import { noSandboxNotice, shouldWarnNoSandbox } from "./sandbox-notice";
@@ -199,6 +200,7 @@ app.whenReady().then(async () => {
   registerBugReportIpc();
   registerExerciseIpc();
   registerScratchIpc();
+  registerPreviewIpc();
   registerCompileIpc();
   registerRunIpc();
   registerBenchIpc();

@@ -161,6 +161,21 @@ export interface OpenedExercise {
   importedFiles?: string[];
   /** Graded exercise: the files are the graded hand-in; the editor is read-only and nothing can be run or handed in. */
   graded?: GradedView;
+  /** A teacher's preview ("In J;DE testen"): temporary, never handed in, never saved anywhere except its temp folder. */
+  preview?: boolean;
+}
+
+/** Which files a preview shows: the Musterlösung written over the starter files, or the package as the students get it. */
+export type PreviewMode = "solution" | "starter";
+
+/** The open preview ("In J;DE testen", T119). */
+export interface PreviewInfo {
+  /** Exercise id for open / save / run / test (`preview_<random>`; never clashes with a real exercise id). */
+  id: string;
+  title: string;
+  /** ISO instant the preview was fetched. */
+  createdAt: string;
+  mode: PreviewMode;
 }
 
 /** A hand-in from another device that is newer than this laptop's code, which has unsubmitted changes: the student decides. */
@@ -401,6 +416,14 @@ export interface JideApi {
   notifyAppReady: () => void;
   /** A `jide://practice` link was imported (or its copy found): open this Scratch exercise. */
   onOpenExercise: (handler: (id: string) => void) => () => void;
+  /** A `jide://preview` link was fetched: the preview is ready, open it with `openExercise(info.id)`. */
+  onOpenPreview: (handler: (info: PreviewInfo) => void) => () => void;
+  /** The open preview, null if none. */
+  previewInfo: () => Promise<PreviewInfo | null>;
+  /** Rewrites the files of the open preview (Musterlösung over the starter files, or the package as is); returns them to reload. */
+  previewSwitchMode: (mode: PreviewMode) => Promise<OpenResult>;
+  /** Closes the open preview and removes its temp folder. */
+  previewClose: () => Promise<void>;
   /**
    * Uploads the saved editable files. The caller flushes pending edits first.
    * `testSummary`: result of the last test run if it is still current, otherwise null.

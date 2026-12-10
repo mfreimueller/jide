@@ -4,13 +4,13 @@ import { join } from "node:path";
 import { app, BrowserWindow, dialog, ipcMain } from "electron";
 import { context } from "./context";
 import { examMode } from "./exam-state";
-import { findExercise, workspaceRoot } from "./exercises";
+import { findRealExercise, workspaceRoot } from "./exercises";
 import { saveProject } from "./project-save";
 import { scratchHandlers } from "./scratch-handlers";
 
 /** Scratch operations for the renderer. Not available in exam mode (the context has no Scratch there). */
 export function registerScratchIpc(): void {
-  const h = scratchHandlers(() => context().scratch, workspaceRoot, findExercise, async (id) => (await context().source.gradedView?.(id)) ?? null);
+  const h = scratchHandlers(() => context().scratch, workspaceRoot, findRealExercise, async (id) => (await context().source.gradedView?.(id)) ?? null);
   ipcMain.handle("jide:scratch-create", (_e, title: unknown) => h.create(title));
   ipcMain.handle("jide:scratch-rename", (_e, id: unknown, title: unknown) => h.rename(id, title));
   ipcMain.handle("jide:scratch-delete", (_e, id: unknown) => h.delete(id));
@@ -46,7 +46,7 @@ export function registerScratchIpc(): void {
   ipcMain.handle("jide:project-save", (e, id: unknown) =>
     saveProject(id, {
       examMode: () => !!examMode(),
-      find: findExercise,
+      find: findRealExercise,
       workspaceRoot,
       gradedView: async (gid) => (await context().source.gradedView?.(gid)) ?? null,
       pick: async (defaultName) => {

@@ -15,6 +15,7 @@ import { context } from "./context";
 import { gradedExercise } from "./graded";
 import { examStudentName, examMode, testsAllowed } from "./exam-state";
 import { examWorkspaceKey } from "./exam-store";
+import { isPreviewId, previewStore } from "./preview";
 import { scratchEntry } from "./composite-source";
 import { isScratchId, type ImportedInfo } from "./scratch";
 import type { SourceEntry } from "./source";
@@ -50,8 +51,15 @@ async function dirExists(p: string): Promise<boolean> {
 }
 
 /** Only ids that belong to a currently known exercise are accepted. */
-export function findExercise(id: unknown): Promise<Exercise | undefined> {
+export async function findExercise(id: unknown): Promise<Exercise | undefined> {
+  // The teacher preview is in no source: run / test / compile / debug find it here, nothing else does.
+  if (isPreviewId(id)) return previewStore().find(id);
   return context().source.find(id);
+}
+
+/** Like `findExercise`, but the preview is not an exercise here (copy to Scratch, "Speichern unter …"). */
+export async function findRealExercise(id: unknown): Promise<Exercise | undefined> {
+  return isPreviewId(id) ? undefined : context().source.find(id);
 }
 
 function errorMessage(e: unknown, fallback: string): string {
@@ -111,7 +119,7 @@ export function registerExerciseIpc(): void {
   const referenceDeps = (): ReferenceDeps => ({
     examMode: () => examMode() !== undefined,
     list: () => context().source.list(),
-    find: findExercise,
+    find: findRealExercise,
     workspaceRoot,
     gradedView: async (id) => (await context().source.gradedView?.(id)) ?? null,
     handedIn: (id) => context().handIns.get(id)?.submittedAt != null
@@ -145,6 +153,7 @@ export function registerExerciseIpc(): void {
   }
 
   ipcMain.handle("jide:open-exercise", async (_e, id: unknown): Promise<OpenResult> => {
+    if (isPreviewId(id)) return previewStore().opened(id); // no hand-in state, no workspace folder, nothing from the source
     const { source, handIns } = context();
     const ex = await findExercise(id);
     if (!ex) return { ok: false, message: UNKNOWN_EXERCISE() };
@@ -194,7 +203,7 @@ export function registerExerciseIpc(): void {
   // The student's answer to "Neuere Abgabe von einem anderen Gerät": the pending hand-in was kept by the open call above.
   ipcMain.handle("jide:resolve-newer-hand-in", async (_e, id: unknown, choice: unknown): Promise<OpenResult> => {
     if (typeof id !== "string" || (choice !== "load" && choice !== "keep")) return { ok: false, message: t("msg.invalidRequest") };
-    const ex = await findExercise(id);
+    const ex = await findRealExercise(id);
     if (!ex) return { ok: false, message: UNKNOWN_EXERCISE() };
     try {
       const h = takePendingHandIn(ex.id);
@@ -220,6 +229,7 @@ export function registerExerciseIpc(): void {
       if (Buffer.byteLength(content, "utf8") > MAX_CONTENT_BYTES) {
         return { ok: false, message: t("msg.fileTooBigToSave") };
       }
+      if (isPreviewId(id)) return previewStore().save(id, path, content); // only into the preview's temp folder
       const ex = await findExercise(id);
       if (!ex) return { ok: false, message: UNKNOWN_EXERCISE() };
       try {
@@ -233,6 +243,7 @@ export function registerExerciseIpc(): void {
 
   ipcMain.handle("jide:reset-file", async (_e, id: unknown, path: unknown): Promise<SaveResult> => {
     if (typeof path !== "string") return { ok: false, message: t("msg.invalidRequest") };
+    if (isPreviewId(id)) return previewStore().reset(id, path);
     const ex = await findExercise(id);
     if (!ex) return { ok: false, message: UNKNOWN_EXERCISE() };
     try {
@@ -244,6 +255,7 @@ export function registerExerciseIpc(): void {
   });
 
   ipcMain.handle("jide:hand-in", async (_e, id: unknown, testSummary: unknown): Promise<HandInResult> => {
+    if (isPreviewId(id)) return { ok: false, message: t("msg.handInNotHere") }; // a preview is never handed in
     const { source, handIns } = context();
     if (!source.handIn) return { ok: false, message: t("msg.handInNotHere") };
     const ex = await findExercise(id);

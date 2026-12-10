@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { cleanBreakpointLines, type BreakpointMap } from "../shared-types/debug";
+import { isPreviewId } from "./preview";
 
 const MAX_FILES = 100;
 const MAX_PATH_LENGTH = 300;
@@ -29,6 +30,8 @@ export function cleanBreakpointMap(raw: unknown): BreakpointMap {
  */
 export class BreakpointStore {
   private data: Record<string, Record<string, BreakpointMap>> | undefined;
+  /** Breakpoints of the teacher preview (`preview_<random>`): in memory only, never written to the file. */
+  private readonly preview = new Map<string, BreakpointMap>();
 
   constructor(
     private readonly file: string | null,
@@ -65,7 +68,7 @@ export class BreakpointStore {
   /** All breakpoints of one exercise (a copy). */
   get(id: unknown): BreakpointMap {
     if (typeof id !== "string" || !id) return {};
-    const m = this.load()[this.account()]?.[id] ?? {};
+    const m = (isPreviewId(id) ? this.preview.get(id) : this.load()[this.account()]?.[id]) ?? {};
     return Object.fromEntries(Object.entries(m).map(([f, lines]) => [f, [...lines]]));
   }
 
@@ -74,6 +77,14 @@ export class BreakpointStore {
     if (typeof id !== "string" || !id) return undefined;
     if (typeof file !== "string" || !file || file.length > MAX_PATH_LENGTH) return undefined;
     const clean = cleanBreakpointLines(lines);
+    if (isPreviewId(id)) {
+      const exercise = { ...(this.preview.get(id) ?? {}) };
+      if (clean.length === 0) delete exercise[file];
+      else if (file in exercise || Object.keys(exercise).length < MAX_FILES) exercise[file] = clean;
+      if (Object.keys(exercise).length === 0) this.preview.delete(id);
+      else this.preview.set(id, exercise);
+      return this.get(id);
+    }
     const all = this.load();
     const account = this.account();
     const mine = { ...(all[account] ?? {}) };

@@ -1,7 +1,9 @@
 import { app, BrowserWindow, ipcMain } from "electron";
 import type { AppNotice } from "../shared-types/api";
-import { practiceInsecure } from "./deep-link";
-import { context } from "./context";
+import { parseDeepLink, practiceInsecure } from "./deep-link";
+import { runPreviewFlow } from "./preview-flow";
+import { previewStore } from "./preview";
+import { apiUrl, context } from "./context";
 import { examMode } from "./exam-state";
 import { runPracticeFlow } from "./practice-flow";
 import { MSG_OFFLINE } from "./practice-import";
@@ -30,6 +32,15 @@ export function pushNotice(win: BrowserWindow, notice: AppNotice): void {
 let chain: Promise<void> = Promise.resolve();
 
 async function runLink(raw: string, win: BrowserWindow): Promise<void> {
+  const link = parseDeepLink(raw);
+  if (link.kind === "preview") {
+    // No sign-in, no context(): works in local JIDE_EXERCISES_DIR mode too and never touches the session.
+    const out = await runPreviewFlow(link, { examMode: Boolean(examMode()), apiUrl, store: previewStore() });
+    if (win.isDestroyed()) return;
+    if (out.kind === "notice") pushNotice(win, out.notice);
+    else win.webContents.send("jide:open-preview", out.info);
+    return;
+  }
   const ctx = context();
   const api = ctx.session?.api;
   const out = await runPracticeFlow(raw, {

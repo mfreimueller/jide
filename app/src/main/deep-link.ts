@@ -17,15 +17,25 @@ export const MSG_NO_SRC = (): string => t("msg.deepLinkNoSrc");
 export const MSG_BAD_ORIGIN = (): string => t("msg.deepLinkBadOrigin");
 export const MSG_LOGIN_REQUIRED = (): string => t("msg.deepLinkLoginRequired");
 export const MSG_EXAM_MODE = (): string => t("msg.deepLinkExamMode");
+export const MSG_PREVIEW_EXAM_MODE = (): string => t("msg.previewExamMode");
 
-export type DeepLink = { kind: "practice"; src: string } | { kind: "error"; message: string };
+/** The one-time preview token (32 random bytes as base64url = 43 characters); anything else is not a preview link. */
+const PREVIEW_TOKEN = /^[A-Za-z0-9_-]{20,128}$/;
+
+export type DeepLink =
+  | { kind: "practice"; src: string }
+  | { kind: "preview"; token: string }
+  | { kind: "error"; message: string };
 
 /** The first `jide://` argument (case-insensitive scheme), e.g. from `process.argv` or a second instance. */
 export function findDeepLinkInArgv(argv: readonly string[]): string | undefined {
   return argv.find((a) => typeof a === "string" && a.toLowerCase().startsWith("jide://"));
 }
 
-/** Strict parse: only `jide://practice?src=<non-empty>`; anything else is an error with a German message. */
+/**
+ * Strict parse: only `jide://practice?src=<non-empty>` and `jide://preview?token=<base64url>`; anything else is an
+ * error with a message in the app language.
+ */
 export function parseDeepLink(raw: string): DeepLink {
   let url: URL;
   try {
@@ -34,10 +44,16 @@ export function parseDeepLink(raw: string): DeepLink {
     return { kind: "error", message: MSG_UNKNOWN_LINK() };
   }
   // "jide://practice?x" -> host "practice"; the path may be empty or "/".
-  if (url.protocol !== "jide:" || url.host.toLowerCase() !== "practice" || (url.pathname !== "" && url.pathname !== "/")) {
+  const host = url.host.toLowerCase();
+  if (url.protocol !== "jide:" || (host !== "practice" && host !== "preview") || (url.pathname !== "" && url.pathname !== "/")) {
     return { kind: "error", message: MSG_UNKNOWN_LINK() };
   }
   if (url.username || url.password || url.port) return { kind: "error", message: MSG_UNKNOWN_LINK() };
+  if (host === "preview") {
+    const tokens = url.searchParams.getAll("token");
+    if (tokens.length !== 1 || !PREVIEW_TOKEN.test(tokens[0])) return { kind: "error", message: MSG_UNKNOWN_LINK() };
+    return { kind: "preview", token: tokens[0] };
+  }
   const srcs = url.searchParams.getAll("src");
   if (srcs.length !== 1 || srcs[0].trim() === "") return { kind: "error", message: MSG_NO_SRC() };
   return { kind: "practice", src: srcs[0].trim() };
