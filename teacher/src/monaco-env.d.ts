@@ -8,3 +8,8 @@ declare module 'monaco-editor/languages/definitions/java/java' {
 	export const conf: Monaco.languages.LanguageConfiguration;
 	export const language: Monaco.languages.IMonarchLanguage;
 }
+// The prebuilt browser bundle of mammoth (see word_import.ts) has the same API as the package entry.
+declare module 'mammoth/mammoth.browser.min.js' {
+	import mammoth from 'mammoth';
+	export default mammoth;
+}
