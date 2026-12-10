@@ -5,6 +5,7 @@ import { examMode } from "./exam-state";
 import { chooseLanguage, languageFixedByExam, storedLanguage } from "./app-language";
 import { currentLang, t } from "./i18n";
 import { buildMenuTemplate } from "./menu-template";
+import { previewStore } from "./preview";
 import { chooseTheme, storedTheme } from "./theme";
 
 /** Asks, then deletes the stored code and sends every window back to the login. */
@@ -49,6 +50,7 @@ export function installAppMenu(): void {
     onLogout: () => void logout(),
     exam: !!examMode(),
     onSaveAs: requestSaveProject,
+    saveAsEnabled: !previewStore().info(),
     onEditorFont: changeEditorFont
   });
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));

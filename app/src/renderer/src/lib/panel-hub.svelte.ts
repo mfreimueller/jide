@@ -15,7 +15,7 @@ export interface PanelHubDeps {
   problems: LiveCompiler;
   run: RunController;
   tests?: TestController;
-  assignment: () => { markdown: string; deadline: string | null; submittedAt: string | null; late: boolean };
+  assignment: () => { markdown: string; deadline: string | null; submittedAt: string | null; late: boolean; previewAt?: string };
   canPickAssignment: boolean;
   pickAssignment: () => void;
 }

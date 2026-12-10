@@ -3,7 +3,7 @@
   import { onDestroy, onMount, untrack, type Snippet } from "svelte";
   import type { BottomTab } from "../../../shared-types/panel-windows";
   import { bottomPanelVisible, detachTip, panelLabel, chips, panelOfTab, remainingBottomTabs, type DetachablePanel } from "../../../shared-types/panel-windows";
-  import type { OpenedExercise, ReferenceExercise, ReportEnv } from "../../../shared-types/api";
+  import type { OpenedExercise, PreviewMode, ReferenceExercise, ReportEnv } from "../../../shared-types/api";
   import { formatDate, formatDateTime, formatTime } from "../../../shared-types/datetime";
   import { commentCounts, feedbackDate } from "../../../shared-types/grade";
   import CopyToScratchDialog from "./CopyToScratchDialog.svelte";
@@ -62,7 +62,8 @@
     handInTarget,
     detachable = false,
     canSaveAs = false,
-    canReference = false
+    canReference = false,
+    preview
   }: {
     exercise: OpenedExercise;
     /** Online mode: show "Abgeben". */
@@ -83,6 +84,8 @@
     canSaveAs?: boolean;
     /** "+ Andere Datei öffnen…": files of other exercises as read-only tabs. Never in exam mode. */
     canReference?: boolean;
+    /** Teacher preview (T120): header with "← Vorschau schließen", chip and the Musterlösung | Schüleransicht switch; no save status, no hand-in. */
+    preview?: { mode: PreviewMode; createdAt: string; onSwitch: (mode: PreviewMode) => void; onClose: () => void };
   } = $props();
 
   // The exercise never changes for the lifetime of this component (App re-mounts it).
@@ -231,7 +234,7 @@
       problems,
       run,
       tests,
-      assignment: () => ({ markdown: assignmentMd, deadline: exercise.deadline, submittedAt, late }),
+      assignment: () => ({ markdown: assignmentMd, deadline: exercise.deadline, submittedAt, late, ...(preview ? { previewAt: preview.createdAt } : {}) }),
       canPickAssignment: scratch,
       pickAssignment: () => void pickAssignment()
     });
@@ -508,13 +511,19 @@
   <div class="topbar">
     {#if leading}
       {@render leading()}
+    {:else if preview}
+      <button class="btn ghost" onclick={() => preview.onClose()} data-testid="preview-close">{t("ui.preview.back")}</button>
+      <span class="title">{exercise.title}</span>
+      <span class="chip preview" data-testid="preview-chip">{t("ui.preview.chip")}</span>
     {:else}
       <button class="btn ghost" onclick={back}>{t("ui.ws.back")}</button>
       <span class="title">{exercise.title}</span>
       {#if scratch}<span class="chip grey" data-testid="scratch-chip">Scratch</span>{/if}
       {#if graded}<GradeChip symbol={graded.symbol} />{/if}
     {/if}
-    {#if graded}
+    {#if preview}
+      <!-- no save status: nothing of a preview is saved -->
+    {:else if graded}
       <span class="status" data-testid="graded-status">{t("ui.ws.gradedStatus", { when: formatDateTime(graded.submittedAt) })}</span>
     {:else if session.saveState === "error"}
       <span class="status err" title={session.saveError} data-testid="save-status">{t("ui.save.failed")}</span>
@@ -523,7 +532,7 @@
     {:else}
       <span class="status" data-testid="save-status">{t("ui.save.saved")}</span>
     {/if}
-    {#if submittedAt && !graded}
+    {#if submittedAt && !graded && !preview}
       <span class="chip" class:done={!late} class:late-hand={late} data-testid="handed-in">{handInChip(submittedAt)}</span>
     {/if}
     {#each panelChips as c (c.panel)}
@@ -535,6 +544,12 @@
       </button>
     {/each}
     <span class="spacer"></span>
+    {#if preview}
+      <div class="seg" role="group" aria-label={t("ui.preview.modes")} data-testid="preview-switch">
+        <button class="seg-item" class:active={preview.mode === "solution"} aria-pressed={preview.mode === "solution"} onclick={() => preview.mode !== "solution" && preview.onSwitch("solution")} data-testid="preview-mode-solution">{t("ui.preview.modeSolution")}</button>
+        <button class="seg-item" class:active={preview.mode === "starter"} aria-pressed={preview.mode === "starter"} onclick={() => preview.mode !== "starter" && preview.onSwitch("starter")} data-testid="preview-mode-starter">{t("ui.preview.modeStarter")}</button>
+      </div>
+    {/if}
     {#if canSaveAs}
       <button class="btn ghost" onclick={() => void saveAs()} data-testid="save-as">{t("menu.saveAs")}</button>
     {/if}
@@ -552,6 +567,9 @@
       />
     {/if}
   </div>
+  {#if preview}
+    <div class="preview-strip" data-testid="preview-strip">{t("ui.preview.strip")}</div>
+  {/if}
   <div class="work" bind:clientWidth={workWidth}>
     {#if layout.filesCollapsed}
       <PanelStrip side="left" label={t("ui.ws.files")} tip={t("ui.ws.filesExpand")} onclick={() => togglePanel("files")} testid="files" />
@@ -735,6 +753,7 @@
       deadline={exercise.deadline}
       {submittedAt}
       {late}
+      previewAt={preview?.createdAt}
       collapsed={layout.assignCollapsed}
       width={layout.assignWidth}
       ontoggle={() => togglePanel("assign")}
@@ -752,6 +771,41 @@
     display: flex;
     flex-direction: column;
     background: var(--bg-app);
+  }
+  .seg {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    flex: none;
+  }
+  .seg-item {
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    padding: 4px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .seg-item.active {
+    background: var(--bg-panel);
+    color: var(--text);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  }
+  .preview-strip {
+    flex: none;
+    background: var(--preview-strip-bg);
+    border-bottom: 1px solid var(--preview-strip-border);
+    color: var(--preview-strip-text);
+    font-size: 12px;
+    padding: 7px 20px;
   }
   /* Too little room: the status gives way first, then the title; both stay on one line. */
   .status {

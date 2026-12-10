@@ -75,6 +75,7 @@ function wellFormed(p: unknown): p is PreviewPayload {
 export class PreviewStore {
   private cur: Current | undefined;
   private queue: Promise<unknown> = Promise.resolve();
+  private listeners: Array<() => void> = [];
 
   constructor(
     private readonly base: string = tmpdir(),
@@ -87,6 +88,15 @@ export class PreviewStore {
     const run = this.queue.then(job, job);
     this.queue = run.catch(() => undefined);
     return run;
+  }
+
+  /** Called when a preview opens or closes (the app menu disables "Speichern unter …" while one is open). */
+  onChange(fn: () => void): void {
+    this.listeners.push(fn);
+  }
+
+  private changed(): void {
+    for (const fn of this.listeners) fn();
   }
 
   info(): PreviewInfo | null {
@@ -138,6 +148,7 @@ export class PreviewStore {
         const old = this.cur;
         this.cur = next;
         if (old) await rm(old.root, { recursive: true, force: true });
+        this.changed();
         return { ok: true, info: this.info()! };
       } catch (e) {
         if (root) await rm(root, { recursive: true, force: true });
@@ -246,6 +257,7 @@ export class PreviewStore {
       const c = this.cur;
       this.cur = undefined;
       if (c) await rm(c.root, { recursive: true, force: true });
+      if (c) this.changed();
     });
   }
 

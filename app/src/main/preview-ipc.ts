@@ -2,6 +2,7 @@ import { app, ipcMain } from "electron";
 import type { OpenResult, PreviewInfo } from "../shared-types/api";
 import { examMode } from "./exam-state";
 import { t } from "./i18n";
+import { installAppMenu } from "./menu";
 import { previewStore } from "./preview";
 
 /**
@@ -16,6 +17,9 @@ export function registerPreviewIpc(): void {
     return previewStore().switchMode(mode);
   });
   ipcMain.handle("jide:preview-close", (): Promise<void> => previewStore().close());
+
+  // Datei > "Speichern unter …" is disabled while a preview is open.
+  previewStore().onChange(installAppMenu);
 
   // Quit: the folder goes away with the app (the next start also removes what a crash left behind).
   app.on("will-quit", () => previewStore().closeSync());

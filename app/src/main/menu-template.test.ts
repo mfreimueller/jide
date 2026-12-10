@@ -114,6 +114,11 @@ describe("buildMenuTemplate", () => {
     expect(onSaveAs).toHaveBeenCalledOnce();
   });
 
+  it("Speichern unter… is disabled while a teacher preview is open", () => {
+    expect(saveAsIn(buildMenuTemplate({ ...base, platform: "linux", saveAsEnabled: false }))).toMatchObject({ enabled: false });
+    expect(saveAsIn(buildMenuTemplate({ ...base, platform: "linux" }))).toMatchObject({ enabled: true });
+  });
+
   it.each(["win32", "linux", "darwin"] as const)("%s: no Speichern unter… in exam mode", (platform) => {
     const t = buildMenuTemplate({ ...base, platform, exam: true });
     expect(saveAsIn(t)).toBeUndefined();

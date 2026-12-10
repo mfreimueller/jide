@@ -102,6 +102,8 @@ export interface PanelState {
     deadline: string | null;
     submittedAt: string | null;
     late: boolean;
+    /** Teacher preview: ISO instant it was fetched (shown instead of hand-in status / deadline). */
+    previewAt?: string;
     /** Scratch: "Angabe wählen …" / "Ändern …". */
     canPick: boolean;
   };

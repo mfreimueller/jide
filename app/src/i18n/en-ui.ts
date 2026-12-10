@@ -356,6 +356,15 @@ export const enUi: Dict<typeof deUi> = {
     exercises: "EXERCISES",
     hint: "Only exercises you have already worked on are listed here."
   },
+  preview: {
+    back: "← Close preview",
+    chip: "Preview",
+    modes: "Preview view",
+    modeSolution: "Model solution",
+    modeStarter: "Student view",
+    strip: "Preview from the teacher web: you can change and test the code; nothing is saved or handed in. A new preview link replaces this preview.",
+    fromEditor: "from the editor, {when}"
+  },
   save: {
     failed: "Saving failed",
     saving: "Saving …",

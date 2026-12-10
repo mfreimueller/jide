@@ -355,6 +355,15 @@ export const deUi = {
     exercises: "AUFGABEN",
     hint: "Hier stehen nur Aufgaben, an denen du schon gearbeitet hast."
   },
+  preview: {
+    back: "← Vorschau schließen",
+    chip: "Vorschau",
+    modes: "Ansicht der Vorschau",
+    modeSolution: "Musterlösung",
+    modeStarter: "Schüleransicht",
+    strip: "Vorschau aus dem Lehrer-Web: Code ändern und testen geht, nichts wird gespeichert oder abgegeben. Ein neuer Vorschau-Link ersetzt diese Vorschau.",
+    fromEditor: "aus dem Editor, {when}"
+  },
   save: {
     failed: "Speichern fehlgeschlagen",
     saving: "Wird gespeichert …",

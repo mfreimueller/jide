@@ -8,13 +8,14 @@
   import VariablesPanel from "./VariablesPanel.svelte";
   import type { PanelDebugState } from "../../../shared-types/panel-messages";
 
-  import { formatDateTime, isPast } from "../../../shared-types/datetime";
+  import { formatDateTime, formatTime, isPast } from "../../../shared-types/datetime";
 
   let {
     markdown,
     deadline = null,
     submittedAt = null,
     late = false,
+    previewAt,
     heading,
     title = "",
     collapsed = false,
@@ -31,6 +32,8 @@
     deadline?: string | null;
     submittedAt?: string | null;
     late?: boolean;
+    /** Teacher preview: ISO instant it was fetched; replaces the hand-in status and deadline. */
+    previewAt?: string;
     /** Exam mode: shown as the h1 instead of the leading `# Title` of the Markdown. */
     heading?: string;
     /** Exercise title: a leading `# <title>` is dropped when `heading` replaces it. */
@@ -104,7 +107,9 @@
     <div class="vars-scroll"><VariablesPanel {debug} onselect={(i) => onselectframe?.(i)} /></div>
   {:else}
   <div class="body">
-  {#if deadline}
+  {#if previewAt}
+    <div class="deadline" data-testid="preview-info"><span class="chip preview">{t("ui.preview.chip")}</span>{t("ui.preview.fromEditor", { when: formatTime(previewAt) })}</div>
+  {:else if deadline}
     <div class="deadline" data-testid="deadline">
       {#if submittedAt}<span class="chip" class:done={!late} class:late-hand={late}>{late ? t("ui.list.chipSubmittedLate") : t("ui.list.chipSubmitted")}</span>{:else if isPast(deadline)}<span class="chip late"
           >{t("ui.assign.deadlinePassed")}</span

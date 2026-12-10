@@ -108,6 +108,29 @@ const server = serve(
         for (const host of spec.hosts) await db`INSERT INTO course_practice_hosts (course_id, host) VALUES (${course.id}, ${host})`;
         return new Response(null, { status: 204 });
       }
+      if (req.method === "GET" && url.pathname.startsWith("/api/preview/")) {
+        // Stand-in for the teacher preview (T117): `GET /api/preview/:token`. The token "G" x 43 is used up (410),
+        // every other token delivers examples/summe as the student package plus the Musterlösung. Not one-time here.
+        const token = decodeURIComponent(url.pathname.slice("/api/preview/".length));
+        if (token === "G".repeat(43)) return Response.json({ error: { code: "PREVIEW_GONE" } }, { status: 410 });
+        const files: Zippable = {};
+        const walk = (d: string, rel: string): void => {
+          for (const name of readdirSync(d)) {
+            const full = path.join(d, name);
+            if (statSync(full).isDirectory()) walk(full, rel ? `${rel}/${name}` : name);
+            else files[rel ? `${rel}/${name}` : name] = readFileSync(full);
+          }
+        };
+        walk(path.join(examples, "summe"), "");
+        const solution = [
+          {
+            path: "Summe.java",
+            content:
+              'void main() {\n    Scanner sc = new Scanner(System.in);\n    int a = sc.nextInt();\n    int b = sc.nextInt();\n    System.out.println("Summe: " + (a + b));\n}\n'
+          }
+        ];
+        return Response.json({ title: "Summe zweier Zahlen", package: Buffer.from(zipSync(files)).toString("base64"), solution });
+      }
       if (req.method === "GET" && url.pathname === "/__test/matrix") {
         // what the teacher matrix shows: last hand-in (with test summary) per exercise
         return Response.json(await handInMatrix(db, course.id, false));

@@ -80,6 +80,13 @@
   --border-row: #eef0f2;
   --text-call: #2f5bd3;
   --dot-paused: #f5a524;
+
+  /* teacher preview ("Vorschau", T120) */
+  --preview-chip-bg: #efeafe;
+  --preview-chip-text: #5f3fc5;
+  --preview-strip-bg: #f5f3ff;
+  --preview-strip-border: #ded7fa;
+  --preview-strip-text: #4d339e;
 }
 
 /* Dark palette: follows the OS, or the choice in the menu Ansicht > Darstellung (main sets nativeTheme.themeSource). */
@@ -145,6 +152,11 @@
     --bg-changed: #2a1f08;
     --border-row: #232427;
     --text-call: #9eb1ff; /* 6.8:1 on --bg-selected (the design has #3e63dd, 2.7:1) */
+    --preview-chip-bg: #362b61;
+    --preview-chip-text: #c7b8ff;
+    --preview-strip-bg: #262140;
+    --preview-strip-border: #45387a;
+    --preview-strip-text: #c7b8ff;
   }
 }
 
@@ -248,6 +260,14 @@ body {
 .chip.grey {
   background: var(--bg-subtle);
   color: var(--text-muted);
+}
+/* teacher preview: a rounded rectangle (radius 6) rather than a pill */
+.chip.preview {
+  background: var(--preview-chip-bg);
+  color: var(--preview-chip-text);
+  font-weight: 600;
+  border-radius: 6px;
+  padding: 3px 8px;
 }
 
 /* suggest documentation panel: let long examples wrap instead of being cut off */

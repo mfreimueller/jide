@@ -114,6 +114,22 @@ describe("PreviewStore.open", () => {
   });
 });
 
+describe("PreviewStore.onChange", () => {
+  it("tells listeners when a preview opens (also a replacing one) and closes, not on a failed open or an empty close", async () => {
+    const changed = vi.fn();
+    store.onChange(changed);
+    await store.open({ nonsense: true });
+    await store.close();
+    expect(changed).not.toHaveBeenCalled();
+    await open();
+    expect(changed).toHaveBeenCalledTimes(1);
+    await open();
+    expect(changed).toHaveBeenCalledTimes(2);
+    await store.close();
+    expect(changed).toHaveBeenCalledTimes(3);
+  });
+});
+
 describe("PreviewStore modes and editing", () => {
   it("switchMode rewrites the files: Schüleransicht = package as is, Musterlösung = solution over it; edits are dropped", async () => {
     const info = await open();

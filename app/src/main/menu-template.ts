@@ -21,6 +21,8 @@ export interface MenuOptions {
   exam: boolean;
   /** Datei > Speichern unter … (Ctrl/Cmd+Shift+S): the focused window saves its open project as a ZIP. */
   onSaveAs: (window?: BaseWindow) => void;
+  /** False while a teacher preview is open: nothing of it can be saved (default true). */
+  saveAsEnabled?: boolean;
   /** Ansicht > Editor-Schrift (Ctrl/Cmd +, -, 0): only the code editor's font size. The app has no window zoom. */
   onEditorFont: (action: FontAction) => void;
 }
@@ -52,7 +54,7 @@ export function buildMenuTemplate(o: MenuOptions): MenuItemConstructorOptions[] 
     : [];
   const saveAs: MenuItemConstructorOptions[] = o.exam
     ? []
-    : [{ id: "save-as", label: t("menu.saveAs"), accelerator: "CommandOrControl+Shift+S", click: (_item, window) => o.onSaveAs(window) }];
+    : [{ id: "save-as", label: t("menu.saveAs"), accelerator: "CommandOrControl+Shift+S", enabled: o.saveAsEnabled !== false, click: (_item, window) => o.onSaveAs(window) }];
   const ansicht: MenuItemConstructorOptions = {
     id: "ansicht",
     label: t("menu.view"),

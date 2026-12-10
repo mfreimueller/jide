@@ -1,8 +1,8 @@
 <script lang="ts">
   import { t } from "./lib/translate";
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { SvelteMap } from "svelte/reactivity";
-  import type { AppNotice, AppSession, ExerciseList as ExerciseListData, NewerHandIn, OpenedExercise, OpenResult, SaveStatus, StudentInfo } from "../../shared-types/api";
+  import type { AppNotice, AppSession, ExerciseList as ExerciseListData, NewerHandIn, OpenedExercise, OpenResult, PreviewInfo, PreviewMode, SaveStatus, StudentInfo } from "../../shared-types/api";
   import CloseDialog from "./lib/CloseDialog.svelte";
   import NewerHandInDialog from "./lib/NewerHandInDialog.svelte";
   import ExamBar from "./lib/ExamBar.svelte";
@@ -16,6 +16,8 @@
   import Workspace from "./lib/Workspace.svelte";
 
   let exercise = $state<OpenedExercise | undefined>();
+  // The teacher preview (T120): shown above everything else, also before login; never in exam mode.
+  let preview = $state<{ exercise: OpenedExercise; info: PreviewInfo; mode: PreviewMode; gen: number; show: boolean } | undefined>();
   let error = $state("");
   // Pushed by main, shown as a toast in every view; goes away by itself.
   let notice = $state<AppNotice | undefined>();
@@ -82,8 +84,8 @@
     });
     // A practice link was imported: open it like a click in the list.
     const stopOpen = window.jide.onOpenExercise((id) => void openFromLink(id));
-    // A teacher preview was fetched. Placeholder until T120 (Vorschau UI): opens it like a link-opened exercise.
-    const stopPreview = window.jide.onOpenPreview((info) => void openFromLink(info.id));
+    // A teacher preview was fetched: shown instead of whatever is open; a new one replaces the open one.
+    const stopPreview = window.jide.onOpenPreview((info) => void openPreview(info));
     window.jide.notifyAppReady(); // after subscribing: main sends queued links only now
     void window.jide.getSession().then((s) => {
       session = s;
@@ -146,6 +148,53 @@
     return linkQueue;
   }
 
+  function openPreview(info: PreviewInfo): Promise<void> {
+    linkQueue = linkQueue.then(() => openPreviewNow(info)).catch(() => undefined);
+    return linkQueue;
+  }
+
+  async function openPreviewNow(info: PreviewInfo): Promise<void> {
+    notice = undefined;
+    const s = session ?? (await window.jide.getSession());
+    if (s.mode === "exam") return;
+    if (exercise) {
+      // Leave a normal exercise as "← Aufgaben" does; the preview's own files are never saved (its old id is gone).
+      await sessions.get("current")?.flush();
+      if (sessions.get("current") && !sessions.get("current")!.clean) {
+        notice = { kind: "error", text: t("ui.app.saveFailedRetry") };
+        return;
+      }
+      exercise = undefined;
+    }
+    const result = await window.jide.openExercise(info.id);
+    if (!result.ok) {
+      notice = { kind: "error", text: result.message };
+      return;
+    }
+    preview = { exercise: result.exercise, info, mode: info.mode, gen: (preview?.gen ?? 0) + 1, show: true };
+  }
+
+  async function switchPreview(mode: PreviewMode): Promise<void> {
+    const p = preview;
+    if (!p || p.mode === mode) return;
+    const result = await window.jide.previewSwitchMode(mode);
+    if (!result.ok) {
+      notice = { kind: "error", text: result.message };
+      return;
+    }
+    // Unmount first: editor models are named by exercise id + path, so the new editor cannot exist before the old one is gone.
+    if (preview?.info.id !== p.info.id) return; // closed or replaced meanwhile
+    preview = { ...p, show: false };
+    await tick();
+    if (preview?.info.id !== p.info.id) return;
+    preview = { ...p, exercise: result.exercise, mode, gen: p.gen + 1, show: true };
+  }
+
+  async function closePreview(): Promise<void> {
+    preview = undefined; // unmounts the editor first, then the folder goes away
+    await window.jide.previewClose().catch(() => undefined);
+  }
+
   async function openFromLinkNow(id: string): Promise<void> {
     notice = undefined; // the "Übung wird geladen …" toast
     const s = session ?? (await window.jide.getSession());
@@ -165,7 +214,20 @@
 </script>
 
 {#snippet content(s: AppSession)}
-  {#if s.mode === "online" && !student && !scratchOnly}
+  {#if preview}
+    {#if preview.show}
+    {#key `${preview.info.id}:${preview.gen}`}
+      <Workspace
+        exercise={preview.exercise}
+        canHandIn={false}
+        detachable
+        preview={{ mode: preview.mode, createdAt: preview.info.createdAt, onSwitch: (m) => void switchPreview(m), onClose: () => void closePreview() }}
+        onBack={() => void closePreview()}
+        registerSession={() => undefined}
+      />
+    {/key}
+    {/if}
+  {:else if s.mode === "online" && !student && !scratchOnly}
     <Login
       notice={loginNotice}
       onScratch={() => (scratchOnly = true)}

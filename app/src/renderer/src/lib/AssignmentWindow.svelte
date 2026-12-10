@@ -14,6 +14,7 @@
     deadline={a.deadline}
     submittedAt={a.submittedAt}
     late={a.late}
+    previewAt={a.previewAt}
     onpick={a.canPick ? () => window.jide.panels.toOwner({ kind: "pick-assignment" }) : undefined}
     ontoggle={() => undefined}
     debug={state.debug}
