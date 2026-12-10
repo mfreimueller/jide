@@ -73,6 +73,20 @@ export async function exerciseForTeacher(db: SQLInstance, teacherId: number, slu
   return { ...toView(r), rowId: r.rowId };
 }
 
+/** The stored package and the teacher-only source (JSON text, null = no Musterlösung) of the teacher's exercise. */
+export async function exerciseContent(
+  db: SQLInstance,
+  teacherId: number,
+  slug: string
+): Promise<{ zip: Buffer; source: string | null }> {
+  const rows = await db<{ zip: Buffer; source: string | null }[]>`
+    SELECT package AS zip, source FROM exercises WHERE teacher_id = ${teacherId} AND slug = ${slug}
+  `;
+  const r = rows[0];
+  if (!r) throw new AppError(404, 'NOT_FOUND', 'err.exerciseNotFound');
+  return r;
+}
+
 export interface ExerciseUsage {
   /** Courses the exercise is unlocked in. */
   courses: { id: number; subject: string; className: string }[];
@@ -99,11 +113,16 @@ export async function deleteExercise(db: SQLInstance, teacherId: number, slug: s
   if (!res.affectedRows) throw new AppError(404, 'NOT_FOUND', 'err.exerciseNotFound');
 }
 
-/** Inserts the exercise, or replaces the package of the teacher's exercise with the same id (unlocks stay). */
+/**
+ * Inserts the exercise, or replaces the package of the teacher's exercise with the same id (unlocks stay).
+ * `source` is the teacher-only Musterlösung (JSON text) and is always written, so a plain zip upload (default
+ * null) clears a stale one.
+ */
 export async function saveExercise(
   db: SQLInstance,
   teacherId: number,
-  pkg: ValidatedPackage
+  pkg: ValidatedPackage,
+  source: string | null = null
 ): Promise<{ exercise: ExerciseView; replaced: boolean }> {
   if (pkg.id.length > 100) throw new AppError(400, 'INVALID_EXERCISE', 'err.exerciseIdTooLong');
   if (pkg.title.length > 255) throw new AppError(400, 'INVALID_EXERCISE', 'err.exerciseTitleTooLong');
@@ -111,10 +130,10 @@ export async function saveExercise(
   const now = new Date();
   const data = Buffer.from(pkg.zip);
   await db`
-    INSERT INTO exercises (teacher_id, slug, title, kind, version, size, package, uploaded_at)
-    VALUES (${teacherId}, ${pkg.id}, ${pkg.title}, ${pkg.kind}, ${pkg.version}, ${data.length}, ${data}, ${now})
+    INSERT INTO exercises (teacher_id, slug, title, kind, version, size, package, source, uploaded_at)
+    VALUES (${teacherId}, ${pkg.id}, ${pkg.title}, ${pkg.kind}, ${pkg.version}, ${data.length}, ${data}, ${source}, ${now})
     ON DUPLICATE KEY UPDATE title = VALUES(title), kind = VALUES(kind), version = VALUES(version), size = VALUES(size),
-                            package = VALUES(package), uploaded_at = VALUES(uploaded_at)
+                            package = VALUES(package), source = VALUES(source), uploaded_at = VALUES(uploaded_at)
   `;
   const { rowId: _rowId, ...exercise } = await exerciseForTeacher(db, teacherId, pkg.id);
   return { exercise, replaced: existing.length > 0 };

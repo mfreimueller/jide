@@ -114,6 +114,7 @@ describe('neu hand-ins', () => {
   it('migration 0016 marks existing hand-ins as seen', async () => {
     const db = t.current().db;
     await db.unsafe('ALTER TABLE handins DROP COLUMN seen_at');
+    await db.unsafe('ALTER TABLE exercises DROP COLUMN source');
     await db`DELETE FROM schema_migrations WHERE version >= 16`;
     await runMigrations(db);
     const rows = await db<{ n: number }[]>`SELECT COUNT(*) AS n FROM handins WHERE seen_at IS NULL`;
