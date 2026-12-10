@@ -143,10 +143,14 @@ describe.skipIf(!integration)("debugger against the real agent and a real JVM", 
     const { run } = await debugRun({ files: [{ path: "Prog.java", content: PROG }] }, "Prog", { "Prog.java": [3] });
     const r = run!;
     await nextPause(r, 0);
+    const mark = r.events.length;
     r.session.control("stepInto");
     // a second command before the agent answered does nothing
     r.session.control("stepOver");
-    expect(await r.waitEvent("resumed")).toEqual({ kind: "resumed" });
+    expect(await r.waitEvent("resumed", mark)).toEqual({ kind: "resumed" });
+    // the step pauses again on the next line; only then is continue accepted
+    const step = await nextPause(r, mark);
+    expect(step.frames[0]).toMatchObject({ method: "add", line: 4 });
     r.session.control("continue");
     await r.exited;
     expect((await r.session.variables(0)).ok).toBe(false);
