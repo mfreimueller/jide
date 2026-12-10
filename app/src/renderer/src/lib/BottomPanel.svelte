@@ -73,6 +73,9 @@
     {#if current === "Tests" && last}
       <span class="small" data-testid="tests-time">{t("ui.tests.lastTested", { time: formatTime(last.at) })}</span>
     {/if}
+    {#if current === "Konsole" && run.debug.paused !== null}
+      <span class="small" data-testid="console-paused">{t("ui.debug.consolePaused")}</span>
+    {/if}
     {#if current === "Konsole" && !collapsed}
       <button class="btn ghost clear" onclick={() => run.clear()} data-testid="clear-console">{t("ui.console.clear")}</button>
     {/if}

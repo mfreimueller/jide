@@ -66,6 +66,9 @@ test("a click in the gutter sets and removes a breakpoint; hover shows a pale do
   await clickGutter(page, 3);
   await expect(dots(page)).toHaveCount(1);
   await expect(page.locator(".monaco-editor .jide-bp-hover")).toHaveCount(0);
+  await page.mouse.move(400, 400);
+  await hoverGutter(page, 3);
+  await expect(page.getByTestId("bp-tip")).toHaveText("Haltepunkt entfernen (F9)");
   await clickGutter(page, 3);
   await expect(dots(page)).toHaveCount(0);
 });
@@ -96,6 +99,7 @@ test("run with a breakpoint: paused line, debug bar, step over / into / out, Wei
   await expect(page.getByTestId("debug-status")).toContainText("Angehalten · Zeile 3");
   await expect(pausedLine(page)).toHaveCount(1);
   await expect(page.getByTestId("debug-continue")).toBeEnabled();
+  await expect(page.getByTestId("console-paused")).toHaveText("Programm angehalten – wartet auf dich");
 
   await page.getByTestId("debug-stepOver").click();
   await expect(page.getByTestId("debug-status")).toContainText("Zeile 4");
@@ -115,7 +119,22 @@ test("run with a breakpoint: paused line, debug bar, step over / into / out, Wei
   await page.getByTestId("debug-continue").click();
   await expect(page.getByTestId("debug-bar")).toHaveCount(0);
   await expect(pausedLine(page)).toHaveCount(0);
+  await expect(page.getByTestId("console-paused")).toHaveCount(0);
   await expect(page.getByTestId("run")).toBeEnabled();
+});
+
+test("the detached Konsole window says the program is paused", async () => {
+  const { app, page } = await prepare();
+  await clickGutter(page, 3);
+  await page.getByTestId("btab-Konsole").click();
+  await page.getByTestId("detach-bottom").click();
+  let con: Page | undefined;
+  await expect.poll(() => (con = app.windows().find((w) => w.url().includes("panel=console"))) !== undefined).toBe(true);
+  await con!.waitForLoadState("domcontentloaded");
+  await page.getByTestId("run").click();
+  await expect(con!.getByTestId("console-paused")).toHaveText("Programm angehalten – wartet auf dich");
+  await page.getByTestId("debug-continue").click();
+  await expect(con!.getByTestId("console-paused")).toHaveCount(0);
 });
 
 test("F10, F11, Shift+F11 and F5 step while paused; F5 runs otherwise", async () => {

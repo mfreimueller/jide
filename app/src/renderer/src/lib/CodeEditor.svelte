@@ -4,12 +4,13 @@
   /** What the editor needs of the debugger (M23): reads the state, stores breakpoint changes. Main window: the controller; Code window: messages to the main window. */
   export interface EditorDebug {
     state: () => PanelDebugState;
-    setBreakpoints: (path: string, lines: number[], ring: number[]) => void;
+    setBreakpoints: (path: string, now: GutterLines) => void;
   }
 </script>
 
 <script lang="ts">
   import { onMount } from "svelte";
+  import type { GutterLines } from "./breakpoint-gutter";
   import { gutterMark, gutterTip } from "./breakpoint-lines";
   import { t } from "./translate";
   import { editorFont, editorLineHeight, startEditorFont } from "./editor-font.svelte";
@@ -28,7 +29,7 @@
   $effect(() => {
     if (!debug || session.graded) return;
     const gutter = session.gutter;
-    gutter.onChange = (path, lines, ring) => debug.setBreakpoints(path, lines, ring);
+    gutter.onChange = (path, now) => debug.setBreakpoints(path, now);
     gutter.ringNew = () => debug.state().plainRunning;
     return () => {
       gutter.onChange = undefined;
@@ -38,7 +39,7 @@
   $effect(() => {
     if (!debug || session.graded) return;
     const s = debug.state();
-    for (const f of session.files) session.gutter.apply(f.path, s.breakpoints[f.path] ?? [], s.deferred[f.path] ?? []);
+    for (const f of session.files) session.gutter.apply(f.path, s.breakpoints[f.path] ?? [], s.deferred[f.path] ?? [], s.ignored[f.path] ?? []);
   });
   // The paused line of the selected frame; gone after an edit of its file (the line numbers would not match any more).
   $effect(() => {
@@ -70,18 +71,15 @@
       const line = e.target.position?.lineNumber;
       if (e.target.type !== monaco.editor.MouseTargetType.GUTTER_GLYPH_MARGIN || line === undefined || !session.canBreak(session.active)) return clearHover();
       const now = session.gutter.read(session.active);
-      const mark = gutterMark(now.lines, now.ring, line);
+      const mark = gutterMark(now.lines, now.ring, line, now.ignored);
       hover.set(mark === undefined ? [{ range: new monaco.Range(line, 1, line, 1), options: { glyphMarginClassName: "jide-bp-hover" } }] : []);
-      const kind = gutterTip(mark);
+      const text = { set: "ui.debug.breakpointSet", remove: "ui.debug.breakpointRemove", later: "ui.debug.breakpointLater", ignored: "ui.debug.breakpointIgnored" } as const;
       const info = editor.getLayoutInfo();
-      tip =
-        kind === undefined
-          ? undefined
-          : {
-              top: editor.getTopForLineNumber(line) - editor.getScrollTop(),
-              left: info.glyphMarginLeft + info.glyphMarginWidth + 4,
-              text: kind === "set" ? t("ui.debug.breakpointSet") : t("ui.debug.breakpointLater")
-            };
+      tip = {
+        top: editor.getTopForLineNumber(line) - editor.getScrollTop(),
+        left: info.glyphMarginLeft + info.glyphMarginWidth + 4,
+        text: t(text[gutterTip(mark)])
+      };
     });
     editor.onMouseLeave(clearHover);
     editor.onDidScrollChange(clearHover);
@@ -183,6 +181,10 @@
   }
   :global(.jide-bp-hover::before) {
     background: #f6bfc1;
+  }
+  /* the debugger said the program can't stop on this line: grey next to the red dot, readable in light and dark */
+  :global(.jide-bp-ignored::before) {
+    background: #a8acb3;
   }
   :global(.jide-bp-ring::before) {
     background: transparent;

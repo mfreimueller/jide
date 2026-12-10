@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gutterMark, gutterTip, normalizeLines, sameLines, toggleLine } from "./breakpoint-lines";
+import { gutterMark, gutterTip, ignoredLines, normalizeLines, sameLines, toggleLine } from "./breakpoint-lines";
 
 describe("breakpoint lines", () => {
   it("normalizes: unique, ascending, positive integers", () => {
@@ -20,9 +20,22 @@ describe("breakpoint lines", () => {
     expect(gutterMark([3, 5], [5], 5)).toBe("ring");
     expect(gutterMark([3, 5], [5], 4)).toBeUndefined();
   });
-  it("has a tooltip on free lines and rings only", () => {
+  it("marks an ignored breakpoint grey; pending and verified stay the normal dot", () => {
+    expect(gutterMark([3, 5], [], 3, [3])).toBe("ignored");
+    expect(gutterMark([3, 5], [], 5, [3])).toBe("dot");
+    expect(gutterMark([3], [], 4, [4])).toBeUndefined(); // not a breakpoint (any more): nothing
+    const infos = [
+      { line: 3, state: "verified" },
+      { line: 5, state: "pending" },
+      { line: 9, state: "ignored" },
+      { line: 7, state: "ignored" }
+    ];
+    expect(ignoredLines(infos)).toEqual([7, 9]);
+  });
+  it("has the tooltip of every state", () => {
     expect(gutterTip(undefined)).toBe("set");
+    expect(gutterTip("dot")).toBe("remove");
     expect(gutterTip("ring")).toBe("later");
-    expect(gutterTip("dot")).toBeUndefined();
+    expect(gutterTip("ignored")).toBe("ignored");
   });
 });

@@ -1,4 +1,5 @@
 import type { BreakpointMap, DebugControl, DebugEvent } from "../../../shared-types/debug";
+import { ignoredLines } from "./breakpoint-lines";
 import type { PanelDebugState } from "../../../shared-types/panel-messages";
 
 /**
@@ -23,6 +24,8 @@ export class DebugController {
   breakpoints = $state.raw<BreakpointMap>({});
   /** Subset of `breakpoints` set while a program ran without the debugger: drawn as a ring until that run ends. */
   deferred = $state.raw<BreakpointMap>({});
+  /** Subset of `breakpoints` the debugger reported as `ignored`; stays until a later debug run reports the file again or the student toggles the line. */
+  ignored = $state.raw<BreakpointMap>({});
 
   private exerciseId: string | undefined;
   private runId: number | null = null;
@@ -50,9 +53,10 @@ export class DebugController {
   }
 
   /** The lines of one file changed in an editor (in this window or the detached Code window): remember and store them. */
-  setBreakpoints(path: string, lines: number[], ring: number[] = []): void {
+  setBreakpoints(path: string, lines: number[], ring: number[] = [], ignored: number[] = []): void {
     this.breakpoints = withLines(this.breakpoints, path, lines);
     this.deferred = withLines(this.deferred, path, ring);
+    this.ignored = withLines(this.ignored, path, ignored);
     if (this.exerciseId !== undefined) void window.jide.debug.breakpointsSet(this.exerciseId, path, lines).catch(() => undefined);
   }
 
@@ -116,7 +120,8 @@ export class DebugController {
       editedFiles: [...this.editedFiles],
       plainRunning: this.plainRunning,
       breakpoints: this.breakpoints,
-      deferred: this.deferred
+      deferred: this.deferred,
+      ignored: this.ignored
     };
   }
 
@@ -131,6 +136,11 @@ export class DebugController {
     } else if (e.kind === "resumed") {
       this.paused = null;
       this.selectedFrame = 0;
+    }
+    else if (e.kind === "breakpoints") this.ignored = withLines(this.ignored, e.file, ignoredLines(e.breakpoints));
+    else if (e.kind === "breakpoint") {
+      const now = (this.ignored[e.file] ?? []).filter((l) => l !== e.breakpoint.line);
+      this.ignored = withLines(this.ignored, e.file, e.breakpoint.state === "ignored" ? [...now, e.breakpoint.line] : now);
     }
     for (const l of this.listeners) l(e);
   }

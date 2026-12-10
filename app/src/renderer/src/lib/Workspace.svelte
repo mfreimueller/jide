@@ -247,7 +247,7 @@
   // The editor of this window reads and stores the breakpoints through the controller (M23).
   const editorDebug: EditorDebug = {
     state: () => run.debug.snapshot(),
-    setBreakpoints: (path, lines, ring) => run.debug.setBreakpoints(path, lines, ring)
+    setBreakpoints: (path, now) => run.debug.setBreakpoints(path, now.lines, now.ring, now.ignored)
   };
   // A pause (or a click on a frame of the call stack) opens the file of the frame and shows its line, also in the Code window.
   $effect(() => {

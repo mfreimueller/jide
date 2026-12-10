@@ -72,6 +72,8 @@ export interface PanelDebugState {
   breakpoints: BreakpointMap;
   /** Subset of `breakpoints` that was set while a program ran without the debugger (drawn as a ring). */
   deferred: BreakpointMap;
+  /** Subset of `breakpoints` the debugger reported as `ignored` (drawn as a grey dot). */
+  ignored: BreakpointMap;
 }
 
 /** Everything the detached panels show except the editor text; sent again after every change. */
@@ -147,6 +149,6 @@ export type WindowMessage =
   /** A frame of the call stack was clicked in a detached Variablen tab. */
   | { kind: "debug-select-frame"; index: number }
   /** Breakpoints of one file changed in the detached Code window (owner stores them, T114). */
-  | { kind: "debug-breakpoints"; path: string; lines: number[]; /** Subset of `lines` shown as a ring (set during a plain run). */ ring?: number[] }
+  | { kind: "debug-breakpoints"; path: string; lines: number[]; /** Subset of `lines` shown as a ring (set during a plain run). */ ring?: number[]; /** Subset of `lines` drawn as a grey dot. */ ignored?: number[] }
   /** Alt+1/2/3 typed in a detached window toggles the panel in the main window. */
   | { kind: "toggle-panel"; panel: "files" | "assign" | "bottom" };

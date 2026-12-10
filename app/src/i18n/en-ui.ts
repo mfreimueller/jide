@@ -147,6 +147,9 @@ export const enUi: Dict<typeof deUi> = {
     barLabel: "Debugger",
     breakpointSet: "Set breakpoint (F9)",
     breakpointLater: "Applies from the next run",
+    breakpointRemove: "Remove breakpoint (F9)",
+    breakpointIgnored: "The program can't stop here",
+    consolePaused: "Program paused – waiting for you",
     codeChanged: "You changed the code. The program is still running the old code – press Stop and run again to use the new code."
   },
   run: {

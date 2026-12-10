@@ -64,7 +64,7 @@
   // The gutter of this window shows the breakpoints of the main window and reports its changes there.
   const editorDebug: EditorDebug = {
     state: () => state.debug,
-    setBreakpoints: (path, lines, ring) => send({ kind: "debug-breakpoints", path, lines, ring })
+    setBreakpoints: (path, now) => send({ kind: "debug-breakpoints", path, lines: now.lines, ring: now.ring, ignored: now.ignored })
   };
 
   $effect(() => {

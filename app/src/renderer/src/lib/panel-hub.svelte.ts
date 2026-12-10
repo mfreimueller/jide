@@ -170,7 +170,7 @@ export class PanelHub {
         break;
       case "debug-breakpoints":
         // the Code window's gutter changed: store the lines like a click in this window's gutter
-        if (session.canBreak(m.path)) run.debug.setBreakpoints(m.path, cleanBreakpointLines(m.lines), cleanBreakpointLines(m.ring ?? []));
+        if (session.canBreak(m.path)) run.debug.setBreakpoints(m.path, cleanBreakpointLines(m.lines), cleanBreakpointLines(m.ring ?? []), cleanBreakpointLines(m.ignored ?? []));
         break;
     }
   }

@@ -146,6 +146,9 @@ export const deUi = {
     barLabel: "Debugger",
     breakpointSet: "Haltepunkt setzen (F9)",
     breakpointLater: "Gilt ab dem nächsten Ausführen",
+    breakpointRemove: "Haltepunkt entfernen (F9)",
+    breakpointIgnored: "Hier kann das Programm nicht anhalten",
+    consolePaused: "Programm angehalten – wartet auf dich",
     codeChanged: "Du hast den Code geändert. Das Programm läuft noch mit dem alten Code – zum Übernehmen Stopp drücken und neu ausführen."
   },
   run: {

@@ -5,8 +5,16 @@ type Model = monaco.editor.ITextModel;
 
 const DOT = "jide-bp";
 const RING = "jide-bp jide-bp-ring";
+const IGNORED = "jide-bp jide-bp-ignored";
 /** The change of a moved breakpoint is saved after this pause in typing. */
 export const BREAKPOINT_SAVE_DELAY_MS = 300;
+
+/** The breakpoints of one file as the gutter shows them: all lines, and the lines drawn as ring / grey dot. */
+export interface GutterLines {
+  lines: number[];
+  ring: number[];
+  ignored: number[];
+}
 
 /**
  * Breakpoints and the paused line of the files of one exercise, as decorations of the Monaco models. Decorations move
@@ -18,10 +26,10 @@ export class BreakpointGutter {
   private readonly marks = new Map<string, string[]>();
   private readonly paused = new Map<string, string[]>();
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
-  /** What the owner knows per file (JSON of lines and ring), so a typing pause only reports real moves. */
+  /** What the owner knows per file (JSON), so a typing pause only reports real moves. */
   private readonly known = new Map<string, string>();
   /** A change of the lines of a file (click, F9, or moved by typing): the owner stores it. */
-  onChange: ((path: string, lines: number[], ring: number[]) => void) | undefined;
+  onChange: ((path: string, now: GutterLines) => void) | undefined;
   /** New breakpoints are a ring while a program runs without the debugger. */
   ringNew: () => boolean = () => false;
 
@@ -42,63 +50,68 @@ export class BreakpointGutter {
     return this.models.has(path);
   }
 
-  /** Lines and ring lines of a file, read from the decorations (they know where the breakpoints moved to). */
-  read(path: string): { lines: number[]; ring: number[] } {
+  /** Lines, ring lines and ignored lines of a file, read from the decorations (they know where the breakpoints moved to). */
+  read(path: string): GutterLines {
     const model = this.models.get(path);
     const ids = this.marks.get(path) ?? [];
-    if (!model || model.isDisposed()) return { lines: [], ring: [] };
-    const all: number[] = [];
+    if (!model || model.isDisposed()) return { lines: [], ring: [], ignored: [] };
+    const dot: number[] = [];
     const ring: number[] = [];
+    const ignored: number[] = [];
     for (const id of ids) {
       const range = model.getDecorationRange(id);
       if (!range) continue;
-      all.push(range.startLineNumber);
-      if (model.getDecorationOptions(id)?.glyphMarginClassName === RING) ring.push(range.startLineNumber);
+      const cls = model.getDecorationOptions(id)?.glyphMarginClassName;
+      (cls === RING ? ring : cls === IGNORED ? ignored : dot).push(range.startLineNumber);
     }
-    const lines = normalizeLines(all);
-    // a dot and a ring that moved onto the same line: the dot wins
-    const dots = new Set(all.filter((l) => !ring.includes(l)));
-    return { lines, ring: normalizeLines(ring.filter((l) => !dots.has(l))) };
+    // breakpoints that moved onto one line: the normal dot wins over a ring, a ring over a grey dot
+    const dots = new Set(dot);
+    const ringOnly = normalizeLines(ring.filter((l) => !dots.has(l)));
+    const ignoredOnly = normalizeLines(ignored.filter((l) => !dots.has(l) && !ring.includes(l)));
+    return { lines: normalizeLines([...dot, ...ring, ...ignored]), ring: ringOnly, ignored: ignoredOnly };
   }
 
   /** Shows the lines the owner knows; a file with unsaved moves of its own (typing in progress) keeps them. */
-  apply(path: string, lines: readonly number[], ring: readonly number[]): void {
+  apply(path: string, lines: readonly number[], ring: readonly number[], ignored: readonly number[] = []): void {
     if (this.timers.has(path)) return;
     const model = this.models.get(path);
     if (!model || model.isDisposed()) return;
     const want = normalizeLines(lines).filter((l) => l <= model.getLineCount());
     const wantRing = normalizeLines(ring).filter((l) => want.includes(l));
+    const wantIgnored = normalizeLines(ignored).filter((l) => want.includes(l) && !wantRing.includes(l));
     const now = this.read(path);
-    if (sameLines(now.lines, want) && sameLines(now.ring, wantRing)) return;
-    this.set(path, want, wantRing);
+    if (sameLines(now.lines, want) && sameLines(now.ring, wantRing) && sameLines(now.ignored, wantIgnored)) return;
+    this.set(path, { lines: want, ring: wantRing, ignored: wantIgnored });
   }
 
-  /** Click in the gutter or F9. */
+  /** Click in the gutter or F9. A toggled breakpoint loses its grey look (it is a new breakpoint then). */
   toggle(path: string, line: number): void {
     const model = this.models.get(path);
     if (!model || line < 1 || line > model.getLineCount()) return;
     const now = this.read(path);
-    const lines = now.lines.includes(line) ? now.lines.filter((l) => l !== line) : normalizeLines([...now.lines, line]);
+    const had = now.lines.includes(line);
+    const lines = had ? now.lines.filter((l) => l !== line) : normalizeLines([...now.lines, line]);
     const ring = now.ring.filter((l) => l !== line);
-    if (!now.lines.includes(line) && this.ringNew()) ring.push(line);
-    this.set(path, lines, ring);
+    if (!had && this.ringNew()) ring.push(line);
+    const next = { lines, ring: normalizeLines(ring), ignored: now.ignored.filter((l) => l !== line) };
+    this.set(path, next);
     clearTimeout(this.timers.get(path));
     this.timers.delete(path);
-    this.onChange?.(path, lines, normalizeLines(ring));
+    this.onChange?.(path, next);
   }
 
-  private set(path: string, lines: number[], ring: number[]): void {
+  private set(path: string, now: GutterLines): void {
     const model = this.models.get(path);
     if (!model) return;
-    const decos = lines.map((l) => ({
+    const decos = now.lines.map((l) => ({
       range: new monaco.Range(l, 1, l, 1),
       options: {
-        glyphMarginClassName: ring.includes(l) ? RING : DOT,
+        glyphMarginClassName: now.ring.includes(l) ? RING : now.ignored.includes(l) ? IGNORED : DOT,
         stickiness: monaco.editor.TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges
       }
     }));
     this.marks.set(path, model.deltaDecorations(this.marks.get(path) ?? [], decos));
-    this.known.set(path, JSON.stringify([lines, ring]));
+    this.known.set(path, JSON.stringify([now.lines, now.ring, now.ignored]));
   }
 
   private schedule(path: string): void {
@@ -111,8 +124,8 @@ export class BreakpointGutter {
         const now = this.read(path);
         const before = this.known.get(path);
         // also collapses breakpoints that ended up on one line
-        this.set(path, now.lines, now.ring);
-        if (this.known.get(path) !== before) this.onChange?.(path, now.lines, now.ring);
+        this.set(path, now);
+        if (this.known.get(path) !== before) this.onChange?.(path, now);
       }, BREAKPOINT_SAVE_DELAY_MS)
     );
   }
