@@ -352,6 +352,7 @@ export const en: Dict<typeof de> = {
 		deleteRow: 'Delete row',
 		addRow: '+ Row',
 		callsNote: 'Compared as text: 7, true, [1, 2, 3], "Anna". Decimal numbers must match exactly – use "Own check code" for a tolerance.',
+		splitHint: 'Becomes its own card when saved (different method).',
 		inputLabel: 'Input (what is typed)',
 		inputHint: 'One line per input.',
 		outputLabel: 'Expected output',

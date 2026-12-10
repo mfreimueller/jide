@@ -20,6 +20,7 @@
 		setCall,
 		setRowName,
 		setTimeoutText,
+		splitsOffRow,
 		type TestKind
 	} from '#lib/tests_edit.js';
 	import type { EditorDocument } from '@jide/shared';
@@ -180,6 +181,7 @@
 							/>
 							<button type="button" class="icon x" aria-label={t('testsEd.deleteRow')} title={t('testsEd.deleteRow')} onclick={() => deleteRow(g, ri)}>×</button>
 						</div>
+						{#if splitsOffRow(g, ri)}<p class="hint split">{t('testsEd.splitHint')}</p>{/if}
 						{#each [...callErr, ...nameErr] as m}<p class="error" id="tc-{key}-r{ri}-err" role="alert">{m}</p>{/each}
 					{/each}
 					{#each errors(i, 'rows') as m}<p class="error" role="alert">{m}</p>{/each}

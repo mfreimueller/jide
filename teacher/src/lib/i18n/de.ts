@@ -351,6 +351,7 @@ export const de = {
 		deleteRow: 'Zeile löschen',
 		addRow: '+ Zeile',
 		callsNote: 'Verglichen wird als Text: 7, true, [1, 2, 3], "Anna". Kommazahlen müssen genau stimmen – für Toleranz „Eigener Prüfcode“ verwenden.',
+		splitHint: 'Wird beim Speichern eine eigene Karte (andere Methode).',
 		inputLabel: 'Eingabe (was getippt wird)',
 		inputHint: 'Eine Zeile pro Eingabe.',
 		outputLabel: 'Erwartete Ausgabe',

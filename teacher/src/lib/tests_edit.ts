@@ -69,6 +69,18 @@ export function syncMethod(g: EditorCalls): void {
 	if (g.method !== method) g.method = method;
 }
 
+/**
+ * True if the call row `row` of `g` calls another method than the card (= the method of its first row): the shared model
+ * splits such a row off into its own card when the file is written. Empty calls and the first row never get the hint.
+ */
+export function splitsOffRow(g: EditorCalls, row: number): boolean {
+	if (row <= 0) return false;
+	const r = g.rows[row];
+	const first = g.rows[0];
+	if (!r || !first || r.call.trim() === '') return false;
+	return methodOfCall(r.call) !== methodOfCall(first.call);
+}
+
 export function setCall(g: EditorCalls, row: number, call: string): void {
 	const r = g.rows[row];
 	if (!r) return;

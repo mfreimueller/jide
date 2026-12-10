@@ -17,6 +17,7 @@ import {
 	setCall,
 	setRowName,
 	setTimeoutText,
+	splitsOffRow,
 	uniqueName
 } from './tests_edit.js';
 import { de } from './i18n/de.js';
@@ -59,6 +60,19 @@ describe('adding', () => {
 		expect(uniqueName(m, 'f(1)')).toBe('f(1) 2');
 		expect(uniqueName(m, 'Test')).toBe('Test 2');
 		expect(uniqueName(m, 'free')).toBe('free');
+	});
+});
+
+describe('split hint', () => {
+	const g = (...calls: string[]): EditorCalls => ({ kind: 'calls', method: methodOf(calls[0]), rows: calls.map((call) => ({ call, expected: '1' })) });
+	const methodOf = (c?: string) => (c ?? '').split('(')[0]!.trim();
+	it('flags only rows of another method', () => {
+		const x = g('summe(1, 2)', 'summe(3, 4)', ' produkt (2, 3)', 'summe(0, 0)');
+		expect([0, 1, 2, 3].map((i) => splitsOffRow(x, i))).toEqual([false, false, true, false]);
+	});
+	it('ignores empty rows and missing indexes', () => {
+		const x = g('summe(1, 2)', '', '  ');
+		expect([0, 1, 2, 5, -1].map((i) => splitsOffRow(x, i))).toEqual([false, false, false, false, false]);
 	});
 });
 
