@@ -1,8 +1,9 @@
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import { ExerciseError, parseExerciseConfig, type HandInFile, type TestSummary } from '@jide/shared';
-import type { GradeSymbol } from '@jide/shared';
+import type { ExerciseKind, GradeSymbol } from '@jide/shared';
 import type { SQLInstance } from '../db/sql.js';
 import { AppError } from '../errors.js';
+import { asKind } from './exercises.js';
 
 export const MAX_HANDIN_FILES = 50;
 export const MAX_HANDIN_BYTES = 1024 * 1024;
@@ -140,12 +141,10 @@ export interface Matrix {
     deadline: string | null;
     /** Students of the course (active) whose hand-in of this exercise is graded. */
     gradedCount: number;
-    /** Manual override of the matrix visibility; null = automatic. */
-    visibility: 'hidden' | 'shown' | null;
+    /** pflicht | uebung | bonus; Pflicht when none is stored. */
+    kind: ExerciseKind;
     unlockedAt: string | null;
   }[];
-  /** Course setting: hide exercises with a graded hand-in (the client filters). */
-  hideGraded: boolean;
   /** Cells with `isNew` over the whole course (unlocked exercises, active students), also with `?missing=1`. */
   newCount: number;
   /** rows[i] belongs to students[i]; cells[j] to exercises[j]; null = no hand-in. */
@@ -157,9 +156,9 @@ const summaryOf = (passed: number | null, total: number | null): TestSummary | n
 
 export async function handInMatrix(db: SQLInstance, courseId: number, onlyMissing: boolean): Promise<Matrix> {
   const exercises = await db<
-    { rowId: number; id: string; title: string; deadline: Date | null; visibility: 'hidden' | 'shown' | null; unlockedAt: Date | null }[]
+    { rowId: number; id: string; title: string; deadline: Date | null; kind: string | null; unlockedAt: Date | null }[]
   >`
-    SELECT e.id AS rowId, e.slug AS id, e.title, ce.deadline, ce.matrix_visibility AS visibility, ce.unlocked_at AS unlockedAt
+    SELECT e.id AS rowId, e.slug AS id, e.title, ce.deadline, e.kind, ce.unlocked_at AS unlockedAt
     FROM course_exercises ce JOIN exercises e ON e.id = ce.exercise_id
     WHERE ce.course_id = ${courseId} AND ce.unlocked = 1
     ORDER BY e.title, e.slug
@@ -183,7 +182,6 @@ export async function handInMatrix(db: SQLInstance, courseId: number, onlyMissin
   `;
   const gradeByHandin = new Map(graded.map((g) => [g.handinId, { symbol: g.symbol, gradedAt: g.gradedAt.toISOString() }]));
   const gradedCount = (exerciseRowId: number) => graded.filter((g) => g.exerciseId === exerciseRowId).length;
-  const hide = await db<{ hideGraded: number }[]>`SELECT hide_graded AS hideGraded FROM courses WHERE id = ${courseId}`;
   const byKey = new Map(last.map((h) => [`${h.studentId}:${h.exerciseId}`, h]));
   let rows = students.map((s) => ({
     studentId: s.id,
@@ -211,10 +209,9 @@ export async function handInMatrix(db: SQLInstance, courseId: number, onlyMissin
       title: e.title,
       deadline: e.deadline ? e.deadline.toISOString() : null,
       gradedCount: gradedCount(e.rowId),
-      visibility: e.visibility ?? null,
+      kind: asKind(e.kind),
       unlockedAt: e.unlockedAt ? e.unlockedAt.toISOString() : null,
     })),
-    hideGraded: Number(hide[0]?.hideGraded ?? 1) === 1,
     newCount,
     rows,
   };

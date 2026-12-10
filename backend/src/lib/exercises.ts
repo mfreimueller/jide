@@ -216,17 +216,3 @@ export async function unlockedPackage(db: SQLInstance, courseId: number, slug: s
   `;
   return rows[0] ?? null;
 }
-
-/** Manual matrix visibility of an exercise in a course; null = automatic. 404 unless the exercise is linked to the course. */
-export async function setMatrixVisibility(
-  db: SQLInstance,
-  teacherId: number,
-  courseId: number,
-  slug: string,
-  visibility: 'hidden' | 'shown' | null
-): Promise<void> {
-  const { rowId } = await exerciseForTeacher(db, teacherId, slug);
-  const link = await db<{ n: number }[]>`SELECT 1 AS n FROM course_exercises WHERE course_id = ${courseId} AND exercise_id = ${rowId}`;
-  if (!link[0]) throw new AppError(404, 'NOT_FOUND', 'err.exerciseNotFound');
-  await db`UPDATE course_exercises SET matrix_visibility = ${visibility} WHERE course_id = ${courseId} AND exercise_id = ${rowId}`;
-}

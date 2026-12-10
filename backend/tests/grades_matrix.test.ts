@@ -15,7 +15,6 @@ const pkg = (id: string) =>
   });
 
 let anna: TestTeacher;
-let ben: TestTeacher;
 let annaKey: string;
 let courseId: number;
 let otherCourseId: number;
@@ -40,7 +39,6 @@ const grade = (handinId: number, symbol = 'PLUS_WELLE', lineComments: unknown[] 
 beforeAll(async () => {
   const db = t.current().db;
   anna = await signedInTeacher(db, 'anna@school.edu', 'Anna');
-  ben = await signedInTeacher(db, 'ben@school.edu', 'Ben');
   const { token } = await createSession(db, anna.id);
   annaKey = (await json(await anna.call('POST', '/api/teacher/api-keys', { name: 'k' }))).key;
   for (const id of ['ex-a', 'ex-b', 'ex-c']) {
@@ -62,13 +60,14 @@ beforeAll(async () => {
 });
 
 describe('matrix: ungraded', () => {
-  it('has default hideGraded true, no grades, gradedCount 0, no override', async () => {
+  it('has no grades, gradedCount 0, kind pflicht and no removed fields', async () => {
     const m = await json(await anna.call('GET', `/api/teacher/courses/${courseId}/handins`));
-    expect(m.hideGraded).toBe(true);
+    expect(m).not.toHaveProperty('hideGraded');
     expect(m.exercises).toHaveLength(2);
     for (const e of m.exercises) {
       expect(e.gradedCount).toBe(0);
-      expect(e.visibility).toBeNull();
+      expect(e).not.toHaveProperty('visibility');
+      expect(e.kind).toBe('pflicht');
       expect(e.unlockedAt).toMatch(/^\d{4}-.*Z$/);
     }
     for (const r of m.rows) for (const c of r.cells) if (c) expect(c.grade).toBeNull();
@@ -117,56 +116,5 @@ describe('graded', () => {
     expect(byId('ex-c').gradedCount).toBe(0);
     const other = await json(await anna.call('GET', `/api/teacher/courses/${otherCourseId}/exercises`));
     expect(other.exercises.find((e: any) => e.id === 'ex-a').gradedCount).toBe(0);
-  });
-});
-
-describe('PUT matrix-settings', () => {
-  it('stores hideGraded per course', async () => {
-    const res = await anna.call('PUT', `/api/teacher/courses/${courseId}/matrix-settings`, { hideGraded: false });
-    expect(res.status).toBe(200);
-    expect(await json(res)).toEqual({ hideGraded: false });
-    expect((await json(await anna.call('GET', `/api/teacher/courses/${courseId}/handins`))).hideGraded).toBe(false);
-    expect((await json(await anna.call('GET', `/api/teacher/courses/${otherCourseId}/handins`))).hideGraded).toBe(true);
-    await anna.call('PUT', `/api/teacher/courses/${courseId}/matrix-settings`, { hideGraded: true });
-    expect((await json(await anna.call('GET', `/api/teacher/courses/${courseId}/handins`))).hideGraded).toBe(true);
-  });
-
-  it('validates in German and hides foreign courses', async () => {
-    const bad = await anna.call('PUT', `/api/teacher/courses/${courseId}/matrix-settings`, { hideGraded: 'ja' });
-    expect(bad.status).toBe(400);
-    expect((await json(bad)).message).toMatch(/true oder false/);
-    expect((await ben.call('PUT', `/api/teacher/courses/${courseId}/matrix-settings`, { hideGraded: false })).status).toBe(404);
-    expect((await anna.call('PUT', '/api/teacher/courses/999999/matrix-settings', { hideGraded: false })).status).toBe(404);
-  });
-});
-
-describe('PUT exercise visibility', () => {
-  const put = (ex: string, visibility: unknown, who = anna, cid = courseId) =>
-    who.call('PUT', `/api/teacher/courses/${cid}/exercises/${ex}/visibility`, { visibility });
-  const visibilityOf = async (ex: string) =>
-    (await json(await anna.call('GET', `/api/teacher/courses/${courseId}/handins`))).exercises.find((e: any) => e.id === ex).visibility;
-
-  it('sets hidden, shown and back to null', async () => {
-    for (const v of ['hidden', 'shown', null]) {
-      const res = await put('ex-a', v);
-      expect(res.status).toBe(200);
-      expect(await json(res)).toEqual({ visibility: v });
-      expect(await visibilityOf('ex-a')).toBe(v);
-    }
-    expect(await visibilityOf('ex-b')).toBeNull();
-  });
-
-  it('rejects other values in German', async () => {
-    const res = await put('ex-a', 'weg');
-    expect(res.status).toBe(400);
-    expect((await json(res)).message).toMatch(/hidden/);
-  });
-
-  it('404 for a foreign teacher, foreign course, unknown exercise or exercise not linked to the course', async () => {
-    expect((await put('ex-a', 'hidden', ben)).status).toBe(404);
-    expect((await put('nope', 'hidden')).status).toBe(404);
-    expect((await put('ex-a', 'hidden', anna, 999999)).status).toBe(404);
-    expect((await put('ex-a', 'hidden', anna, otherCourseId)).status).toBe(404);
-    expect(await visibilityOf('ex-a')).toBeNull();
   });
 });

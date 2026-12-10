@@ -12,10 +12,9 @@ import {
   removeStudent,
   resetCode,
   setArchived,
-  setHideGraded,
 } from '../lib/courses.js';
 import { handInMatrix, lastHandInsZip } from '../lib/handins.js';
-import { exerciseForTeacher, listForCourse, setMatrixVisibility, updateForCourse } from '../lib/exercises.js';
+import { exerciseForTeacher, listForCourse, updateForCourse } from '../lib/exercises.js';
 import {
   MAX_GROUP_NAME_LENGTH,
   createGroup,
@@ -166,23 +165,6 @@ courseRoutes.get('/:id/handins', async (c) => {
   return c.json(await handInMatrix(db, id, c.req.query('missing') === '1'));
 });
 
-const matrixSettingsSchema = z.object({
-  hideGraded: z.boolean({ message: 'hideGraded muss true oder false sein.' }),
-});
-const visibilitySchema = z.object({
-  visibility: z.union([z.literal('hidden'), z.literal('shown'), z.null()], { message: 'visibility muss "hidden", "shown" oder null sein.' }),
-});
-
-courseRoutes.put('/:id/matrix-settings', async (c) => {
-  const db = getDb();
-  const teacherId = c.get('teacher').id;
-  const id = parseId(c.req.param('id'));
-  await courseForTeacher(db, teacherId, id);
-  const { hideGraded } = await parseJson(c, matrixSettingsSchema);
-  await setHideGraded(db, teacherId, id, hideGraded);
-  return c.json({ hideGraded });
-});
-
 const practiceHostsSchema = z.object({
   hosts: z.array(z.string({ message: 'hostsList' }), { message: 'hostsList' }).max(200, 'hostsTooMany'),
 });
@@ -196,16 +178,6 @@ courseRoutes.put('/:id/practice-hosts', async (c) => {
   const id = parseId(c.req.param('id'));
   const { hosts } = await parseJson(c, practiceHostsSchema);
   return c.json({ hosts: await replacePracticeHosts(getDb(), c.get('teacher').id, id, hosts) });
-});
-
-courseRoutes.put('/:id/exercises/:exerciseId/visibility', async (c) => {
-  const db = getDb();
-  const teacherId = c.get('teacher').id;
-  const id = parseId(c.req.param('id'));
-  await courseForTeacher(db, teacherId, id);
-  const { visibility } = await parseJson(c, visibilitySchema);
-  await setMatrixVisibility(db, teacherId, id, c.req.param('exerciseId'), visibility);
-  return c.json({ visibility });
 });
 
 courseRoutes.get('/:id/exercises/:exerciseId/handins.zip', async (c) => {
