@@ -130,27 +130,33 @@ await page.getByText('Anna Huber · 1AHIF').waitFor();
 await shot('13-codezettel');
 await page.pdf({ path: path.join(out, '13-codezettel-druck.pdf'), format: 'A4', printBackground: true, preferCSSPageSize: true });
 
+// Abgaben, level 1: exercise list
 await page.goto(`${BASE}/kurse/${courseId}/abgaben`);
+await page.getByText('Summe zweier Zahlen').first().waitFor();
+await shot('14-abgaben-aufgaben');
+// level 2: students of one exercise, filter, ZIP
+await page.getByRole('link', { name: /Summe zweier Zahlen/ }).click();
+await page.waitForURL(/abgaben\/aufgabe\//);
 await page.getByText('Anna Huber').waitFor();
-await shot('14-abgaben-matrix');
+await shot('15-abgaben-aufgabe');
 await page.getByRole('button', { name: 'Nur fehlende Abgaben' }).click();
 await page.getByLabel('Schüler:in suchen').fill('ben');
-await shot('15-abgaben-filter');
+await shot('16-abgaben-filter');
 await page.getByRole('button', { name: 'Nur fehlende Abgaben' }).click();
 await page.getByLabel('Schüler:in suchen').fill('');
-await page.getByRole('button', { name: /Alle Abgaben einer Aufgabe/ }).click();
-await shot('16-abgaben-zip-menue');
-const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Summe zweier Zahlen' }).click()]);
+const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Alle Abgaben \(ZIP\)/ }).click()]);
 console.log('zip download', dl.suggestedFilename());
 await dl.saveAs(path.join(out, dl.suggestedFilename()));
 
-await page.getByRole('row', { name: /Anna Huber/ }).getByRole('link').nth(1).click();
+// level 3: hand-in detail (Summe, then Maximum)
+await page.getByRole('link', { name: 'Anna Huber' }).click();
 await page.getByText('Verlauf (').waitFor();
-await shot('17-abgabe-detail-verspaetet');
+await shot('17-abgabe-detail');
 await page.goto(`${BASE}/kurse/${courseId}/abgaben`);
-await page.getByRole('row', { name: /Ben Gruber/ }).getByRole('link').first().click();
+await page.getByRole('link', { name: /Maximum/i }).click();
+await page.getByRole('link', { name: 'Anna Huber' }).click();
 await page.getByText('Verlauf (').waitFor();
-await shot('18-abgabe-detail');
+await shot('18-abgabe-detail-maximum');
 await page.getByRole('link', { name: /Einstellungen/ }).click();
 await page.getByText('Noch keine Hosts').waitFor();
 await shot('20-einstellungen-leer');

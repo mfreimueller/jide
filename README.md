@@ -29,7 +29,7 @@
 
 - Kurse anlegen, Schüler:innen eintragen, Codezettel zum Ausdrucken
 - Aufgaben als ZIP hochladen, pro Kurs freischalten, in Gruppen ordnen, Fristen setzen
-- Abgabe-Matrix mit allen Abgaben eines Kurses, Beurteilungen, Zugriff über API-Schlüssel (z. B. für das Programm Grader)
+- Abgaben eines Kurses in drei Ebenen (Aufgaben, Schüler:innen, Abgabe) mit „neu“-Kennzeichen, Beurteilungen, Zugriff über API-Schlüssel (z. B. für das Programm Grader)
 - Erlaubte Übungs-Hosts pro Kurs für Übungs-Links
 - Deutsch und Englisch: Umschalter „DE | EN“ in der Seitenleiste und auf der Anmeldeseite; Fehlermeldungen des Servers und die Anmelde-Mail folgen der Sprache (Standard Deutsch)
 
