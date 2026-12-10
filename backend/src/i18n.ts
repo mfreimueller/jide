@@ -52,7 +52,7 @@ export const de = {
     hostsTooMany: 'Höchstens {max} Hosts pro Kurs.',
     commentPathNotInHandIn: 'Die Datei „{path}“ gehört nicht zu dieser Abgabe.',
     newerHandIn: 'Die Person hat seither neu abgegeben. Bitte lade die Abgaben neu.',
-    previewGone: 'Dieser Vorschau-Link ist abgelaufen oder wurde schon verwendet. Bitte öffne die Vorschau im Editor neu.',
+    previewGone: 'Dieser Vorschau-Link ist abgelaufen oder wurde schon verwendet. Klick im Lehrer-Web noch einmal auf „In J;DE testen“.',
   },
   // Messages used inside zod schemas (looked up by parseJson); a schema message that is not a key here is shown as is.
   v: {
@@ -143,7 +143,7 @@ export const en: Dict<typeof de> = {
     hostsTooMany: 'At most {max} hosts per course.',
     commentPathNotInHandIn: 'The file "{path}" does not belong to this submission.',
     newerHandIn: 'This person has submitted again since. Please reload the submissions.',
-    previewGone: 'This preview link has expired or was already used. Please open the preview again in the editor.',
+    previewGone: 'This preview link has expired or was already used. Click “Test in J;DE” in the teacher web again.',
   },
   v: {
     enterName: 'Please enter a name.',
