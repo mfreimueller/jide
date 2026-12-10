@@ -443,3 +443,9 @@ Decisions (user, 2026-12-10):
 - **"In J;DE testen"**: deep link opens the draft incl. solution in the installed app, which runs the tests (backend has no Java).
 - Editing an exercise that already has hand-ins: allowed after a warning with the hand-in count; "Speichern" publishes at once (no drafts).
 - Stages: A editor + ZIP export · B Word import · C Musterlösung + app preview. Open for planning: marker syntax, preview-link security, editor libraries (check docs).
+
+## M22 – Grading in the teacher web (wish 2026-12-10; after M21)
+
+Wish (user, 2026-12-10): not every teacher grades with an agent via Gradeflow (M8 grading API), so the teacher web needs its own grading on the hand-in detail: line comments in the code, an overall comment, and a grade from the existing five symbols (+, +~, ~, -~, -). Uses the same stored grade data as the grading API, so the student app shows it unchanged.
+
+Open for planning (ask the user): editing/withdrawing a grade in the web (today the web is view-only, no undo – M9); what happens when the web and Gradeflow both grade the same hand-in; grading only the counting hand-in or older ones too; does grading in the web lock the exercise for the student like the API does; Figma first.
