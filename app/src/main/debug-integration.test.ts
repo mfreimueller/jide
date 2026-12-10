@@ -41,15 +41,17 @@ describe.skipIf(!integration)("debugger against the real agent and a real JVM", 
   vi.setConfig({ testTimeout: 30_000 });
   const helper = new HelperClient("java", helperJar);
   afterAll(() => helper.shutdown());
-  const cleanup: (() => void)[] = [];
-  afterEach(() => {
-    for (const c of cleanup.splice(0)) c();
+  const cleanup: (() => void | Promise<void>)[] = [];
+  afterEach(async () => {
+    // last registered first: the session (its JVM runs in the dir) ends before the dir is removed
+    for (const c of cleanup.splice(0).reverse()) await c();
   });
 
   /** Compiles into a fresh run dir (helper compiles with -g). */
   async function compile(req: HelperCompileRequest): Promise<string> {
     const dir = await mkdtemp(join(tmpdir(), "jide-dbgtest-"));
-    cleanup.push(() => void rm(dir, { recursive: true, force: true }));
+    // on Windows a JVM that is still exiting keeps the dir busy; a leftover temp dir must not fail the run
+    cleanup.push(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }).catch(() => undefined));
     const r = await helper.compile({ ...req, outDir: dir });
     expect(r.success, JSON.stringify(r.diagnostics)).toBe(true);
     return dir;
