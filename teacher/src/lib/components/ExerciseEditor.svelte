@@ -1,5 +1,5 @@
 <!-- Exercise editor shell (M21 / T101): header, tabs, tab "Aufgabe", save with the hand-in warning, unsaved-changes guard.
-     The tabs "Dateien" and "Tests" come in T102 / T103; until then the document keeps their data and saves it unchanged. -->
+     Tab "Dateien" is FilesTab (T102). The tab "Tests" comes in T103; until then the document keeps its data and saves it unchanged. -->
 <script lang="ts">
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { api, download } from '#lib/api.js';
@@ -8,6 +8,7 @@
 	import KindPill from '#lib/components/KindPill.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { courseLabel } from '#lib/course.svelte.js';
+	import { markerErrors, type Selection } from '#lib/files_model.js';
 	import { cloneDoc, followKurzname, isDirty, needsPublishWarning, slugFollowingTitle, slugProblem, tabCounts } from '#lib/editor_doc.js';
 	import { messageOf } from '#lib/errors.js';
 	import { t } from '#lib/i18n.svelte.js';
@@ -15,6 +16,9 @@
 	import type { ExerciseKind } from '#lib/types.js';
 	import type { EditorDocument } from '@jide/shared';
 	import { MAX_EXERCISE_ID_LENGTH } from '@jide/shared/exercise-source';
+	import { translateMessage } from '@jide/shared/i18n/messages';
+	import { locale } from '#lib/i18n.svelte.js';
+	import FilesTab from './FilesTab.svelte';
 	import TextEditor from './TextEditor.svelte';
 
 	interface Usage {
@@ -41,6 +45,7 @@
 	let lastSaved = $state<string | null>(savedAt);
 	let slugTouched = $state(false);
 	let tab = $state<'text' | 'files' | 'tests'>('text');
+	let selection = $state<Selection | null>(null);
 
 	const dirty = $derived(isDirty(saved, draft));
 	const counts = $derived(tabCounts(draft));
@@ -95,6 +100,14 @@
 			const p = slugProblem(draft.id);
 			slugError = p ? slugMessage(p) : null;
 			if (p) return;
+		}
+		// Broken Musterlösung markers would be refused by the backend (INVALID_MARKERS): stop here and show where.
+		const bad = markerErrors(draft)[0];
+		if (bad) {
+			saveError = t('editor.markersBlocked', { where: `${bad.path}:${bad.line}: ${translateMessage(locale.lang, bad.key, bad.params)}` });
+			selection = { kind: 'file', path: bad.path };
+			tab = 'files';
+			return;
 		}
 		if (isNew) return doSave();
 		saving = true;
@@ -236,7 +249,7 @@
 		<TextEditor bind:text={draft.text} />
 	</div>
 	<div id="panel-files" role="tabpanel" aria-labelledby="tab-files" hidden={tab !== 'files'}>
-		<p class="panel card-pad muted">{t('editor.soon')}</p>
+		<FilesTab {draft} bind:selection />
 	</div>
 	<div id="panel-tests" role="tabpanel" aria-labelledby="tab-tests" hidden={tab !== 'tests'}>
 		<p class="panel card-pad muted">{t('editor.soon')}</p>
