@@ -12,8 +12,8 @@ Teacher routes need the teacher `Bearer` token, student routes the student code.
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/api/teacher/exercises` | list: `id, title, version, uploadedAt, size` |
-| POST | `/api/teacher/exercises` | upload (see below); 201 new, 200 replaced; body `{ exercise, replaced }` |
+| GET | `/api/teacher/exercises` | list: `id, title, version, uploadedAt, size, hasSolution` (`hasSolution` is true when a Musterlösung is stored in `exercises.source`; the teacher web warns before a zip upload clears it; also on the course exercise list) |
+| POST | `/api/teacher/exercises` | upload (see below); 201 new, 200 replaced; body `{ exercise, replaced }`; a replacing upload sets `exercises.source` to NULL (clears the Musterlösung) |
 | GET | `/api/teacher/exercises/:id` | one exercise |
 | GET | `/api/teacher/exercises/:id/editor` | editor document (`EditorDocument` from `@jide/shared`, files with `//@solution` markers if a Musterlösung is stored) plus `hasSolution`, `preserved` (zip paths the editor keeps untouched) and `harnessFile` (`harness.appendTo` of the stored yaml or `null`; the editor must not rename or delete that file) |
 | POST | `/api/teacher/exercises/editor` | create from an editor document (JSON, 3 MB limit); 201 `{ exercise, replaced: false }`; 409 `EXERCISE_EXISTS` if the teacher already has that id |
@@ -56,6 +56,8 @@ docker compose up -d        # MariaDB 11 on localhost:3307 (db/user/password: ji
 ```
 
 Port 3307 avoids a clash with parsonxam's MariaDB on 3306.
+
+Migrations run when the backend starts. **Deploy note (M21): migration `0017_exercise_source` (adds `exercises.source`, MEDIUMTEXT NULL, the teacher-only Musterlösung) must have run before the new backend serves requests**, because the exercise queries select that column. It runs automatically on start; if the deploy applies migrations in a separate step, run that step first. The column is nullable, so old backend code keeps working after it.
 
 ## Dev server
 
