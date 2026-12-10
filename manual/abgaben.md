@@ -1,23 +1,43 @@
 # Abgaben und Bewertung
 
-Der Bereich „Abgaben“ eines Kurses ist die Startseite im Lehrer-Web. Er zeigt, wer was abgegeben hat.
+Der Bereich „Abgaben“ eines Kurses ist die Startseite im Lehrer-Web. Er zeigt, wer was abgegeben hat. Er hat drei Ebenen: die Liste der Aufgaben, die Schüler:innen einer Aufgabe und die einzelne Abgabe.
 
-## Die Abgaben-Matrix
+## Ebene 1: die Aufgaben
 
-Jede Zeile ist eine Person, jede Spalte eine freigeschaltete Aufgabe.
+Die Liste zeigt alle **freigeschalteten** Aufgaben des Kurses. Sie ist gruppiert wie die Liste unter „Aufgaben“, in derselben Reihenfolge. Aufgaben ohne Gruppe stehen am Ende unter „Ohne Gruppe“. Hat der Kurs keine Gruppen, ist es eine einfache Liste.
 
-![Matrix der Abgaben](/images/abgaben-matrix.png)
+![Liste der Aufgaben mit Abgaben](/images/abgaben-aufgaben.png)
 
-Jede Zelle zeigt:
+Jede Zeile zeigt:
 
-- die **Testergebnisse** der Abgabe, zum Beispiel „✓ 3/3“ (alle Tests bestanden) oder „1/3“. Gibt es keine Tests, steht „abgegeben“.
-- „· verspätet“, wenn die Abgabe nach der Frist kam
-- den Zeitpunkt der Abgabe
-- „–“ und „keine Abgabe“, wenn nichts abgegeben wurde
+- den Titel und die Art der Aufgabe („Pflicht“, „Übung“ oder „Bonus“)
+- die Frist, als „Frist …“ mit Datum und Uhrzeit, oder „keine Frist“
+- „N / M abgegeben“ mit einem Balken: N Personen haben abgegeben, M Personen hat der Kurs. Hat noch niemand abgegeben, steht „noch keine Abgaben“.
+- Kennzeichen: „N neu“, „N verspätet“ und „🔒 N beurteilt“
 
-Die Farben erklärt die Legende oben rechts: grün für „alle Tests bestanden“, gelb für „Tests teilweise“, rot für „verspätet“ und grau für „keine Abgabe“. Das Schloss „🔒“ heißt „beurteilt – Abgabe gesperrt“.
+Sind **alle** Abgaben einer Aufgabe beurteilt, wird die Zeile grau und zeigt „✓ alle beurteilt“. Sie bleibt an ihrem Platz. Es gibt nichts auszublenden.
 
-Der Spaltenkopf zeigt die Frist und die Zahl der Abgaben, zum Beispiel „Frist 15.01. · 3/6“. Hat jemand die Aufgabe mehrmals abgegeben, zählt die **letzte** Abgabe.
+Ein Klick auf eine Zeile öffnet die Aufgabe.
+
+### „neu“
+
+„neu“ heißt: Die Abgabe, die zählt (die letzte), haben Sie noch nicht geöffnet. Das Öffnen der Abgabe (Ebene 3) nimmt das Kennzeichen weg. Gibt die Person danach noch einmal ab, ist die Abgabe wieder „neu“. In der Seitenleiste steht neben „Abgaben“ die Summe über den ganzen Kurs, zum Beispiel „3 neu“.
+
+## Ebene 2: eine Aufgabe
+
+Oben steht der Pfad „Abgaben › Name der Aufgabe“. Ein Klick auf „Abgaben“ führt zurück zur Liste. Darunter stehen Titel, Art und eine Zeile mit Frist, Zahl der Abgaben, verspäteten und beurteilten Abgaben.
+
+![Schüler:innen einer Aufgabe](/images/abgaben-aufgabe.png)
+
+Die Tabelle hat die Spalten „Schüler:in“, „Status“, „Letzte Abgabe“, „Tests“, „Abgaben“ und „Beurteilung“:
+
+- „Status“: „abgegeben“, „verspätet“ (nach der Frist abgegeben) oder „keine Abgabe“
+- „Tests“: das Ergebnis der Tests auf dem Laptop der Schüler:in, zum Beispiel „✓ 3/3“ oder „1/3“. Gibt es keine Tests, steht „–“.
+- „Abgaben“: wie oft die Person abgegeben hat. Es zählt die **letzte** Abgabe.
+- „Beurteilung“: „noch nicht beurteilt“ oder „🔒“ mit dem Symbol. Das Schloss heißt „beurteilt – Abgabe gesperrt“.
+- Neben dem Namen steht „neu“, wenn Sie die Abgabe noch nicht geöffnet haben.
+
+Personen ohne Abgabe sind grau und lassen sich nicht anklicken.
 
 ::: warning Tests sind nur ein Hinweis
 Das Testergebnis kommt vom Laptop der Schüler:innen. Es ist keine Beurteilung.
@@ -26,33 +46,23 @@ Das Testergebnis kommt vom Laptop der Schüler:innen. Es ist keine Beurteilung.
 ### Filtern
 
 - Das Feld „Schüler:in suchen“ sucht nach Namen.
-- „Nur fehlende Abgaben“ zeigt nur Personen, bei denen mindestens eine sichtbare Aufgabe fehlt.
+- „Nur fehlende Abgaben“ zeigt nur Personen, die diese Aufgabe noch nicht abgegeben haben.
 
-### Beurteilte Aufgaben ausblenden
+## Ebene 3: eine Abgabe ansehen
 
-Mit der Zeit wird die Matrix breit. Deshalb gibt es „Beurteilte ausblenden“. Der Schalter ist **standardmäßig an**.
-
-- Eine Aufgabe zählt als beurteilt, sobald **irgendeine** Abgabe dazu beurteilt ist. Sie verschwindet dann aus der Matrix.
-- Unter der Spaltenüberschrift gibt es „ausblenden“, um eine Aufgabe von Hand auszublenden.
-- Eine Leiste „N ausgeblendet:“ zeigt die ausgeblendeten Aufgaben mit Grund („beurteilt“ oder „von Hand“). „Einblenden“ holt eine Aufgabe zurück. „Alle einblenden“ holt alle zurück. Bei vielen Aufgaben öffnet „+N weitere“ eine Liste mit Suche.
-
-Die Einstellung gilt pro Kurs und gilt auch für den ZIP-Download.
-
-## Eine Abgabe ansehen
-
-Ein Klick auf eine Zelle öffnet die Abgabe.
+Ein Klick auf eine Zeile mit Abgabe öffnet die Abgabe. Oben steht der Pfad „Abgaben › Name der Aufgabe › Name der Person“. Die ersten beiden Teile sind Links zurück zur Aufgabe und zur Liste.
 
 ![Eine Abgabe mit Code und Testergebnis](/images/abgabe-detail.png)
 
 - Links steht der **Code** mit Syntaxfarben. Bei mehreren Dateien gibt es für jede einen Reiter. Sie können den Code nicht ändern.
 - Rechts stehen die Karten „Abgabe“ (Zeitpunkt, Frist, „Tests (lokal)“), „Testergebnisse“ und „Verlauf“.
 - „Verlauf“ listet alle Abgaben dieser Person zur Aufgabe. „zählt“ markiert die letzte. Ein Klick öffnet eine ältere Abgabe.
-- Oben rechts springen Sie mit den Knöpfen „← Name“ und „Name →“ zur vorigen oder nächsten Person, die diese Aufgabe abgegeben hat.
+- Oben rechts springen Sie mit den Knöpfen „← Name“ und „Name →“ zur vorigen oder nächsten Person, die diese Aufgabe abgegeben hat (in der Reihenfolge der Tabelle auf Ebene 2).
 - Eine verspätete Abgabe trägt oben das Kennzeichen „verspätet“.
 
 ## Alle Abgaben herunterladen
 
-Oben rechts steht „Alle Abgaben einer Aufgabe (ZIP)“. Wählen Sie die Aufgabe aus. Sie bekommen eine ZIP-Datei mit der letzten Abgabe jeder Person, **ein Ordner pro Schüler:in**.
+Auf Ebene 2 (einer Aufgabe) steht oben rechts „⤓ Alle Abgaben (ZIP)“. Sie bekommen eine ZIP-Datei mit der letzten Abgabe jeder Person, **ein Ordner pro Schüler:in**.
 
 ## Beurteilen
 
@@ -68,7 +78,7 @@ Eine Beurteilung besteht aus:
 
 Eine beurteilte Abgabe ist **gesperrt**:
 
-- In der Matrix steht „🔒“ und das Symbol in der Zelle.
+- Auf Ebene 1 zählt die Abgabe als „🔒 beurteilt“. Auf Ebene 2 steht „🔒“ und das Symbol in der Spalte „Beurteilung“.
 - Auf der Abgabeseite zeigt die Karte „Beurteilung“ Note, Zeitpunkt und Kommentar. Die Zeilenkommentare stehen direkt im Code.
 - Die Schüler:in kann die Aufgabe **nicht mehr abgeben**. Eine Beurteilung ändern Sie, indem Sie in Grader neu beurteilen.
 - Schüler:innen sehen ihre eigene Beurteilung in der App.

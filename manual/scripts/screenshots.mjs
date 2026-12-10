@@ -135,17 +135,23 @@ const gradeRes = await fetch(`${BASE}/api/v1/handins/${annaHandin.handinId}/grad
 });
 console.log('grade', gradeRes.status);
 
-// matrix: show graded exercises too, for the screenshot
+// level 1: exercise list (before any hand-in was opened, so the "neu" chips show)
 await page.goto(`${BASE}/kurse/${courseId}/abgaben`);
-await page.getByText('Anna Beispiel').waitFor();
-await page.getByRole('button', { name: /Beurteilte ausblenden/ }).click();
+await page.getByText('Summe zweier Zahlen').first().waitFor();
 await page.waitForTimeout(500);
-await shot('abgaben-matrix');
-await page.getByRole('row', { name: /Ben Muster/ }).getByRole('link').first().click();
+await shot('abgaben-aufgaben');
+// level 2: students of one exercise
+await page.getByRole('link', { name: /Summe zweier Zahlen/ }).click();
+await page.waitForURL(/abgaben\/aufgabe\//);
+await page.getByText('Anna Beispiel').waitFor();
+await page.waitForTimeout(500);
+await shot('abgaben-aufgabe');
+// level 3: a hand-in (opening it clears "neu")
+await page.getByRole('link', { name: 'Ben Muster' }).click();
 await page.getByText('Verlauf (').waitFor();
 await shot('abgabe-detail');
 await page.goBack();
-await page.getByRole('row', { name: /Anna Beispiel/ }).getByRole('link').nth(1).click();
+await page.getByRole('link', { name: 'Anna Beispiel' }).click();
 await page.getByText('Verlauf (').waitFor();
 await shot('abgabe-beurteilt');
 
