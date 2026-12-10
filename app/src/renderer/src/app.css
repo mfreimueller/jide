@@ -144,7 +144,7 @@
     --val-str: #3dd68c;
     --bg-changed: #2a1f08;
     --border-row: #232427;
-    --text-call: #3e63dd;
+    --text-call: #9eb1ff; /* 6.8:1 on --bg-selected (the design has #3e63dd, 2.7:1) */
   }
 }
 

@@ -209,3 +209,30 @@ test("in the detached Angabe window the tab works the same and a frame click sel
   await control(page, "continue");
   await expect(panel.getByTestId("tab-vars")).toHaveCount(0);
 });
+
+test("a pause opens an Angabe panel that was collapsed; collapsing it again sticks until the next pause", async () => {
+  const { app, page } = await launch();
+  await openExercise(page, "Summe zweier Zahlen");
+  await setEditorText(app, page, PROGRAM);
+  await page.getByTestId("assign-collapse").click();
+  await expect(page.getByTestId("assignment")).toBeHidden();
+
+  await setBreakpoints(page, [LINE_IN_ADDIERE, LINE_AFTER_SUMME]);
+  await page.getByTestId("run").click();
+  await expect(page.getByTestId("assignment")).toBeVisible();
+  await expect(page.getByTestId("tab-vars")).toHaveAttribute("aria-selected", "true");
+
+  // collapsed by hand while paused: stays so ...
+  await page.getByTestId("assign-collapse").click();
+  await expect(page.getByTestId("assignment")).toBeHidden();
+  await page.waitForTimeout(300);
+  await expect(page.getByTestId("assignment")).toBeHidden();
+
+  // ... until the next pause
+  await control(page, "continue");
+  await expect(page.getByTestId("assignment")).toBeVisible();
+  await expect(page.getByTestId("vars-heading")).toHaveText(/Variablen in main\(\)/i);
+
+  await control(page, "continue");
+  await expect(page.getByTestId("tab-vars")).toHaveCount(0);
+});

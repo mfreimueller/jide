@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t } from "./translate";
-  import { onDestroy, onMount, type Snippet } from "svelte";
+  import { onDestroy, onMount, untrack, type Snippet } from "svelte";
   import type { BottomTab } from "../../../shared-types/panel-windows";
   import { bottomPanelVisible, detachTip, panelLabel, chips, panelOfTab, remainingBottomTabs, type DetachablePanel } from "../../../shared-types/panel-windows";
   import type { OpenedExercise, ReferenceExercise, ReportEnv } from "../../../shared-types/api";
@@ -246,6 +246,12 @@
   function detachPanel(panel: DetachablePanel): void {
     void window.jide.panels.detach(panel);
   }
+  // A pause shows the Variablen tab, so a collapsed Angabe panel opens. Only a new pause does it: collapsing it again
+  // while paused sticks. A detached Angabe window is not affected.
+  const pauseSeq = $derived(run.debug.paused?.seq ?? 0);
+  $effect(() => {
+    if (pauseSeq > 0 && !untrack(() => isDetached("assign"))) layout.assignCollapsed = false;
+  });
   const bottomTabs = $derived(remainingBottomTabs(panels.detached, tests !== undefined));
   const codeDetached = $derived(isDetached("code"));
   const bottomShown = $derived(!graded && bottomPanelVisible(panels.detached, tests !== undefined));
