@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { editorToTests, editorToYaml, parseTestsConfig, testsToEditor, testsYamlToEditor, type EditorTest } from "./index";
+import { editorToTests, editorToYaml, parseTestsConfig, validateEditorTests, testsToEditor, testsYamlToEditor, type EditorTest } from "./index";
 
 const examplesDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../examples");
 
@@ -143,5 +143,45 @@ tests:
     expect(yaml).toContain("expected: 42");
     expect(yaml).toContain("expected: true");
     expect(yaml).toContain('expected: "007"');
+  });
+});
+
+describe("validateEditorTests", () => {
+  const io = (o: Partial<Extract<EditorTest, { kind: "io" }>> = {}): EditorTest => ({ kind: "io", name: "a", input: "", expected: "7", match: "trimmed", ...o });
+  const codes = (m: EditorTest[], main = true) => validateEditorTests(m, main).map((p) => `${p.test}${p.row === undefined ? "" : "." + p.row}:${p.field}:${p.code}`);
+
+  it("accepts the examples", async () => {
+    for (const name of ["summe", "maximum", "bankkonto"]) {
+      const raw = await readFile(path.join(examplesDir, name, "tests.yaml"), "utf8");
+      expect(validateEditorTests(testsYamlToEditor(raw), true)).toEqual([]);
+    }
+  });
+  it("empty expected only matters for contains and lines", () => {
+    expect(codes([io({ expected: "", match: "exact" }), io({ name: "b", expected: " \n", match: "trimmed" })])).toEqual([]);
+    expect(codes([io({ expected: " \n ", match: "lines" })])).toEqual(["0:expected:expectedEmpty"]);
+    expect(codes([io({ expected: "", match: "contains" })])).toEqual(["0:expected:expectedEmpty"]);
+  });
+  it("io needs a mainFile", () => {
+    expect(codes([io()], false)).toEqual(["0:card:ioNeedsMain"]);
+    expect(codes([{ kind: "code", name: "c", code: "return true;" }], false)).toEqual([]);
+  });
+  it("names must be filled and unique, a row without name uses its call", () => {
+    const m: EditorTest[] = [io({ name: " " }), io({ name: "x" }), { kind: "calls", method: "f", rows: [{ call: "f(1)", expected: "1" }, { call: "f(2)", expected: "2", name: "x" }, { call: "f(1)", expected: "1" }] }];
+    expect(codes(m)).toEqual(["0:name:nameEmpty", "2.1:name:nameDuplicate", "2.2:name:nameDuplicate"]);
+  });
+  it("call, code, rows", () => {
+    expect(codes([{ kind: "calls", method: "", rows: [{ call: "", expected: "" }] }])).toEqual(["0.0:call:callEmpty", "0.0:name:nameEmpty"]);
+    expect(codes([{ kind: "calls", method: "", rows: [] }])).toEqual(["0:rows:noRows"]);
+    expect(codes([{ kind: "code", name: "c", code: "" }])).toEqual(["0:code:codeEmpty"]);
+  });
+  it("timeout range", () => {
+    const bad = [0, -1, 30001, Number.NaN];
+    for (const timeoutMs of bad) expect(codes([io({ timeoutMs })])).toEqual(["0:timeout:timeoutRange"]);
+    expect(codes([io({ timeoutMs: 30000 }), io({ name: "b", timeoutMs: 500 })])).toEqual([]);
+  });
+  it("a model without problems is accepted by the parser", () => {
+    const m: EditorTest[] = [io(), { kind: "calls", method: "f", rows: [{ call: "f(1)", expected: "1" }] }, { kind: "code", name: "c", code: "return true;", timeoutMs: 5000 }];
+    expect(validateEditorTests(m, true)).toEqual([]);
+    expect(parseTestsConfig(editorToYaml(m))).toEqual(editorToTests(m));
   });
 });

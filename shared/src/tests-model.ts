@@ -1,5 +1,6 @@
 import { stringify as stringifyYaml } from "yaml";
-import { DEFAULT_TEST_TIMEOUT_MS, parseTestsConfig, type MatchMode, type TestCase } from "./tests.js";
+import { normaliseLoose } from "./output-normalise.js";
+import { DEFAULT_TEST_TIMEOUT_MS, MAX_TEST_TIMEOUT_MS, parseTestsConfig, type MatchMode, type TestCase } from "./tests.js";
 
 /**
  * Editor model of a tests.yaml (teacher editor): what the forms show. `timeoutMs` is only present when it
@@ -115,4 +116,61 @@ export function editorToYaml(model: readonly EditorTest[]): string {
     return { name: t.name, type: "check", call: t.call, expected: yamlExpected(t.expected), ...timeout };
   });
   return stringifyYaml({ tests }, { lineWidth: 0 });
+}
+
+/**
+ * What is wrong with one field of the editor model. The rules are those of parseTestsConfig / loadExercise (tests.ts,
+ * exercise.ts), so a model without problems always yields a tests.yaml the parser accepts. `row` is set for call rows.
+ */
+export type TestProblemCode =
+  | "nameEmpty"
+  | "nameDuplicate"
+  | "callEmpty"
+  | "codeEmpty"
+  | "expectedEmpty"
+  | "timeoutRange"
+  | "noRows"
+  | "ioNeedsMain";
+export interface TestProblem {
+  /** Index in the model. */
+  test: number;
+  row?: number;
+  field: "name" | "call" | "code" | "expected" | "timeout" | "rows" | "card";
+  code: TestProblemCode;
+}
+
+/** Checks the editor model like the parser would. `hasMainFile`: the exercise has a mainFile (io tests run it). */
+export function validateEditorTests(model: readonly EditorTest[], hasMainFile: boolean): TestProblem[] {
+  const problems: TestProblem[] = [];
+  const seen = new Set<string>();
+  const checkName = (name: string, test: number, row?: number) => {
+    const at = row === undefined ? {} : { row };
+    if (name.trim().length === 0) problems.push({ test, ...at, field: "name", code: "nameEmpty" });
+    else if (seen.has(name)) problems.push({ test, ...at, field: "name", code: "nameDuplicate" });
+    seen.add(name);
+  };
+  const checkTimeout = (g: { timeoutMs?: number }, test: number) => {
+    const ms = g.timeoutMs ?? DEFAULT_TEST_TIMEOUT_MS;
+    if (!Number.isFinite(ms) || ms <= 0 || ms > MAX_TEST_TIMEOUT_MS) problems.push({ test, field: "timeout", code: "timeoutRange" });
+  };
+  model.forEach((g, test) => {
+    checkTimeout(g, test);
+    if (g.kind === "io") {
+      checkName(g.name, test);
+      if ((g.match === "contains" || g.match === "lines") && normaliseLoose(g.expected) === "") {
+        problems.push({ test, field: "expected", code: "expectedEmpty" });
+      }
+      if (!hasMainFile) problems.push({ test, field: "card", code: "ioNeedsMain" });
+    } else if (g.kind === "code") {
+      checkName(g.name, test);
+      if (g.code.length === 0) problems.push({ test, field: "code", code: "codeEmpty" });
+    } else {
+      if (g.rows.length === 0) problems.push({ test, field: "rows", code: "noRows" });
+      g.rows.forEach((r, row) => {
+        if (r.call.length === 0) problems.push({ test, row, field: "call", code: "callEmpty" });
+        checkName(r.name ?? r.call, test, row);
+      });
+    }
+  });
+  return problems;
 }
