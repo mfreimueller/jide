@@ -12,6 +12,14 @@ describe("classifyFailure", () => {
   });
   it("a program JVM without the jdwp agent is a module problem", () => {
     expect(classifyFailure({ ...base, stage: "connect", programStderr: "Error occurred during initialization of VM\nCould not find agent library jdwp" })).toBe("modules");
+    expect(
+      classifyFailure({
+        ...base,
+        stage: "connect",
+        programStderr: "Error occurred during initialization of VM\nCould not find agent library jdwp",
+        agentError: "The program did not attach to the debugger within 1500 ms: com.sun.jdi.connect.TransportTimeoutException"
+      })
+    ).toBe("modules");
   });
   it("a program that did not connect is a connection problem", () => {
     expect(classifyFailure({ ...base, stage: "connect", programStderr: "ERROR: transport error 202: connect failed: Connection refused" })).toBe("connect");
@@ -24,6 +32,8 @@ describe("classifyFailure", () => {
     ).toBe("connect");
     expect(classifyFailure({ ...base, agentError: "The program did not attach to the debugger within 10000 ms" })).toBe("connect");
     expect(classifyFailure({ ...base, agentError: "Cannot listen on 127.0.0.1: x" })).toBe("connect");
+    expect(classifyFailure({ ...base, agentError: "The program did not attach to the debugger within 1500 ms: com.sun.jdi.connect.TransportTimeoutException" })).toBe("connect");
+    expect(classifyFailure({ ...base, agentError: "Cannot listen on 127.0.0.1: com.sun.jdi.connect.IllegalConnectorArgumentsException: x" })).toBe("connect");
   });
   it("anything else is generic", () => {
     expect(classifyFailure(base)).toBe("other");
