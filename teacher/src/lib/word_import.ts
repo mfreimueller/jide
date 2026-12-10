@@ -3,9 +3,8 @@
 //   wordClipboardToHtml Word's text/html clipboard flavour → plain HTML (null for HTML from anywhere else)
 //   cleanWordHtml       HTML → only what aufgabe.md / the Tiptap editor supports
 // Browser code (DOMParser); the unit tests run it in jsdom.
-// The prebuilt browser bundle: unlike the package entry it reads `{ arrayBuffer }` without Node's fs/zip modules and is
-// the same file in the app build and in the tests.
-import mammoth from 'mammoth/mammoth.browser.min.js';
+// mammoth is loaded with a dynamic import inside `docxToHtml` only, so the Word clipboard path (a paste in the editor)
+// and `cleanWordHtml` do not pull its ~300 kB into the editor chunk.
 
 /** Fonts that mark text as code (compared lower case, exact name). */
 const MONOSPACE_FONTS = new Set([
@@ -93,6 +92,9 @@ function markMonospace(el: DocElement): DocElement {
 }
 
 export async function docxToHtml(data: ArrayBuffer): Promise<DocxResult> {
+	// The prebuilt browser bundle: unlike the package entry it reads `{ arrayBuffer }` without Node's fs/zip modules and
+	// is the same file in the app build and in the tests.
+	const { default: mammoth } = await import('mammoth/mammoth.browser.min.js');
 	let droppedImages = 0;
 	const result = await mammoth.convertToHtml(
 		{ arrayBuffer: data },
@@ -107,6 +109,19 @@ export async function docxToHtml(data: ArrayBuffer): Promise<DocxResult> {
 		}
 	);
 	return { html: result.value, droppedImages, messages: result.messages.map((m) => m.message) };
+}
+
+export interface ImportStats {
+	droppedImages: number;
+	codeBlocks: number;
+	unpackedTables: number;
+}
+
+/** A .docx file all the way to editor HTML: mammoth, then the shared cleanup; picture counts of both steps added. */
+export async function importDocx(data: ArrayBuffer): Promise<{ html: string } & ImportStats> {
+	const r = await docxToHtml(data);
+	const c = cleanWordHtml(r.html);
+	return { html: c.html, droppedImages: r.droppedImages + c.droppedImages, codeBlocks: c.codeBlocks, unpackedTables: c.unpackedTables };
 }
 
 // --- shared DOM helpers ---------------------------------------------------------------------------------------------

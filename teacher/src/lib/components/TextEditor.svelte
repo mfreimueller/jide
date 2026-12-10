@@ -4,6 +4,10 @@
 	import { onDestroy, onMount } from 'svelte';
 	import type { Editor } from '@tiptap/core';
 	import { t } from '#lib/i18n.svelte.js';
+	import Button from '#lib/components/Button.svelte';
+	import Dialog from '#lib/components/Dialog.svelte';
+	import { docxNotice, notDocxNotice, pasteNotice, unreadableNotice, type Notice } from '#lib/word_notice.js';
+	import type { ImportStats } from '#lib/word_import.js';
 
 	let { text = $bindable() }: { text: string } = $props();
 
@@ -21,18 +25,34 @@
 	let linkOpen = $state(false);
 	let linkValue = $state('');
 
+	// Word import: the notice bar under the toolbar, the replace/insert dialog, the drop zone.
+	let notice = $state<Notice | null>(null);
+	let pending = $state<{ file: string; html: string; stats: ImportStats } | null>(null);
+	let askOpen = $state(false);
+	let dragging = $state(false);
+	let dragDepth = 0;
+	let fileInput = $state<HTMLInputElement>();
+
 	onMount(() => {
 		let gone = false;
 		(async () => {
 			try {
-				const [{ Editor }, { editorExtensions }] = await Promise.all([import('@tiptap/core'), import('#lib/editor_extensions.js')]);
+				const [{ Editor }, { editorExtensions }, { transformWordPaste }] = await Promise.all([
+					import('@tiptap/core'),
+					import('#lib/editor_extensions.js'),
+					import('#lib/word_paste.js')
+				]);
 				if (gone || !host) return;
 				editor = new Editor({
 					element: host,
 					extensions: editorExtensions(),
 					content: text,
 					contentType: 'markdown',
-					editorProps: { attributes: { 'aria-label': t('editor.textLabel'), role: 'textbox', 'aria-multiline': 'true' } },
+					editorProps: {
+						attributes: { 'aria-label': t('editor.textLabel'), role: 'textbox', 'aria-multiline': 'true' },
+						// Pasting from Word gets the same cleanup as a .docx file; HTML from anywhere else is left alone.
+						transformPastedHTML: (html) => transformWordPaste(html, (stats) => (notice = pasteNotice(stats)))
+					},
 					// Only a real edit writes back: an untouched text is saved byte for byte as it was loaded.
 					onUpdate: ({ editor: e }) => {
 						synced = e.getMarkdown();
@@ -80,6 +100,69 @@
 		if (!chain) return;
 		if (v === 'p') chain.setParagraph().run();
 		else chain.setHeading({ level: Number(v.slice(1)) as 1 | 2 | 3 }).run();
+	}
+
+	/** A .docx chosen or dropped: convert it (mammoth loads now), then replace / insert, asking first if there is text. */
+	async function importFile(file: File) {
+		if (!editor) return;
+		if (!/\.docx$/i.test(file.name)) {
+			notice = notDocxNotice(file.name);
+			return;
+		}
+		try {
+			const { importDocx } = await import('#lib/word_import.js');
+			const { html, ...stats } = await importDocx(await file.arrayBuffer());
+			pending = { file: file.name, html, stats };
+		} catch {
+			notice = unreadableNotice(file.name);
+			return;
+		}
+		if (editor.isEmpty) applyImport('replace');
+		else askOpen = true;
+	}
+
+	function applyImport(how: 'replace' | 'insert') {
+		askOpen = false;
+		if (!editor || !pending) return;
+		const { file, html, stats } = pending;
+		pending = null;
+		const chain = editor.chain().focus();
+		if (how === 'replace') chain.setContent(html, { contentType: 'html' }).run();
+		else chain.insertContent(html, { contentType: 'html' }).run();
+		notice = docxNotice(file, stats);
+	}
+
+	function pickFile(e: Event & { currentTarget: HTMLInputElement }) {
+		const file = e.currentTarget.files?.[0];
+		e.currentTarget.value = ''; // the same file can be chosen again
+		if (file) void importFile(file);
+	}
+
+	const hasFiles = (e: DragEvent) => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+	function dragEnter(e: DragEvent) {
+		if (!hasFiles(e)) return;
+		e.preventDefault();
+		dragDepth++;
+		dragging = true;
+	}
+	function dragOver(e: DragEvent) {
+		if (!hasFiles(e)) return;
+		e.preventDefault(); // makes the area a drop target
+		if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+	}
+	function dragLeave(e: DragEvent) {
+		if (!hasFiles(e)) return;
+		dragDepth = Math.max(0, dragDepth - 1);
+		if (dragDepth === 0) dragging = false;
+	}
+	function dropFile(e: DragEvent) {
+		if (!hasFiles(e)) return;
+		e.preventDefault();
+		e.stopPropagation(); // ProseMirror must not also handle the drop
+		dragDepth = 0;
+		dragging = false;
+		const file = e.dataTransfer?.files[0];
+		if (file) void importFile(file);
 	}
 
 	function openLink() {
@@ -131,6 +214,9 @@
 				<button type="button" class="tb wide" onclick={() => editor?.chain().focus().addColumnAfter().run()}>{t('editor.addColumn')}</button>
 				<button type="button" class="tb wide" onclick={() => editor?.chain().focus().deleteTable().run()}>{t('editor.deleteTable')}</button>
 			{/if}
+			<span class="spacer"></span>
+			<button type="button" class="import" disabled={!editor} onclick={() => fileInput?.click()}>{t('editor.wordImport')}</button>
+			<input bind:this={fileInput} class="file" type="file" accept=".docx" tabindex="-1" aria-hidden="true" onchange={pickFile} />
 		</div>
 		{#if linkOpen}
 			<form class="link-bar" onsubmit={applyLink}>
@@ -140,12 +226,27 @@
 				<button type="button" class="tb wide" onclick={() => { linkOpen = false; editor?.commands.focus(); }}>{t('common.cancel')}</button>
 			</form>
 		{/if}
+		{#if notice}
+			<div class="notice" class:error={notice.kind === 'error'} role={notice.kind === 'error' ? 'alert' : 'status'}>
+				<span>{notice.text}</span>
+				<button type="button" class="x" title={t('editor.wordNoticeClose')} aria-label={t('editor.wordNoticeClose')} onclick={() => (notice = null)}>✕</button>
+			</div>
+		{/if}
 	{/if}
 
 	{#if failed}<p class="alert" role="alert">{t('editor.loadFailed')}</p>{/if}
-	<div class="area" hidden={mode !== 'edit'}>
-		<div class="prose" bind:this={host}></div>
-		{#if !editor && !failed}<p class="small loading">{t('editor.loading')}</p>{/if}
+	<div class="areawrap" hidden={mode !== 'edit'}>
+		<div class="area" role="presentation" ondragentercapture={dragEnter} ondragovercapture={dragOver} ondragleavecapture={dragLeave} ondropcapture={dropFile}>
+			<div class="prose" bind:this={host}></div>
+			{#if !editor && !failed}<p class="small loading">{t('editor.loading')}</p>{/if}
+		</div>
+		{#if dragging}
+			<div class="drop" aria-hidden="true">
+				<span class="drop-icon">⤒</span>
+				<span class="drop-title">{t('editor.wordDropTitle')}</span>
+				<span class="drop-hint">{t('editor.wordDropHint')}</span>
+			</div>
+		{/if}
 	</div>
 	{#if mode === 'md'}
 		<textarea class="md mono" aria-label={t('editor.markdownLabel')} spellcheck="false" bind:value={text}></textarea>
@@ -153,6 +254,15 @@
 
 	<p class="small foot">{t('editor.textFooter')}</p>
 </section>
+
+<Dialog bind:open={askOpen} title={t('editor.wordImportTitle')} width={480}>
+	<p class="muted">{t('editor.wordImportAsk', { file: pending?.file ?? '' })}</p>
+	<div class="dialog-actions">
+		<Button onclick={() => { askOpen = false; pending = null; }}>{t('common.cancel')}</Button>
+		<Button onclick={() => applyImport('replace')}>{t('editor.wordReplace')}</Button>
+		<Button variant="primary" onclick={() => applyImport('insert')}>{t('editor.wordInsert')}</Button>
+	</div>
+</Dialog>
 
 <style>
 	.card {
@@ -283,13 +393,108 @@
 		border-radius: 6px;
 		font-size: 13px;
 	}
+	.areawrap {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		min-height: 320px;
+	}
+	.areawrap[hidden] {
+		display: none;
+	}
 	.area {
 		flex: 1;
 		min-height: 320px;
 		overflow: auto;
 	}
-	.area[hidden] {
+	.spacer {
+		flex: 1;
+	}
+	.import {
+		height: 28px;
+		padding: 0 10px;
+		border: 1px solid var(--border-strong);
+		border-radius: 6px;
+		background: var(--surface);
+		color: var(--text-body);
+		font-size: 13px;
+		font-weight: 500;
+		white-space: nowrap;
+		cursor: pointer;
+	}
+	.import:hover:not(:disabled) {
+		background: var(--surface-alt);
+	}
+	.import:disabled {
+		opacity: 0.5;
+		cursor: not-allowed;
+	}
+	.file {
 		display: none;
+	}
+	.notice {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 8px 16px;
+		border-bottom: 1px solid var(--warn);
+		background: var(--warn-soft);
+		color: var(--warn);
+		font-size: 12px;
+		line-height: 18px;
+	}
+	.notice.error {
+		border-bottom-color: var(--danger);
+		background: var(--danger-soft);
+		color: var(--danger);
+	}
+	.notice .x {
+		flex: none;
+		width: 22px;
+		height: 22px;
+		border: 0;
+		border-radius: 4px;
+		background: transparent;
+		color: inherit;
+		font-size: 12px;
+		cursor: pointer;
+	}
+	.notice .x:hover {
+		background: rgb(0 0 0 / 0.07);
+	}
+	.drop {
+		position: absolute;
+		inset: 8px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		border: 2px dashed var(--primary);
+		border-radius: 10px;
+		background: rgb(234 240 252 / 0.94);
+		color: var(--primary);
+		pointer-events: none;
+	}
+	.drop-icon {
+		font-size: 28px;
+		line-height: 1;
+	}
+	.drop-title {
+		font-size: 16px;
+		font-weight: 600;
+	}
+	.drop-hint {
+		color: var(--text-muted);
+		font-size: 13px;
+	}
+	.dialog-actions {
+		display: flex;
+		justify-content: flex-end;
+		gap: 10px;
+		margin-top: 16px;
 	}
 	.loading {
 		padding: 16px 20px;
