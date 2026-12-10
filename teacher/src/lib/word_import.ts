@@ -200,6 +200,7 @@ export function cleanWordHtml(html: string): CleanResult {
 	normalizeBlocks(body); // table cells may have exposed loose inline content
 	convertCodeBlocks(body);
 	dropLoneBullets(body);
+	dropEmptyColumns(body);
 	typedBullets(body);
 	body.querySelectorAll('[data-from-table]').forEach((e) => e.removeAttribute('data-from-table'));
 	normalizeWhitespace(body);
@@ -404,7 +405,7 @@ function keepTable(table: Element): void {
 function unpackTable(table: Element): void {
 	const doc = table.ownerDocument;
 	const frag = doc.createDocumentFragment();
-	for (const cell of table.querySelectorAll('td, th')) {
+	for (const cell of [...table.querySelectorAll('td, th')].filter((c) => c.closest('table') === table)) {
 		// a nested table moves out as it is and is handled on its own (handleTables visits it afterwards)
 		const marker = doc.createElement('p');
 		marker.setAttribute('data-from-table', '');
@@ -499,6 +500,33 @@ function stripBullet(nodes: Node[]): void {
 		} else {
 			t.data = data.slice(toRemove);
 			toRemove = 0;
+		}
+	}
+}
+
+/** A column that is empty in every row (header included) goes; one column left is treated like any one-column table. */
+function dropEmptyColumns(body: HTMLElement): void {
+	const doc = body.ownerDocument;
+	for (const table of [...body.querySelectorAll('table')]) {
+		const rows = [...table.querySelectorAll('tr')].map((r) => [...r.children].filter((c) => tag(c) === 'td' || tag(c) === 'th'));
+		const width = rows[0]?.length ?? 0;
+		if (width === 0 || rows.some((r) => r.length !== width)) continue;
+		const empty = Array.from({ length: width }, (_, i) => rows.every((r) => (r[i]!.textContent ?? '').trim() === ''));
+		if (!empty.some(Boolean)) continue;
+		rows.forEach((r) => r.forEach((c, i) => empty[i] && c.remove()));
+		const left = empty.filter((e) => !e).length;
+		if (left === 0) {
+			table.remove();
+		} else if (left === 1) {
+			const lines = umlBoxLines(table);
+			if (lines) {
+				const pre = doc.createElement('pre');
+				pre.setAttribute('data-plain', '');
+				const code = doc.createElement('code');
+				code.textContent = lines.join('\n');
+				pre.appendChild(code);
+				table.replaceWith(pre);
+			}
 		}
 	}
 }

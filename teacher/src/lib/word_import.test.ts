@@ -91,9 +91,9 @@ describe('fixtures through the whole pipeline (Word file → HTML → cleanup �
 		expect(md).toContain('Refe-renz');
 		expect(md).toContain('set/get-Methoden');
 		// the simple table stays a table (first row → header row)
-		expect(md).toMatch(/^\| +\| \*\*bankAccounts\*\* +\| HashMap &lt;Integer, BankAccount&gt; +\|$/m); // the lone "-" cells are gone
+		// the lone "-" cells are gone, and with them the first column
+		expect(md).toContain('| **bankAccounts** | HashMap &lt;Integer, BankAccount&gt; |\n| ---------------- | ------------------------------------ |\n| **customers**    | HashMap &lt;String, Customer&gt;     |');
 		expect(md).not.toMatch(/^-\s*$/m);
-		expect(md).toContain('| --- |');
 		// Courier New IDs inside a sentence → inline code, not a code block
 		expect(md).toContain('customerId: `„HAM100000“`');
 		expect(md).not.toContain('```');
@@ -169,6 +169,23 @@ describe('lines that are only a bullet character', () => {
 	});
 	it('a bullet with text, or a word that merely starts with the letter, stays', () => {
 		expect(clean('<p>o-ring</p><p>ok</p>')).toBe('<p>o-ring</p><p>ok</p>');
+	});
+});
+
+describe('empty table columns', () => {
+	const t = (rows: string[][]) => '<table>' + rows.map((r) => '<tr>' + r.map((c) => `<td><p>${c}</p></td>`).join('') + '</tr>').join('') + '</table>';
+	it('a column empty in every row (header included, lone bullets count as empty) is removed', () => {
+		expect(clean(t([['-', 'a', 'b'], ['-', 'c', 'd']]))).toBe('<table><tr><th><p>a</p></th><th><p>b</p></th></tr><tr><td><p>c</p></td><td><p>d</p></td></tr></table>');
+	});
+	it('a column with any content stays', () => {
+		expect(clean(t([['', 'a'], ['x', 'b']]))).toBe('<table><tr><th></th><th><p>a</p></th></tr><tr><td><p>x</p></td><td><p>b</p></td></tr></table>');
+	});
+	it('one column left: handled like any one-column table (UML box → code, else stays a table)', () => {
+		expect(clean(t([['-', 'A'], ['-', '- x']]))).toBe('<pre><code>A\n- x</code></pre>');
+		expect(clean(t([['', 'a'], ['', 'b']]))).toBe('<table><tr><th><p>a</p></th></tr><tr><td><p>b</p></td></tr></table>');
+	});
+	it('a table with no content at all vanishes', () => {
+		expect(clean('<p>x</p>' + t([['-', ''], ['', '']]))).toBe('<p>x</p>');
 	});
 });
 
@@ -298,7 +315,7 @@ describe('tables', () => {
 	it('a table around the other tables: the nested one is handled on its own', () => {
 		const r = cleanWordHtml('<table><tr><td><table><tr><td>x</td></tr></table></td></tr></table>');
 		expect(r.unpackedTables).toBe(1);
-		expect(r.html).toContain('<table>');
+		expect(r.html).toBe('<table><tr><th><p>x</p></th></tr></table>');
 	});
 });
 
