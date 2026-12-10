@@ -427,8 +427,8 @@ Technical choices (Claude, 2026-12-10):
 - The matrix-settings endpoints (`hideGraded`, per-exercise `visibility`) and their UI are removed; the DB columns stay unused (no destructive migration).
 - Student app unchanged → no app release; backend + teacher web deploy only.
 
-- [ ] **T95 Backend "neu"** – migration 0016 `handins.seen_at` (existing rows = migration time); set on teacher hand-in detail; course hand-ins response: per cell `isNew` + course `newCount`; remove the matrix-settings routes. Tests (seen on open, newer hand-in is new again, archived students not counted).
-- [ ] **T96 Teacher web: three levels** – routes `abgaben/` (list, T10), `abgaben/aufgabe/[exerciseId]` (T10b; ZIP button, search, "Nur fehlende"), detail breadcrumb (T10c); prev/next in the level-2 order; sidebar "N neu"; remove matrix, hiding UI and ZIP picker; all texts de + en. Unit tests for the summary computation (counts, fully graded, groups order).
+- [ ] **T95 Backend "neu"** – migration 0016 `handins.seen_at` (existing rows = migration time); set on teacher hand-in detail; course hand-ins response: per cell `isNew` + course `newCount`. Tests (seen on open, newer hand-in is new again, archived students not counted).
+- [ ] **T96 Teacher web: three levels** – routes `abgaben/` (list, T10), `abgaben/aufgabe/[exerciseId]` (T10b; ZIP button, search, "Nur fehlende"), detail breadcrumb (T10c); prev/next in the level-2 order; sidebar "N neu"; remove matrix, hiding UI and ZIP picker, plus the matrix-settings backend routes (removed together with their UI so main never breaks); all texts de + en. Unit tests for the summary computation (counts, fully graded, groups order).
 - [ ] **T97 e2e + Chrome check** – Playwright for list → exercise → hand-in → back, "neu" cleared after opening, "Nur fehlende", ZIP button; both languages; visual check against the Figma screens.
 - [ ] **T98 Docs + deploy** – SPEC §3.7 (hand-ins), manual teacher pages, backend README (migration 0016); user deploys backend + teacher web.
 
