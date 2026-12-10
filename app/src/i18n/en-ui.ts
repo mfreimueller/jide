@@ -293,6 +293,23 @@ export const enUi: Dict<typeof deUi> = {
     emptyText: "You can add a Markdown file (.md) as the assignment. It will then be shown here.",
     pick: "Choose assignment …"
   },
+  vars: {
+    tab: "Variables",
+    calls: "Calls",
+    at: "{file}, line {line}",
+    varsIn: "Variables in",
+    object: "Object",
+    array: "Array",
+    more: "… {n} more",
+    cut: "… ({n} characters)",
+    stringLength: "{n} characters",
+    notYet: "{name} appears here once line {line} has been executed.",
+    notYetNoLine: "{name} appears here once the variable has been created.",
+    legend: "Yellow: changed since the last stop.",
+    running: "Program is running – values appear at the next stop.",
+    unavailable: "The values could not be read.",
+    none: "There are no variables here."
+  },
   console: {
     clear: "Clear"
   },

@@ -708,6 +708,8 @@
       width={layout.assignWidth}
       ontoggle={() => togglePanel("assign")}
       ondetach={canDetach ? () => detachPanel("assign") : undefined}
+      debug={run.debug}
+      onselectframe={(i) => run.debug.selectFrame(i)}
     />
     {/if}
   </div>

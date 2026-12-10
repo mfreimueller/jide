@@ -5,6 +5,8 @@
   import { backLabel, detachTip } from "../../../shared-types/panel-windows";
   import PanelButton from "./PanelButton.svelte";
   import PanelStrip from "./PanelStrip.svelte";
+  import VariablesPanel from "./VariablesPanel.svelte";
+  import type { PanelDebugState } from "../../../shared-types/panel-messages";
 
   import { formatDateTime, isPast } from "../../../shared-types/datetime";
 
@@ -21,7 +23,9 @@
     onpick,
     ondetach,
     windowed = false,
-    onback
+    onback,
+    debug,
+    onselectframe
   }: {
     markdown: string;
     deadline?: string | null;
@@ -42,7 +46,22 @@
     /** M10: shown in its own window: fills the window, no collapsing, "Zurück ins Hauptfenster" instead. */
     windowed?: boolean;
     onback?: () => void;
+    /** M23: debugger state of the run. While `active` the panel has the tabs "Angabe" | "Variablen"; absent = never. */
+    debug?: Pick<PanelDebugState, "active" | "paused" | "selectedFrame">;
+    /** A frame of the call stack was clicked (Variablen tab). */
+    onselectframe?: (index: number) => void;
   } = $props();
+  const tabbed = $derived(debug?.active === true);
+  let tab = $state<"assign" | "vars">("assign");
+  // A pause opens the Variablen tab, the end of the program goes back to the Angabe.
+  const pauseSeq = $derived(debug?.paused?.seq ?? 0);
+  $effect(() => {
+    if (pauseSeq > 0) tab = "vars";
+  });
+  $effect(() => {
+    if (!tabbed) tab = "assign";
+  });
+  const showVars = $derived(tabbed && tab === "vars");
   const empty = $derived(onpick !== undefined && markdown.trim() === "");
   const html = $derived(renderMarkdown(heading ? stripLeadingHeading(markdown, title) : markdown));
 
@@ -57,9 +76,19 @@
 {/if}
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 <aside class="assign" class:collapsed={collapsed && !windowed} class:windowed style:width={windowed ? undefined : `${width}px`} data-testid="assignment" onclick={blockLinks}>
-  <div class="head">
-    <span class="pane-title">{t("ui.assign.title")}</span>
-    {#if onpick && !empty}
+  <div class="head" class:tabbed>
+    {#if tabbed}
+      <div class="tabs" role="tablist">
+        <button class="tab" class:active={tab === "assign"} role="tab" aria-selected={tab === "assign"} onclick={() => (tab = "assign")} data-testid="tab-assign">{t("ui.assign.title")}</button>
+        <button class="tab" class:active={tab === "vars"} role="tab" aria-selected={tab === "vars"} onclick={() => (tab = "vars")} data-testid="tab-vars">
+          {t("ui.vars.tab")}{#if debug?.paused}<span class="dot" data-testid="vars-dot"></span>{/if}
+        </button>
+      </div>
+      <span class="grow"></span>
+    {:else}
+      <span class="pane-title">{t("ui.assign.title")}</span>
+    {/if}
+    {#if onpick && !empty && !showVars}
       <button class="change" onclick={onpick} data-testid="assign-change">{t("ui.assign.change")}</button>
     {/if}
     {#if windowed}
@@ -71,6 +100,9 @@
       <PanelButton icon="right" tip={t("ui.assign.collapse")} place="below-right" onclick={ontoggle} testid="assign-collapse" />
     {/if}
   </div>
+  {#if showVars && debug}
+    <div class="vars-scroll"><VariablesPanel {debug} onselect={(i) => onselectframe?.(i)} /></div>
+  {:else}
   <div class="body">
   {#if deadline}
     <div class="deadline" data-testid="deadline">
@@ -90,6 +122,7 @@
     {@html html}
   {/if}
   </div>
+  {/if}
 </aside>
 
 <style>
@@ -123,6 +156,46 @@
     display: flex;
     align-items: center;
     padding: 14px 10px 4px 20px;
+  }
+  .head.tabbed {
+    padding: 4px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tabs {
+    display: flex;
+    gap: 4px;
+  }
+  .tab {
+    font: inherit;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .tab.active {
+    background: var(--bg-subtle);
+    color: var(--text);
+    font-weight: 500;
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--dot-paused);
+  }
+  .grow {
+    flex: 1;
+  }
+  .vars-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
   }
   .head .pane-title {
     flex: 1;
