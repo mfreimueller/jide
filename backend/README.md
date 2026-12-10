@@ -57,7 +57,7 @@ docker compose up -d        # MariaDB 11 on localhost:3307 (db/user/password: ji
 
 Port 3307 avoids a clash with parsonxam's MariaDB on 3306.
 
-Migrations run when the backend starts. **Deploy note (M21): migration `0017_exercise_source` (adds `exercises.source`, MEDIUMTEXT NULL, the teacher-only Musterlösung) must have run before the new backend serves requests**, because the exercise queries select that column. It runs automatically on start; if the deploy applies migrations in a separate step, run that step first. The column is nullable, so old backend code keeps working after it.
+Migrations run when the backend starts. **Deploy note (M21): migration `0017_exercise_source` (adds `exercises.source`, MEDIUMTEXT NULL, the teacher-only Musterlösung) must have run before the new backend serves requests**, because the exercise queries select that column. It runs automatically on start; if the deploy applies migrations in a separate step, run that step first.
 
 ## Dev server
 
