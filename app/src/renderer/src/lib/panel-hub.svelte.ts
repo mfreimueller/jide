@@ -95,6 +95,7 @@ export class PanelHub {
             }
           }
         : {}),
+      debug: run.debug.snapshot(),
       assignment: { ...this.d.assignment(), canPick: this.d.canPickAssignment && exercise.scratch === true }
     };
   }
@@ -159,6 +160,15 @@ export class PanelHub {
         break;
       case "toggle-panel":
         togglePanel(m.panel);
+        break;
+      case "debug-control":
+        run.debug.control(m.op);
+        break;
+      case "debug-select-frame":
+        run.debug.selectFrame(m.index);
+        break;
+      case "debug-breakpoints":
+        // T114: store the lines like a click in this window's gutter
         break;
     }
   }

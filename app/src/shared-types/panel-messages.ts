@@ -1,4 +1,5 @@
 import type { Diagnostic, OpenedFile, OpenedImage, ReferenceStatus, TestResult } from "./api";
+import type { DebugControl, DebugFrame } from "./debug";
 import type { OutlineClass } from "./outline";
 
 /**
@@ -53,6 +54,18 @@ export interface PanelReference {
   content: string;
 }
 
+/** Debugger state (M23) for the detached Code window (debug bar, paused line) and Angabe window (Variablen tab). */
+export interface PanelDebugState {
+  /** The running program runs under the debugger. */
+  active: boolean;
+  /** Set while the program is stopped; `seq` counts the pauses of the run (a new pause = new values to compare). */
+  paused: { reason: "breakpoint" | "step"; frames: DebugFrame[]; seq: number } | null;
+  /** Index into `paused.frames` whose locals and line are shown. */
+  selectedFrame: number;
+  /** The code was edited since the debug run started. */
+  codeChanged: boolean;
+}
+
 /** Everything the detached panels show except the editor text; sent again after every change. */
 export interface PanelState {
   saveState: "saved" | "saving" | "error";
@@ -73,6 +86,7 @@ export interface PanelState {
   classes?: { classes: OutlineClass[] | null; uncompiled: string[] };
   /** Absent: this exercise has no tests. */
   tests?: PanelTestsState;
+  debug: PanelDebugState;
   assignment: {
     markdown: string;
     deadline: string | null;
@@ -120,5 +134,11 @@ export type WindowMessage =
   /** Local echo of what was typed into a detached Konsole, so the owner's console has it too. */
   | { kind: "console-op"; op: ConsoleOp }
   | { kind: "pick-assignment" }
+  /** Debug bar / shortcuts in a detached window (M23). */
+  | { kind: "debug-control"; op: DebugControl }
+  /** A frame of the call stack was clicked in a detached Variablen tab. */
+  | { kind: "debug-select-frame"; index: number }
+  /** Breakpoints of one file changed in the detached Code window (owner stores them, T114). */
+  | { kind: "debug-breakpoints"; path: string; lines: number[] }
   /** Alt+1/2/3 typed in a detached window toggles the panel in the main window. */
   | { kind: "toggle-panel"; panel: "files" | "assign" | "bottom" };
