@@ -3,7 +3,7 @@
 Debugger of M23 (SPEC §3.2a). A **separate JVM** (JDI, module `jdk.jdi`) that attaches to the student's program over JDWP on `127.0.0.1` and is driven by the Electron main process with JSON lines. Java 25, no third-party runtime dependencies. The program's stdin/stdout/stderr never go through the agent.
 
 ```
-mvn -q -B verify          # or: npm run build -w debug-agent / npm test -w debug-agent  (once T113 adds the workspace)
+mvn -q -B verify          # or: npm run build -w debug-agent / npm test -w debug-agent 
 ```
 
 Result: `target/debug-agent.jar` (runnable). Tests start a real agent and a real child JVM (`javac -g --release 25` fixtures); they need a JDK with `jdk.jdi`.
@@ -46,7 +46,7 @@ Error texts are English diagnostics; the app maps or shows them as it sees fit.
 
 `breakpoints` replaces the whole set of that file (`lines: []` clears it). It works before the class is loaded (the agent watches class preparation). One entry per requested line, in request order:
 
-- `state: "verified"`: set; `effective` is the line the breakpoint stops at. A line without code is mapped to the next line with code **in the same method** (a comment between statements); a line outside any method body (class header, blank line between methods, closing brace of a method) cannot be mapped and stays `pending`. A line with code in several methods (a lambda on the same line) gets a breakpoint in each.
+- `state: "verified"`: set; `effective` is the line the breakpoint stops at. A line without code is mapped to the next line with code at or after it: the smallest such line over all loaded classes of that file (a comment between or before statements, a blank line between methods, a class header or a closing brace map to the next executable line, also in another method). If there is none (behind the last line with code), or the next code line is a hidden harness line, it stays `pending` (a class loaded later may still provide one). A line with code in several methods (a lambda on the same line) gets a breakpoint in each.
 - `state: "pending"`: no loaded class has code there (yet); `effective` is `null`. When a class is prepared later and the line resolves, an event is sent: `{"event":"breakpoint","file":"Summe.java","line":8,"effective":9,"state":"verified"}`. Lines that never resolve stay pending without further events.
 - `state: "ignored"`: hidden harness line, or `file` is not one of the `sources`; `effective` is `null`; no breakpoint exists.
 

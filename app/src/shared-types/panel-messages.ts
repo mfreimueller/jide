@@ -10,6 +10,8 @@ import type { OutlineClass } from "./outline";
 export type ConsoleOp =
   | { op: "system"; text: string }
   | { op: "error"; text: string }
+  /** Yellow note of the app, e.g. the debugger could not start. */
+  | { op: "warning"; text: string }
   /**
    * Grey `▶` line of an object bench action, left open: without program output the following `result`
    * is appended to the same line; output starts on a new line.

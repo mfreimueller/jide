@@ -1,5 +1,7 @@
 import type { Lang } from "@jide/shared/i18n";
 import type { BenchApi } from "./bench";
+import type { DebugApi } from "./debug";
+import type { ConsoleOp } from "./panel-messages";
 import type { GradeLineComment, GradeSymbol } from "./grade";
 import type { ClassPositions } from "./class-positions";
 import type { OutlineClass } from "./outline";
@@ -213,7 +215,8 @@ export type CompileResult =
  */
 export type RunStartResult =
   | { ok: true; started: false; diagnostics: Diagnostic[] }
-  | { ok: true; started: true; runId: number; diagnostics: Diagnostic[] }
+  /** `debug`: the program runs under the debugger (breakpoints existed and the debugger could start); see `DebugEvent`. */
+  | { ok: true; started: true; runId: number; debug: boolean; diagnostics: Diagnostic[] }
   | { ok: false; message: string };
 
 export type RunEndReason = "exited" | "stopped" | "output-limit" | "failed";
@@ -221,6 +224,8 @@ export type RunEndReason = "exited" | "stopped" | "output-limit" | "failed";
 /** Events of the one running program, in order. Output is batched (~16 ms) by the main process. */
 export type RunEvent =
   | { runId: number; kind: "started" }
+  /** Konsole lines written by the app before the program's output (e.g. the debugger could not start); applied like bench console ops. */
+  | { runId: number; kind: "console"; ops: ConsoleOp[] }
   | { runId: number; kind: "output"; chunks: { stream: "stdout" | "stderr"; text: string }[] }
   | { runId: number; kind: "ended"; reason: RunEndReason; code: number | null; message?: string };
 
@@ -427,6 +432,8 @@ export interface JideApi {
   onRunEvent: (handler: (e: RunEvent) => void) => () => void;
   /** Object bench (M15): objects of the student's classes in a separate JVM. */
   bench: BenchApi;
+  /** Debugger (M23): breakpoints, stepping, variables of a program started with Ausführen. */
+  debug: DebugApi;
   /**
    * Registers the handler that main calls before the window closes.
    * The window stays open until the returned promise has settled.

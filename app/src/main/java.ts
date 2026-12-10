@@ -30,6 +30,15 @@ export function helperJarPath(): string {
   return resolve(app.getAppPath(), "..", "java-helper", "target", "java-helper.jar");
 }
 
+/** Packaged: the jar from extraResources. Dev: the jar built by debug-agent (debugger, M23). */
+export function debugAgentJarPath(): string {
+  if (app.isPackaged) return join(process.resourcesPath, "debug-agent.jar");
+  // Unpackaged only (e2e): a test can point at a missing jar to see the fallback.
+  const override = process.env["JIDE_DEBUG_AGENT_JAR"];
+  if (override) return override;
+  return resolve(app.getAppPath(), "..", "debug-agent", "target", "debug-agent.jar");
+}
+
 /** Packaged: the jar from extraResources. Dev: the jar built by bench-agent (object bench, M15). */
 export function benchAgentJarPath(): string {
   if (app.isPackaged) return join(process.resourcesPath, "bench-agent.jar");

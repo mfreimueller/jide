@@ -254,14 +254,40 @@ class DebugAgentTest {
         s.ok("start");
         Map<String, Object> p = s.paused();
         assertEquals(9, line(p));
-        // a line outside any method (class declaration line) stays pending
+        // the closing brace of a method maps to the next line with code (first statement of main)
         Map<String, Object> r = s.bp("Calc.java", 5, 9);
         List<?> entries = (List<?>) r.get("breakpoints");
-        assertEquals("pending", ((Map<?, ?>) entries.get(0)).get("state"));
+        assertEquals("verified", ((Map<?, ?>) entries.get(0)).get("state"));
+        assertEquals(7, ((Number) ((Map<?, ?>) entries.get(0)).get("effective")).intValue());
         assertEquals("verified", ((Map<?, ?>) entries.get(1)).get("state"));
         s.ok("continue");
         s.event("resumed");
         // line 9 is behind us now: ends
+        s.event("exited");
+    }
+
+    @Test
+    void commentBeforeFirstStatementAndBlankLineBetweenMethodsMapToNextCode() throws Exception {
+        compile(Map.of("Gap.java", Fixtures.GAP));
+        Session s = new Session("Gap");
+        s.init("Gap.java", null);
+        s.launch();
+        Map<String, Object> r = s.bp("Gap.java", 3, 6, 13);
+        List<?> entries = (List<?>) r.get("breakpoints");
+        // the class is not loaded yet: all three are pending until it is
+        for (Object e : entries) assertEquals("pending", ((Map<?, ?>) e).get("state"));
+        s.ok("start");
+        Map<String, Object> p = s.paused();
+        assertEquals(4, line(p));
+        // resolved when the class loaded: comment line -> 4, blank line between methods -> 8, behind the code: never
+        Map<Integer, Integer> eff = new java.util.HashMap<>();
+        for (Map<String, Object> b : s.bpEvents) eff.put(((Number) b.get("line")).intValue(), ((Number) b.get("effective")).intValue());
+        assertEquals(Map.of(3, 4, 6, 8), eff);
+        s.ok("continue");
+        s.event("resumed");
+        assertEquals(8, line(s.paused()));
+        s.ok("continue");
+        s.event("resumed");
         s.event("exited");
     }
 

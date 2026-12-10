@@ -22,6 +22,23 @@ final class Fixtures {
             }
             """;
 
+    /** Comment before the first statement, blank line between methods. */
+    static final String GAP = """
+            public class Gap {
+                static int one() {
+                    // first comment
+                    return 1;
+                }
+
+                static int two() {
+                    return 2;
+                }
+                public static void main(String[] args) {
+                    System.out.println(one() + two());
+                }
+            }
+            """;
+
     /** Objects, arrays, strings, null, boxed values. */
     static final String VARS = """
             public class Vars {

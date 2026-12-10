@@ -131,6 +131,14 @@ const api: JideApi = {
     getState: () => ipcRenderer.invoke("jide:bench-state"),
     onEvent: (handler) => subscribe("jide:bench-event", handler)
   },
+  debug: {
+    breakpointsGet: (exerciseId) => ipcRenderer.invoke("jide:debug-breakpoints-get", exerciseId),
+    breakpointsSet: (exerciseId, file, lines) => ipcRenderer.invoke("jide:debug-breakpoints-set", exerciseId, file, lines),
+    control: (op) => ipcRenderer.send("jide:debug-control", op),
+    variables: (frame) => ipcRenderer.invoke("jide:debug-variables", frame),
+    expand: (ref, offset) => ipcRenderer.invoke("jide:debug-expand", ref, offset),
+    onEvent: (handler) => subscribe("jide:debug-event", handler)
+  },
   onFlushRequest: (handler) => {
     ipcRenderer.on("jide:flush-request", () => {
       void handler()

@@ -96,6 +96,8 @@ export class RunController {
       this.console.focus();
     } else if (e.kind === "output") {
       for (const c of e.chunks) this.console.writeOutput(c.stream, c.text);
+    } else if (e.kind === "console") {
+      this.console.writeOps(e.ops); // notes of the app, e.g. the debugger could not start (M23)
     } else {
       this.console.setRunning(false);
       if (e.reason === "failed") this.console.writeError(e.message ?? t("ui.run.startFailed"));

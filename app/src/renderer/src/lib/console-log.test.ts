@@ -12,6 +12,14 @@ describe("appendConsoleLog", () => {
     expect(size).toBe(6);
   });
 
+  it("keeps a warning op like a system line, so a new Konsole window replays it", () => {
+    const log: ConsoleOp[] = [];
+    let size = appendConsoleLog(log, { op: "warning", text: "⚠ Debugger" }, 0);
+    size = appendConsoleLog(log, { op: "system", text: "(Grund)" }, size);
+    expect(log.map((o) => o.op)).toEqual(["warning", "system"]);
+    expect(size).toBe("⚠ Debugger".length + "(Grund)".length);
+  });
+
   it("a clear forgets the history before it", () => {
     const log: ConsoleOp[] = [];
     let size = appendConsoleLog(log, { op: "output", stream: "stdout", text: "alt" }, 0);

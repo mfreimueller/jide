@@ -476,17 +476,22 @@ final class Debugger {
                 entries.add(entry(line, null, "ignored"));
                 continue;
             }
+            // The line with code the breakpoint stops at: the requested line, otherwise the smallest line after it
+            // that has code in any loaded class of this file. A harness line does not count as code.
             Integer eff = null;
             for (ReferenceType rt : classes) {
                 Integer e = mapLine(rt, line);
-                if (e == null || isHidden(file, e)) continue;
-                if (eff == null) eff = e;
+                if (e != null && (eff == null || e < eff)) eff = e;
+            }
+            if (eff != null && isHidden(file, eff)) eff = null;
+            for (ReferenceType rt : classes) {
+                if (eff == null) break;
                 try {
                     // one breakpoint per method that has code on the line (lambdas share their line with the enclosing method)
                     Set<Method> methods = new HashSet<>();
-                    for (Location loc : rt.locationsOfLine(e)) {
+                    for (Location loc : rt.locationsOfLine(eff)) {
                         if (!methods.add(loc.method())) continue;
-                        if (!seen.add(rt.name() + "#" + loc.method().name() + loc.method().signature() + "@" + e)) continue;
+                        if (!seen.add(rt.name() + "#" + loc.method().name() + loc.method().signature() + "@" + eff)) continue;
                         BreakpointRequest br = erm.createBreakpointRequest(loc);
                         br.setSuspendPolicy(EventRequest.SUSPEND_ALL);
                         br.enable();
@@ -503,7 +508,7 @@ final class Debugger {
         return entries;
     }
 
-    /** The line with code that a breakpoint on {@code line} stops at in this class, or null. */
+    /** The line with code that a breakpoint on {@code line} stops at in this class (the line itself or the next one with code in any method), or null. */
     private static Integer mapLine(ReferenceType rt, int line) {
         try {
             if (!rt.locationsOfLine(line).isEmpty()) return line;
@@ -511,16 +516,10 @@ final class Debugger {
             for (Method m : rt.methods()) {
                 List<Location> locs = m.allLineLocations();
                 if (locs.isEmpty()) continue;
-                int min = Integer.MAX_VALUE;
-                int max = Integer.MIN_VALUE;
-                Integer next = null;
                 for (Location l : locs) {
                     int n = l.lineNumber();
-                    min = Math.min(min, n);
-                    max = Math.max(max, n);
-                    if (n > line && (next == null || n < next)) next = n;
+                    if (n > line && (best == null || n < best)) best = n;
                 }
-                if (line >= min && line <= max && next != null && (best == null || next < best)) best = next;
             }
             return best;
         } catch (AbsentInformationException | RuntimeException e) {
