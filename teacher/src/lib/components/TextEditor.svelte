@@ -107,22 +107,24 @@
 
 	{#if mode === 'edit'}
 		<div class="toolbar" role="toolbar" aria-label={t('editor.toolbar')}>
-			<select aria-label={t('editor.block')} value={blockValue} disabled={!editor} onchange={setBlock}>
-				<option value="p">{t('editor.paragraph')}</option>
-				<option value="h1">{t('editor.h1')}</option>
-				<option value="h2">{t('editor.h2')}</option>
-				<option value="h3">{t('editor.h3')}</option>
-			</select>
+			<span class="select-wrap">
+				<select aria-label={t('editor.block')} value={blockValue} disabled={!editor} onchange={setBlock}>
+					<option value="p">{t('editor.paragraph')}</option>
+					<option value="h1">{t('editor.h1')}</option>
+					<option value="h2">{t('editor.h2')}</option>
+					<option value="h3">{t('editor.h3')}</option>
+				</select>
+			</span>
 			<span class="sep" aria-hidden="true"></span>
 			<button type="button" class="tb bold" title={t('editor.bold')} aria-label={t('editor.bold')} aria-pressed={active('bold')} disabled={!editor} onclick={() => editor?.chain().focus().toggleBold().run()}>B</button>
 			<button type="button" class="tb italic" title={t('editor.italic')} aria-label={t('editor.italic')} aria-pressed={active('italic')} disabled={!editor} onclick={() => editor?.chain().focus().toggleItalic().run()}>I</button>
 			<button type="button" class="tb mono" title={t('editor.code')} aria-label={t('editor.code')} aria-pressed={active('code')} disabled={!editor} onclick={() => editor?.chain().focus().toggleCode().run()}>&lt;/&gt;</button>
 			<span class="sep" aria-hidden="true"></span>
-			<button type="button" class="tb" title={t('editor.bullets')} aria-label={t('editor.bullets')} aria-pressed={active('bulletList')} disabled={!editor} onclick={() => editor?.chain().focus().toggleBulletList().run()}>• ≡</button>
-			<button type="button" class="tb" title={t('editor.numbers')} aria-label={t('editor.numbers')} aria-pressed={active('orderedList')} disabled={!editor} onclick={() => editor?.chain().focus().toggleOrderedList().run()}>1. ≡</button>
-			<button type="button" class="tb mono" title={t('editor.codeBlock')} aria-label={t('editor.codeBlock')} aria-pressed={active('codeBlock')} disabled={!editor} onclick={() => editor?.chain().focus().toggleCodeBlock().run()}>{'{ }'}</button>
-			<button type="button" class="tb" title={t('editor.table')} aria-label={t('editor.table')} aria-pressed={inTable} disabled={!editor || inTable} onclick={() => editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}>▦</button>
-			<button type="button" class="tb" title={t('editor.link')} aria-label={t('editor.link')} aria-pressed={active('link')} disabled={!editor} onclick={openLink}>🔗</button>
+			<button type="button" class="tb" title={t('editor.bullets')} aria-label={t('editor.bullets')} aria-pressed={active('bulletList')} disabled={!editor} onclick={() => editor?.chain().focus().toggleBulletList().run()}>• {t('editor.tbBullets')}</button>
+			<button type="button" class="tb" title={t('editor.numbers')} aria-label={t('editor.numbers')} aria-pressed={active('orderedList')} disabled={!editor} onclick={() => editor?.chain().focus().toggleOrderedList().run()}>{t('editor.tbNumbers')}</button>
+			<button type="button" class="tb" title={t('editor.codeBlock')} aria-label={t('editor.codeBlock')} aria-pressed={active('codeBlock')} disabled={!editor} onclick={() => editor?.chain().focus().toggleCodeBlock().run()}>{t('editor.tbCodeBlock')}</button>
+			<button type="button" class="tb" title={t('editor.table')} aria-label={t('editor.table')} aria-pressed={inTable} disabled={!editor || inTable} onclick={() => editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}>{t('editor.tbTable')}</button>
+			<button type="button" class="tb" title={t('editor.link')} aria-label={t('editor.link')} aria-pressed={active('link')} disabled={!editor} onclick={openLink}>🔗 {t('editor.tbLink')}</button>
 			{#if inTable}
 				<span class="sep" aria-hidden="true"></span>
 				<button type="button" class="tb wide" onclick={() => editor?.chain().focus().addRowAfter().run()}>{t('editor.addRow')}</button>
@@ -200,9 +202,36 @@
 		border-bottom: 1px solid var(--border);
 		background: var(--surface-head);
 	}
+	/* Styled select as in the design: small bordered field with its own caret, not the native control. */
+	.select-wrap {
+		position: relative;
+		display: inline-flex;
+	}
+	.select-wrap::after {
+		content: '▾';
+		position: absolute;
+		top: 50%;
+		right: 8px;
+		transform: translateY(-50%);
+		color: var(--text-muted);
+		font-size: 11px;
+		pointer-events: none;
+	}
 	.toolbar select {
 		height: 28px;
+		padding: 0 24px 0 10px;
+		border: 1px solid var(--border-strong);
+		border-radius: 6px;
+		background: var(--surface);
+		color: var(--text-body);
 		font-size: 13px;
+		font-weight: 500;
+		cursor: pointer;
+		appearance: none;
+	}
+	.toolbar select:disabled {
+		opacity: 0.5;
+		cursor: not-allowed;
 	}
 	.sep {
 		width: 1px;

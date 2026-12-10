@@ -27,24 +27,34 @@
 		{:else if crumb}
 			{#if crumbHref}<a class="crumb" href={crumbHref}>{crumb}</a>{:else}<span class="crumb">{crumb}</span>{/if}
 		{/if}
-		<h1>{title}</h1>
+		<div class="title-row">
+			<h1>{title}</h1>
+			{#if badge}<span class="badge">{@render badge()}</span>{/if}
+		</div>
 		{#if sub}<div class="sub">{@render sub()}</div>{/if}
 	</div>
-	{#if badge}<span class="badge">{@render badge()}</span>{/if}
-	<span class="spacer"></span>
 	{#if actions}<div class="actions">{@render actions()}</div>{/if}
 </header>
 
 <style>
 	header {
 		display: flex;
-		align-items: flex-end;
+		align-items: flex-start;
 		gap: 14px;
 		padding: 26px 36px 18px;
 	}
+	/* Takes the free width (a long meta line wraps here) so the buttons stay top right. */
 	.titles {
 		display: flex;
+		flex: 1;
+		min-width: 0;
 		flex-direction: column;
+	}
+	.title-row {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		column-gap: 12px;
 	}
 	.trail {
 		display: flex;
@@ -81,11 +91,11 @@
 		font-size: 13px;
 		color: var(--text-faint);
 	}
-	.badge {
-		margin-bottom: 4px;
-	}
 	.actions {
 		display: flex;
+		flex-shrink: 0;
+		/* level with the title row, below the breadcrumb */
+		margin-top: 18px;
 		gap: 10px;
 		align-items: center;
 	}

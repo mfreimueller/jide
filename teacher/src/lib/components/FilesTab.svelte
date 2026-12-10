@@ -299,8 +299,17 @@
 
 			{#if file}
 				<div class="opts">
-					<label class="check">
-						<input type="checkbox" checked={draft.mainFile === file.path} disabled={draft.mainFile === file.path} onchange={() => setMainFile(draft, file.path)} />
+					<!-- The main file stays checked (blue) and cannot be unchecked: there is always exactly one; pick another file to switch. -->
+					<label class="check" title={draft.mainFile === file.path ? t('editor.mainFileFixed') : undefined}>
+						<input
+							type="checkbox"
+							checked={draft.mainFile === file.path}
+							aria-disabled={draft.mainFile === file.path ? 'true' : undefined}
+							onclick={(e) => {
+								if (draft.mainFile === file.path) e.preventDefault();
+							}}
+							onchange={() => setMainFile(draft, file.path)}
+						/>
 						{t('editor.mainFile')}
 					</label>
 					<label class="check"><input type="checkbox" bind:checked={file.editable} />{t('editor.studentsMayEdit')}</label>

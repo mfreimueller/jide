@@ -199,16 +199,16 @@
 							<textarea id="tc-{key}-out" class="mono" rows="4" bind:value={g.expected} spellcheck="false" aria-invalid={errors(i, 'expected').length > 0 ? 'true' : undefined} aria-describedby="tc-{key}-out-err"></textarea>
 							{#each errors(i, 'expected') as m}<p class="error" id="tc-{key}-out-err" role="alert">{m}</p>{/each}
 						</div>
+						<div class="field match">
+							<label for="tc-{key}-match">{t('testsEd.matchLabel')}</label>
+							<select id="tc-{key}-match" bind:value={g.match}>
+								{#each MATCH_MODES as m (m)}<option value={m}>{matchLabel(m)}</option>{/each}
+							</select>
+							<p class="hint">{matchHelp(g.match)}</p>
+							<p class="hint">{t('testsEd.helpOthers', { list: otherModes(g.match) })}</p>
+							{@render timeField(g, key, i, true)}
+						</div>
 					</div>
-					<div class="field match">
-						<label for="tc-{key}-match">{t('testsEd.matchLabel')}</label>
-						<select id="tc-{key}-match" bind:value={g.match}>
-							{#each MATCH_MODES as m (m)}<option value={m}>{matchLabel(m)}</option>{/each}
-						</select>
-						<p class="hint">{matchHelp(g.match)}</p>
-						<p class="hint">{t('testsEd.helpOthers', { list: otherModes(g.match) })}</p>
-					</div>
-					{@render timeField(g, key, i, true)}
 				{:else}
 					<InlineCode
 						value={g.code}
@@ -407,6 +407,7 @@
 		font-size: 13px;
 	}
 	.body {
+		container-type: inline-size;
 		display: flex;
 		flex-direction: column;
 		gap: 10px;
@@ -445,10 +446,17 @@
 	.note {
 		margin-top: 2px;
 	}
+	/* Eingabe | Erwartete Ausgabe | Vergleich; stacked when the card is narrow. */
 	.cols {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 16px;
+		align-items: start;
+	}
+	@container (max-width: 700px) {
+		.cols {
+			grid-template-columns: minmax(0, 1fr);
+		}
 	}
 	.field {
 		display: flex;
@@ -471,8 +479,8 @@
 		resize: vertical;
 	}
 	select {
-		align-self: flex-start;
-		min-width: 320px;
+		align-self: stretch;
+		min-width: 0;
 		height: 36px;
 		padding: 0 10px;
 		border: 1.5px solid var(--border-strong);

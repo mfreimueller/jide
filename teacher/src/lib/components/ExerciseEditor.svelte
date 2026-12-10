@@ -1,6 +1,7 @@
 <!-- Exercise editor shell (M21 / T101): header, tabs, tab "Aufgabe", save with the hand-in warning, unsaved-changes guard.
      Tab "Dateien" is FilesTab (T102), tab "Tests" is TestsTab (T103). -->
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { api, download } from '#lib/api.js';
 	import Button from '#lib/components/Button.svelte';
@@ -74,6 +75,7 @@
 
 	// ---- fields ----
 	let slugError = $state<string | null>(null);
+	let titleError = $state<string | null>(null);
 	// Until the first save the generated starter file (and mainFile) follows the Kurzname.
 	/* svelte-ignore state_referenced_locally */
 	let lastSlug = initial.id;
@@ -83,6 +85,8 @@
 		if (isNew) followKurzname(draft, old);
 	}
 	function onTitle() {
+		if (titleError) saveError = null; // the banner belonged to this error
+		titleError = null;
 		if (!isNew) return;
 		draft.id = slugFollowingTitle(draft.title, draft.id, slugTouched);
 		syncStarterFile();
@@ -104,6 +108,15 @@
 
 	async function requestSave() {
 		saveError = null;
+		// Same rule as the backend (title required), but with the message at the field instead of a raw yaml error.
+		if (draft.title.trim() === '') {
+			titleError = t('editor.titleEmpty');
+			saveError = titleError;
+			tab = 'text';
+			await tick();
+			document.getElementById('ed-title')?.focus();
+			return;
+		}
 		if (isNew) {
 			const p = slugProblem(draft.id);
 			slugError = p ? slugMessage(p) : null;
@@ -211,7 +224,9 @@
 		<span title={isNew ? undefined : dirty ? t('editor.exportDirty') : undefined}>
 			<Button loading={exporting} disabled={isNew} onclick={exportZip}>{t('editor.export')}</Button>
 		</span>
-		<Button variant="primary" loading={saving} onclick={requestSave}>{t('editor.save')}</Button>
+		<span title={dirty ? undefined : t('editor.saveNoChanges')}>
+			<Button variant="primary" loading={saving} disabled={!dirty} onclick={requestSave}>{t('editor.save')}</Button>
+		</span>
 	{/snippet}
 </PageHeader>
 
@@ -232,7 +247,16 @@
 			<h2 class="card-title">{t('editor.general')}</h2>
 			<div class="field">
 				<label for="ed-title">{t('editor.fieldTitle')}</label>
-				<input id="ed-title" type="text" bind:value={draft.title} oninput={onTitle} autocomplete="off" />
+				<input
+					id="ed-title"
+					type="text"
+					bind:value={draft.title}
+					oninput={onTitle}
+					autocomplete="off"
+					aria-invalid={titleError ? 'true' : undefined}
+					aria-describedby={titleError ? 'ed-title-err' : undefined}
+				/>
+				{#if titleError}<p id="ed-title-err" class="error" role="alert">{titleError}</p>{/if}
 			</div>
 			<div class="field">
 				<label for="ed-slug">{t('editor.fieldSlug')}</label>
