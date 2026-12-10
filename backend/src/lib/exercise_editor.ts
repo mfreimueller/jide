@@ -85,6 +85,7 @@ export async function documentFromStored(zip: Uint8Array, source: string | null)
     tests: testsToEditor(ex.tests ?? []),
     hasSolution: source !== null,
     preserved: [...files.keys()].filter((p) => !managed.has(p)).sort(),
+    harnessFile: ex.harness?.appendTo ?? null,
   };
 }
 

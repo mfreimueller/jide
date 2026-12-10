@@ -15,7 +15,7 @@ Teacher routes need the teacher `Bearer` token, student routes the student code.
 | GET | `/api/teacher/exercises` | list: `id, title, version, uploadedAt, size` |
 | POST | `/api/teacher/exercises` | upload (see below); 201 new, 200 replaced; body `{ exercise, replaced }` |
 | GET | `/api/teacher/exercises/:id` | one exercise |
-| GET | `/api/teacher/exercises/:id/editor` | editor document (`EditorDocument` from `@jide/shared`, files with `//@solution` markers if a Musterlösung is stored) plus `hasSolution` and `preserved` (zip paths the editor keeps untouched) |
+| GET | `/api/teacher/exercises/:id/editor` | editor document (`EditorDocument` from `@jide/shared`, files with `//@solution` markers if a Musterlösung is stored) plus `hasSolution`, `preserved` (zip paths the editor keeps untouched) and `harnessFile` (`harness.appendTo` of the stored yaml or `null`; the editor must not rename or delete that file) |
 | POST | `/api/teacher/exercises/editor` | create from an editor document (JSON, 3 MB limit); 201 `{ exercise, replaced: false }`; 409 `EXERCISE_EXISTS` if the teacher already has that id |
 | PUT | `/api/teacher/exercises/:id/editor` | update from an editor document; `id` in the body must equal `:id` (400); unlocks, deadlines and groups stay; 404 for another teacher's exercise |
 | GET | `/api/teacher/exercises/:id/package` | ZIP export (`application/zip`, attachment `<id>.zip`): the stored student package, never the Musterlösung |

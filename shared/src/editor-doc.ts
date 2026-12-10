@@ -28,4 +28,6 @@ export interface EditorDocumentResponse extends EditorDocument {
   hasSolution: boolean;
   /** Paths (relative to the exercise folder) of zip entries the editor does not manage and keeps on save. */
   preserved: string[];
+  /** `harness.appendTo` of the stored exercise.yaml (a Java file of `files`), null without harness. The editor must not rename or delete it. */
+  harnessFile: string | null;
 }

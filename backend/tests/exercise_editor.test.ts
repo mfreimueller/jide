@@ -138,6 +138,7 @@ describe('round trip', () => {
     const doc = await getDoc(anna, 'summe');
     expect(doc.hasSolution).toBe(false);
     expect(doc.preserved).toEqual([]);
+    expect(doc.harnessFile).toBeNull();
   });
 });
 
@@ -296,6 +297,11 @@ describe('preserved entries and yaml', () => {
   it('lists the entries the editor does not manage', async () => {
     const doc = await getDoc(anna, 'fancy');
     expect(doc.preserved).toEqual(['files/Unlisted.txt', 'harness/Harness.java', 'resources/data.bin']);
+  });
+
+  it('reports harness.appendTo as harnessFile', async () => {
+    const doc = await getDoc(anna, 'fancy');
+    expect(doc.harnessFile).toBe('Main.java');
   });
 
   it('keeps preserved entries byte for byte, unknown yaml keys and the harness; a removed file disappears', async () => {
