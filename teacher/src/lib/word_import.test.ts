@@ -91,7 +91,8 @@ describe('fixtures through the whole pipeline (Word file → HTML → cleanup �
 		expect(md).toContain('Refe-renz');
 		expect(md).toContain('set/get-Methoden');
 		// the simple table stays a table (first row → header row)
-		expect(md).toContain('| -   | **bankAccounts** | HashMap &lt;Integer, BankAccount&gt; |');
+		expect(md).toMatch(/^\| +\| \*\*bankAccounts\*\* +\| HashMap &lt;Integer, BankAccount&gt; +\|$/m); // the lone "-" cells are gone
+		expect(md).not.toMatch(/^-\s*$/m);
 		expect(md).toContain('| --- |');
 		// Courier New IDs inside a sentence → inline code, not a code block
 		expect(md).toContain('customerId: `„HAM100000“`');
@@ -106,9 +107,10 @@ describe('fixtures through the whole pipeline (Word file → HTML → cleanup �
 		const r = await fromDocx('rechteck-gekuerzt.docx');
 		const md = r.markdown;
 		expect(r.droppedImages).toBe(0);
-		expect(r.unpackedTables).toBe(1); // the UML box
+		expect(r.unpackedTables).toBe(0); // the UML box is a code block, not an unpacked table
+		expect(r.codeBlocks).toBe(1);
 		expect(md).not.toMatch(/\t/);
-		expect(md).not.toMatch(/\S {2,}\S/);
+		expect(md.replace(/```[\s\S]*?```/g, '')).not.toMatch(/\S {2,}\S/); // (the UML code block keeps its spacing)
 		// "Hinweise: <br>•Der Konstruktor …": split at the line break into a paragraph and a list
 		expect(md).toContain('- Der Konstruktor soll die *set*-Methoden verwenden\n- *printInfo()* soll alle Informationen');
 		expect(md).not.toContain('•Der');
@@ -116,16 +118,10 @@ describe('fixtures through the whole pipeline (Word file → HTML → cleanup �
 		// links kept; wrapped continuation lines stay in the same list item
 		expect(md).toContain('[http://de.wikibooks.org/wiki/Java\\_Standard:\\_Primitive\\_Datentypen](http://de.wikibooks.org/wiki/Java_Standard:_Primitive_Datentypen)');
 		expect(md).toMatch(/- einen Überblick der einfachen Datentypen von Java findet Ihr auf:  \n\[http/);
-		// UML lines stay lines (hard breaks) in unpacked cells
-		expect(md).toContain('- laenge : int  \n- breite : int');
-	});
-});
-
-describe('known editor limitation (not caused by the import)', () => {
-	it('@tiptap/markdown does not escape a paragraph that starts with "+ " / "- " / "1. ": it reads back as a list', () => {
-		// UML lines such as "+ getLaenge() : int" stay paragraphs in the editor but are written unescaped
-		expect(toMarkdown('<p>+ getLaenge() : int</p>')).toBe('+ getLaenge() : int');
-		expect(toMarkdown('<p>- laenge : int<br>- breite : int</p>')).toBe('- laenge : int  \n- breite : int');
+		// the UML box: one fence without a language, class name first, spacing inside the line kept
+		expect(md).toContain('```\nRechteck\n- laenge : int\n- breite : int\n+ Rechteck()   ');
+		expect(md).toContain('+ printInfo()\n```');
+		expect(md).not.toContain('```java');
 	});
 });
 
@@ -153,7 +149,7 @@ describe('typed bullets', () => {
 		expect(clean('<p>- a</p><p>Text</p><p>- b</p>')).toBe('<ul><li>a</li></ul><p>Text</p><ul><li>b</li></ul>');
 	});
 	it('negative: a) / 1. / 1) stay text, a hyphen or o without whitespace is a word', () => {
-		for (const t of ['a) Eins', '1. Eins', '1) Eins', '-5 Grad', 'oder so', 'o', '- ', 'Ofen']) {
+		for (const t of ['a) Eins', '1. Eins', '1) Eins', '-5 Grad', 'oder so', 'Ofen', 'o-ring']) {
 			expect(clean(`<p>${t}</p>`)).toBe(`<p>${t.trim()}</p>`);
 		}
 	});
@@ -163,6 +159,45 @@ describe('typed bullets', () => {
 	it('unpacked table cells only treat unambiguous bullet characters as bullets (UML "- name : int" stays)', () => {
 		const html = '<table><tr><td colspan="2"><p>- laenge : int<br>- breite : int</p><p>• Punkt</p></td></tr></table>';
 		expect(clean(html)).toBe('<p>- laenge : int<br>- breite : int</p><ul><li>Punkt</li></ul>');
+	});
+});
+
+describe('lines that are only a bullet character', () => {
+	it('are dropped: whole paragraphs, <br>-separated lines, Symbol-font bullets', () => {
+		expect(clean('<p>-</p><p>o</p><p>•</p><p>·</p><p>▪</p><p>\uF0B7</p><p>–</p><p> \t- </p><p>A</p>')).toBe('<p>A</p>');
+		expect(clean('<p>-<br>x<br>-<br>y<br>-</p>')).toBe('<p>x<br>y</p>');
+	});
+	it('a bullet with text, or a word that merely starts with the letter, stays', () => {
+		expect(clean('<p>o-ring</p><p>ok</p>')).toBe('<p>o-ring</p><p>ok</p>');
+	});
+});
+
+describe('UML boxes', () => {
+	const box = '<table><tr><td><p>Rechteck </p></td></tr><tr><td><p>- laenge : int <br>- breite : int</p></td></tr><tr><td><p>+ Rechteck()   // Standard</p><p>+ get() : int</p></td></tr></table>';
+	it('a one-column table with members (+ - #) becomes ONE code block without language, lines in reading order', () => {
+		const r = cleanWordHtml(box);
+		expect(r.html).toBe('<pre><code>Rechteck\n- laenge : int\n- breite : int\n+ Rechteck()   // Standard\n+ get() : int</code></pre>');
+		expect(r.codeBlocks).toBe(1);
+		expect(r.unpackedTables).toBe(0);
+	});
+	it('the editor writes a fence without a language and reads it back unchanged', () => {
+		const md = toMarkdown(clean(box));
+		expect(md).toBe('```\nRechteck\n- laenge : int\n- breite : int\n+ Rechteck()   // Standard\n+ get() : int\n```');
+		const editor = new Editor({ element: document.createElement('div'), extensions: editorExtensions(), content: md, contentType: 'markdown' });
+		expect(editor.getMarkdown().trim()).toBe(md);
+		expect(editor.getJSON().content?.[0]).toMatchObject({ type: 'codeBlock', attrs: { language: null } });
+		editor.destroy();
+	});
+	it('# members count too; two boxes in a row stay two blocks; a Java block next to a box is not merged', () => {
+		const b2 = '<table><tr><td>A</td></tr><tr><td># x</td></tr></table>';
+		expect(clean(b2 + b2)).toBe('<pre><code>A\n# x</code></pre><pre><code>A\n# x</code></pre>');
+		expect(clean('<pre>int a;</pre>' + b2)).toBe('<pre><code class="language-java">int a;</code></pre><pre><code>A\n# x</code></pre>');
+	});
+	it('negative: other one-column tables are unpacked as before', () => {
+		// a member line without + - #, no member line at all, two columns
+		expect(cleanWordHtml('<table><tr><td><p>A</p></td></tr><tr><td><p>x : int<br>y</p></td></tr></table>')).toMatchObject({ html: '<p>A</p><p>x : int<br>y</p>', unpackedTables: 1, codeBlocks: 0 });
+		expect(cleanWordHtml('<table><tr><td><p>A<br>B</p></td></tr></table>')).toMatchObject({ html: '<p>A<br>B</p>', unpackedTables: 1 });
+		expect(cleanWordHtml('<table><tr><td>A</td><td>B</td></tr><tr><td>- x</td><td>y<br>z</td></tr></table>').unpackedTables).toBe(1);
 	});
 });
 
@@ -217,6 +252,19 @@ describe('hyphenated words', () => {
 	});
 	it('negative: never in code', () => {
 		expect(clean('<pre>a-\nb</pre>')).toBe('<pre><code class="language-java">a-\nb</code></pre>');
+	});
+});
+
+describe('suspended hyphens (Ergänzungsstrich)', () => {
+	it('"Ein-" + "und Ausgabe" is not joined (und / oder / bzw. / sowie), paragraphs and line breaks', () => {
+		for (const w of ['und Ausgabe', 'oder Ausgabe', 'bzw. Ausgabe', 'sowie Ausgabe', 'und']) {
+			expect(clean(`<p>Ein-</p><p>${w}</p>`)).toBe(`<p>Ein-</p><p>${w}</p>`);
+			expect(clean(`<p>Ein-<br>${w}</p>`)).toBe(`<p>Ein-<br>${w}</p>`);
+		}
+	});
+	it('a word that only starts with such letters is still joined ("Ver-" + "undefined")', () => {
+		expect(clean('<p>Ver-</p><p>undefined</p>')).toBe('<p>Verundefined</p>');
+		expect(clean('<p>Ver-<br>oderwald</p>')).toBe('<p>Veroderwald</p>');
 	});
 });
 

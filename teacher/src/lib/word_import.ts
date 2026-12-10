@@ -199,6 +199,7 @@ export function cleanWordHtml(html: string): CleanResult {
 	handleTables(body, stats);
 	normalizeBlocks(body); // table cells may have exposed loose inline content
 	convertCodeBlocks(body);
+	dropLoneBullets(body);
 	typedBullets(body);
 	body.querySelectorAll('[data-from-table]').forEach((e) => e.removeAttribute('data-from-table'));
 	normalizeWhitespace(body);
@@ -206,6 +207,7 @@ export function cleanWordHtml(html: string): CleanResult {
 	removePageNumbers(body);
 	joinHyphenated(body);
 	mergeCodeSiblings(body);
+	body.querySelectorAll('[data-plain]').forEach((e) => e.removeAttribute('data-plain'));
 	removeEmpty(body);
 
 	return { html: body.innerHTML, ...stats, codeBlocks: body.querySelectorAll('pre').length };
@@ -333,9 +335,38 @@ function tableIsSimple(table: Element): boolean {
 	return widths.size === 1;
 }
 
+/** Lines of a one-column table in reading order (one per paragraph / `<br>`), trimmed at both ends, inner spacing kept. */
+function umlBoxLines(table: Element): string[] | null {
+	const rows = [...table.querySelectorAll('tr')];
+	if (rows.length === 0 || table.querySelector('table table, ul, ol, pre')) return null;
+	const lines: string[] = [];
+	for (const row of rows) {
+		const cells = [...row.children].filter((c) => tag(c) === 'td' || tag(c) === 'th');
+		if (cells.length !== 1) return null;
+		const blocks = [...cells[0]!.children].some(isBlock) ? [...cells[0]!.children] : [cells[0]!];
+		for (const block of blocks) {
+			for (const line of splitLines(block)) {
+				const text = lineText(line).replace(/\u00a0/g, ' ').trim();
+				if (text !== '') lines.push(text);
+			}
+		}
+	}
+	// class name first, then only UML members (+ public, - private, # protected)
+	if (lines.length < 2 || !lines.slice(1).every((l) => /^[-+#]/.test(l))) return null;
+	return lines;
+}
+
 function handleTables(body: HTMLElement, stats: { unpackedTables: number }): void {
 	for (const table of [...body.querySelectorAll('table')]) {
 		if (!table.isConnected) continue;
+		const uml = umlBoxLines(table);
+		if (uml) {
+			const pre = table.ownerDocument.createElement('pre');
+			pre.setAttribute('data-plain', ''); // a UML box is no Java: fence without a language
+			pre.textContent = uml.join('\n');
+			table.replaceWith(pre);
+			continue;
+		}
 		if (tableIsSimple(table)) {
 			keepTable(table);
 		} else {
@@ -407,9 +438,10 @@ function convertCodeBlocks(body: HTMLElement): void {
 			continue;
 		}
 		const code = doc.createElement('code');
-		code.className = 'language-java';
+		if (!pre.hasAttribute('data-plain')) code.className = 'language-java';
 		code.textContent = text;
 		const fresh = doc.createElement('pre');
+		if (pre.hasAttribute('data-plain')) fresh.setAttribute('data-plain', '');
 		fresh.appendChild(code);
 		pre.replaceWith(fresh);
 	}
@@ -419,7 +451,7 @@ function convertCodeBlocks(body: HTMLElement): void {
 function mergeCodeSiblings(body: HTMLElement): void {
 	for (const pre of [...body.querySelectorAll('pre')]) {
 		let next = pre.nextElementSibling;
-		while (next && tag(next) === 'pre' && !textBetweenIsText(pre, next)) {
+		while (next && tag(next) === 'pre' && !pre.hasAttribute('data-plain') && !next.hasAttribute('data-plain') && !textBetweenIsText(pre, next)) {
 			pre.firstElementChild!.textContent += '\n' + next.textContent;
 			next.remove();
 			next = pre.nextElementSibling;
@@ -468,6 +500,24 @@ function stripBullet(nodes: Node[]): void {
 			t.data = data.slice(toRemove);
 			toRemove = 0;
 		}
+	}
+}
+
+const LONE_BULLET = new RegExp(`^[\\s\\u00a0]*[${BULLET_NEEDS_SPACE}${BULLET_ALWAYS}][\\s\\u00a0]*$`);
+
+/** Lines (paragraphs, or `<br>`-separated lines) that are nothing but a bullet character are leftovers of a PDF conversion. */
+function dropLoneBullets(body: HTMLElement): void {
+	for (const p of [...body.querySelectorAll('p')]) {
+		if (p.closest('pre')) continue;
+		const lines = splitLines(p);
+		if (!lines.some((l) => LONE_BULLET.test(lineText(l)))) continue;
+		const keep = lines.filter((l) => !LONE_BULLET.test(lineText(l)));
+		while (p.firstChild) p.removeChild(p.firstChild);
+		const doc = p.ownerDocument;
+		keep.forEach((l, i) => {
+			if (i > 0) p.appendChild(doc.createElement('br'));
+			l.forEach((n) => p.appendChild(n));
+		});
 	}
 }
 
@@ -616,6 +666,9 @@ function removePageNumbers(body: HTMLElement): void {
 
 const HYPHEN_END = /[a-zäöüß]-$/;
 const LOWER_START = /^[a-zäöüß]/;
+// "Ein-" + "und Ausgabe" is a suspended hyphen (Ergänzungsstrich), not a split word
+const CONJUNCTION_START = /^(?:und|oder|bzw\.|sowie)(?![\p{L}])/u;
+const joinable = (before: string, after: string) => HYPHEN_END.test(before) && LOWER_START.test(after) && !CONJUNCTION_START.test(after);
 
 function lastTextNode(el: Node): Text | null {
 	const nodes = textNodes(el).filter((t) => t.data !== '');
@@ -638,7 +691,7 @@ function joinHyphenated(body: HTMLElement): void {
 			const br = [...block.querySelectorAll('br')].find((b) => {
 				const before = lastTextBefore(b);
 				const after = firstTextAfter(b);
-				return !!before && !!after && HYPHEN_END.test(before.data) && LOWER_START.test(after.data);
+				return !!before && !!after && joinable(before.data, after.data);
 			});
 			if (!br) break;
 			const before = lastTextBefore(br)!;
@@ -655,7 +708,7 @@ function joinHyphenated(body: HTMLElement): void {
 			const before = lastTextNode(p);
 			const after = firstTextNode(next);
 			const endsLine = !!before && lastTextNodeIsLineEnd(p, before);
-			if (!before || !after || !endsLine || !HYPHEN_END.test(before.data) || !LOWER_START.test(after.data)) break;
+			if (!before || !after || !endsLine || !joinable(before.data, after.data)) break;
 			before.data = before.data.slice(0, -1);
 			while (next.firstChild) p.appendChild(next.firstChild);
 			next.remove();
