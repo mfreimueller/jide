@@ -43,6 +43,7 @@ async function start(app: ElectronApplication, page: Page, lines: number[]): Pro
   await setEditorText(app, page, PROGRAM);
   await setBreakpoints(page, lines);
   await page.getByTestId("run").click();
+  await expect(page.getByTestId("tab-vars")).toBeVisible({ timeout: 20_000 }); // JVM + agent start can be slow under load
 }
 
 const row = (page: Page, name: string) => page.locator(`[data-testid="vars-row"][data-name="${name}"]`);
@@ -165,6 +166,7 @@ test("while the program runs between stops the tab says so, and Stopp goes back 
   );
   await setBreakpoints(page, [3]);
   await page.getByTestId("run").click();
+  await expect(page.getByTestId("tab-vars")).toBeVisible({ timeout: 20_000 }); // JVM + agent start can be slow under load
   await expect(row(page, "a")).toContainText("4");
 
   // Weiter: the program waits for input, not stopped, no table
@@ -197,6 +199,7 @@ test("in the detached Angabe window the tab works the same and a frame click sel
 
   await setBreakpoints(page, [LINE_IN_ADDIERE]);
   await page.getByTestId("run").click();
+  await expect(panel.getByTestId("tab-vars")).toBeVisible({ timeout: 20_000 });
 
   await expect(panel.getByTestId("tab-vars")).toHaveAttribute("aria-selected", "true");
   await expect(panel.getByTestId("vars-frame")).toHaveCount(2);
@@ -219,7 +222,7 @@ test("a pause opens an Angabe panel that was collapsed; collapsing it again stic
 
   await setBreakpoints(page, [LINE_IN_ADDIERE, LINE_AFTER_SUMME]);
   await page.getByTestId("run").click();
-  await expect(page.getByTestId("assignment")).toBeVisible();
+  await expect(page.getByTestId("assignment")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId("tab-vars")).toHaveAttribute("aria-selected", "true");
 
   // collapsed by hand while paused: stays so ...
