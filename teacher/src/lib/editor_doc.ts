@@ -1,6 +1,7 @@
 // Pure logic of the exercise editor (M21): the document the page holds, dirty detection, tab counts, Kurzname rules.
 // No Svelte, no DOM: unit-tested in editor_doc.test.ts.
-import { MAX_EXERCISE_ID_LENGTH, slugFromTitle, type EditorDocument, type EditorDocumentResponse } from '@jide/shared';
+import type { EditorDocument, EditorDocumentResponse } from '@jide/shared';
+import { MAX_EXERCISE_ID_LENGTH, slugFromTitle } from '@jide/shared/exercise-source';
 
 /** Kurzname values that would clash with the editor's own route (`aufgaben/neu`). */
 export const RESERVED_SLUGS = ['neu'];

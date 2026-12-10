@@ -14,7 +14,7 @@
 	import { formatRelative } from '#lib/time.js';
 	import type { ExerciseKind } from '#lib/types.js';
 	import type { EditorDocument } from '@jide/shared';
-	import { MAX_EXERCISE_ID_LENGTH } from '@jide/shared';
+	import { MAX_EXERCISE_ID_LENGTH } from '@jide/shared/exercise-source';
 	import TextEditor from './TextEditor.svelte';
 
 	interface Usage {
