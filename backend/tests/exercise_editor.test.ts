@@ -194,6 +194,18 @@ describe('Musterlösung markers', () => {
     expect((await getDoc(anna, 'solved')).hasSolution).toBe(true);
   });
 
+  it('the exercise lists tell which exercises have a Musterlösung', async () => {
+    const list = await json<{ exercises: { id: string; hasSolution: boolean }[] }>(await anna.call('GET', '/api/teacher/exercises'));
+    expect(list.exercises.find((e) => e.id === 'solved')!.hasSolution).toBe(true);
+    expect(list.exercises.find((e) => e.id === 'mini-doc')?.hasSolution ?? false).toBe(false);
+    const course = await json<{ course: { id: number } }>(await anna.call('POST', '/api/teacher/courses', { subject: 'INF', className: '3A' }));
+    const forCourse = await json<{ exercises: { id: string; hasSolution: boolean }[] }>(
+      await anna.call('GET', `/api/teacher/courses/${course.course.id}/exercises`)
+    );
+    expect(forCourse.exercises.find((e) => e.id === 'solved')!.hasSolution).toBe(true);
+    expect(forCourse.exercises.filter((e) => e.id !== 'solved').every((e) => e.hasSolution === false)).toBe(true);
+  });
+
   it('a zip upload of the same id clears the source', async () => {
     expect((await getDoc(anna, 'solved')).hasSolution).toBe(true);
     const zip = zipOf({

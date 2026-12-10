@@ -12,6 +12,8 @@ export interface ExerciseView {
   version: string;
   uploadedAt: string;
   size: number;
+  /** The exercise has a Musterlösung in the editor; a ZIP upload with the same id clears it. */
+  hasSolution: boolean;
 }
 
 export interface CourseExerciseView extends ExerciseView {
@@ -29,6 +31,7 @@ interface ExerciseRow {
   version: string;
   uploadedAt: Date;
   size: number;
+  hasSolution: number | boolean;
 }
 
 interface CourseExerciseRow extends ExerciseRow {
@@ -44,6 +47,7 @@ const toView = (r: ExerciseRow): ExerciseView => ({
   version: r.version,
   uploadedAt: r.uploadedAt.toISOString(),
   size: r.size,
+  hasSolution: Boolean(r.hasSolution),
 });
 
 const toCourseView = (r: CourseExerciseRow): CourseExerciseView => ({
@@ -56,7 +60,7 @@ const toCourseView = (r: CourseExerciseRow): CourseExerciseView => ({
 
 export async function listExercises(db: SQLInstance, teacherId: number): Promise<ExerciseView[]> {
   const rows = await db<ExerciseRow[]>`
-    SELECT slug AS id, title, version, uploaded_at AS uploadedAt, size
+    SELECT slug AS id, title, version, uploaded_at AS uploadedAt, size, (source IS NOT NULL) AS hasSolution
     FROM exercises WHERE teacher_id = ${teacherId} ORDER BY title, slug
   `;
   return rows.map(toView);
@@ -65,7 +69,7 @@ export async function listExercises(db: SQLInstance, teacherId: number): Promise
 // Another teacher's exercise is a 404 (not 403), like courses.
 export async function exerciseForTeacher(db: SQLInstance, teacherId: number, slug: string): Promise<ExerciseView & { rowId: number }> {
   const rows = await db<(ExerciseRow & { rowId: number })[]>`
-    SELECT id AS rowId, slug AS id, title, version, uploaded_at AS uploadedAt, size
+    SELECT id AS rowId, slug AS id, title, version, uploaded_at AS uploadedAt, size, (source IS NOT NULL) AS hasSolution
     FROM exercises WHERE teacher_id = ${teacherId} AND slug = ${slug}
   `;
   const r = rows[0];
@@ -142,7 +146,7 @@ export async function saveExercise(
 /** All of the teacher's exercises with unlock state and deadline for one course. */
 export async function listForCourse(db: SQLInstance, teacherId: number, courseId: number): Promise<CourseExerciseView[]> {
   const rows = await db<CourseExerciseRow[]>`
-    SELECT e.slug AS id, e.title, e.version, e.uploaded_at AS uploadedAt, e.size, ce.unlocked, ce.deadline,
+    SELECT e.slug AS id, e.title, e.version, e.uploaded_at AS uploadedAt, e.size, (e.source IS NOT NULL) AS hasSolution, ce.unlocked, ce.deadline,
            ce.group_id AS groupId,
            (SELECT COUNT(*) FROM grades gr JOIN students st ON st.id = gr.student_id
             WHERE gr.exercise_id = e.id AND st.course_id = ${courseId} AND st.archived_at IS NULL) AS gradedCount
