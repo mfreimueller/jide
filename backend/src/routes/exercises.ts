@@ -3,10 +3,11 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { getDb } from '../db/connection.js';
 import { AppError } from '../errors.js';
-import { buildPackage, documentFromStored, editorDocumentSchema } from '../lib/exercise_editor.js';
+import { buildPackage, documentFromStored, editorDocumentSchema, previewRequestSchema } from '../lib/exercise_editor.js';
 import { MAX_UPLOAD_BYTES, validatePackage } from '../lib/exercise_package.js';
 import { deleteExercise, exerciseContent, exerciseForTeacher, exerciseUsage, listExercises, saveExercise } from '../lib/exercises.js';
 import { parseJson } from '../lib/http.js';
+import { createPreviewLink } from '../lib/preview.js';
 import { teacherAuth, type TeacherVariables } from '../middleware/teacher_auth.js';
 
 export const exerciseRoutes = new Hono<{ Variables: TeacherVariables }>();
@@ -49,6 +50,15 @@ exerciseRoutes.post('/editor', async (c) => {
   const { pkg, source } = await buildPackage(doc, null);
   const { exercise } = await saveExercise(getDb(), teacherId, pkg, source);
   return c.json({ exercise, replaced: false }, 201);
+});
+
+// Snapshot of the editor state for "In J;DE testen": same package building and validation as a save, nothing is
+// stored in `exercises`; the answer is a one-time token for GET /api/preview/:token.
+exerciseRoutes.post('/preview', async (c) => {
+  const { exerciseId, ...doc } = await parseJson(c, previewRequestSchema);
+  const teacherId = c.get('teacher').id;
+  const old = exerciseId === undefined ? null : new Uint8Array((await exerciseContent(getDb(), teacherId, exerciseId)).zip); // 404 for other teachers' exercises
+  return c.json(await createPreviewLink(getDb(), teacherId, doc, old), 201);
 });
 
 exerciseRoutes.get('/:id/editor', async (c) => {

@@ -31,3 +31,26 @@ export interface EditorDocumentResponse extends EditorDocument {
   /** `harness.appendTo` of the stored exercise.yaml (a Java file of `files`), null without harness. The editor must not rename or delete it. */
   harnessFile: string | null;
 }
+
+/** Body of POST /api/teacher/exercises/preview: the editor document of the draft (nothing is saved). */
+export interface PreviewRequest extends EditorDocument {
+  /** A stored exercise of the teacher: `harness/`, `resources/` and unknown yaml keys are taken from it. */
+  exerciseId?: string;
+}
+
+/** Answer of POST /api/teacher/exercises/preview. The link is `jide://preview?token=<token>`. */
+export interface PreviewCreated {
+  /** 32 random bytes, base64url. One-time. */
+  token: string;
+  /** ISO instant, 10 minutes after creation. */
+  expiresAt: string;
+}
+
+/** Answer of GET /api/preview/:token (no login; 410 `PREVIEW_GONE` for unknown, used and expired tokens). */
+export interface PreviewPayload {
+  title: string;
+  /** Base64 of the student package zip (generated starter, no markers, no Musterlösung). */
+  package: string;
+  /** The Musterlösung: the source files with the markers removed. */
+  solution: { path: string; content: string }[];
+}

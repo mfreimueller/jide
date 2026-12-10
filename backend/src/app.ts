@@ -7,6 +7,8 @@ import { langMiddleware } from './middleware/lang.js';
 import { translate } from './i18n.js';
 import { gradingApiRoutes } from './routes/grading_api.js';
 import { exerciseRoutes } from './routes/exercises.js';
+import { previewRoutes } from './routes/preview.js';
+import { maskPreviewToken } from './lib/preview.js';
 import { studentExerciseRoutes } from './routes/student_exercises.js';
 import { health } from './routes/health.js';
 import { apiKeyRoutes } from './routes/api_keys.js';
@@ -42,6 +44,7 @@ app.route('/api/teacher', buildTeacherAuthRoutes(enabledProviders()));
 app.route('/api/teacher/courses', courseRoutes);
 app.route('/api/teacher/exercises', exerciseRoutes);
 app.route('/api/teacher/handins', teacherHandInRoutes);
+app.route('/api/preview', previewRoutes);
 app.route('/api/teacher/api-keys', apiKeyRoutes);
 app.route('/api/v1', gradingApiRoutes);
 app.route('/api/exercises', studentExerciseRoutes);
@@ -54,7 +57,7 @@ export const handleError: ErrorHandler = (err, c) => {
   if (err instanceof AppError) {
     return c.json({ error: err.code, message: err.localized(c.get('lang') ?? 'de') }, err.status);
   }
-  console.error(`${c.req.method} ${c.req.path}`, err);
+  console.error(`${c.req.method} ${maskPreviewToken(c.req.path)}`, err);
   return c.json({ error: 'INTERNAL', message: translate(c.get('lang') ?? 'de', 'err.internal') }, 500);
 };
 app.onError(handleError);

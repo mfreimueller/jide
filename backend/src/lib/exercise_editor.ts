@@ -49,6 +49,9 @@ export const editorDocumentSchema = z.object({
   tests: z.array(testSchema),
 });
 
+/** Request body of POST /preview: the editor document plus the stored exercise it belongs to (optional). */
+export const previewRequestSchema = editorDocumentSchema.extend({ exerciseId: z.string().optional() });
+
 interface SourceJson {
   files: { path: string; content: string }[];
 }
