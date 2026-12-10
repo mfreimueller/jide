@@ -5,6 +5,7 @@ build/
 *.class
 java-helper/target/
 bench-agent/target/
+debug-agent/target/
 .DS_Store
 .env
 .claude/worktrees/
