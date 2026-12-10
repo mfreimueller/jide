@@ -409,3 +409,37 @@ Also decided (user, 2026-12-08):
 - [x] **T90b Remaining app texts** (merged 2026-12-08) – English glossary (same in app, teacher web, backend): Abgabe = submission, abgeben = submit, Aufgabe = exercise, Schüler:in = student, Lehrkraft = teacher, Codezettel = code slip, Beurteilung = grading, beurteilt = graded, freischalten = unlock, Übung = practice exercise; backend `en` texts saying "hand-in" are aligned to "submission". – all renderer components; `ExerciseError` / exam config messages from `shared/` (shown by the app and, via `INVALID_EXERCISE`, by the backend) get keys + both languages; client-side fallbacks (`OFFLINE_MESSAGE`, `GENERIC_FAILURE`, …). The `/auth/providers` label stays German until the login page uses it.
 - [x] **T91b English signatures** (merged 2026-12-08; 47 entries got `sig_en`, parser checks types/name/return, completion uses it in English; `e2e/helpers.ts` openExercise now also finds the English button labels) – optional `sig_en` per catalogue entry with English parameter names; the parser checks it has the same name, parameter types and return type as `sig` (only parameter names differ); completion shows `sig_en` in English, falling back to `sig`. Claude drafts all entries.
 - [x] **T94 Docs + release** (v0.20.0 released 2026-12-08; all assets attached) – SPEC (language section), READMEs (manual untouched, not in M19); release. Docs done 2026-12-08 (SPEC §3.8, README, backend/README, docs/exam-mode.md); release pending.
+
+## M20 – Abgaben in three levels (planned 2026-12-10)
+
+Decisions (user, 2026-12-10):
+- The crowded matrix is replaced by three levels: **Abgaben** (exercise list) → **one exercise** (student list) → **one hand-in** (detail as today). The matrix is dropped completely (no toggle).
+- Level 1 follows the course's exercise groups (same order as the Aufgaben tab; ungrouped under "Ohne Gruppe" at the end; a course without groups → plain list). Only unlocked exercises.
+- Level 1 row: title, kind pill, deadline ("keine Frist"), "N / M abgegeben" + progress bar, chips "x neu", "x verspätet", "🔒 x beurteilt"; no test average. A fully graded exercise stays in place, greyed out, chip "✓ alle beurteilt". The M9 hiding ("Beurteilte ausblenden", manual hide, list of hidden exercises) goes away.
+- Level 2: breadcrumb "Abgaben › <Aufgabe>", title + kind pill, summary line (Frist · abgegeben · verspätet · beurteilt), "⤓ Alle Abgaben (ZIP)" (replaces the ZIP picker), search, "Nur fehlende Abgaben". Columns Schüler:in · Status · Letzte Abgabe · Tests · Abgaben · Beurteilung; students without a hand-in ("in Arbeit" / "nicht begonnen") are greyed and not clickable.
+- Level 3: as T03b; breadcrumb "Abgaben › <Aufgabe> › <Name>" with the first two parts as links; previous/next stay within the exercise.
+- **"neu"** = the student's counting (latest) hand-in has not been opened by the teacher in the detail view yet. Stored on the server. A newer hand-in from the same student is "neu" again. Shown as a chip on level 1 (count per exercise), next to the name on level 2, and as "N neu" on the sidebar item Abgaben (course total).
+- Figma approved 2026-12-10 (page Lehrer-Web): T10 111:180 exercise list, T10b 111:431 one exercise, T10c 111:826 detail with breadcrumb.
+
+Technical choices (Claude, 2026-12-10):
+- No new summary endpoint: levels 1 and 2 are computed in the teacher web from the existing course hand-ins response (`GET /api/teacher/courses/:id/handins`), extended by the "neu" flag.
+- `handins.seen_at` (nullable; a course has one teacher). The migration marks all existing hand-ins as seen, so the first visit does not show everything as "neu". Opening the detail (`GET /api/teacher/handins/:id`) sets it.
+- The matrix-settings endpoints (`hideGraded`, per-exercise `visibility`) and their UI are removed; the DB columns stay unused (no destructive migration).
+- Student app unchanged → no app release; backend + teacher web deploy only.
+
+- [ ] **T95 Backend "neu"** – migration 0016 `handins.seen_at` (existing rows = migration time); set on teacher hand-in detail; course hand-ins response: per cell `isNew` + course `newCount`; remove the matrix-settings routes. Tests (seen on open, newer hand-in is new again, archived students not counted).
+- [ ] **T96 Teacher web: three levels** – routes `abgaben/` (list, T10), `abgaben/aufgabe/[exerciseId]` (T10b; ZIP button, search, "Nur fehlende"), detail breadcrumb (T10c); prev/next in the level-2 order; sidebar "N neu"; remove matrix, hiding UI and ZIP picker; all texts de + en. Unit tests for the summary computation (counts, fully graded, groups order).
+- [ ] **T97 e2e + Chrome check** – Playwright for list → exercise → hand-in → back, "neu" cleared after opening, "Nur fehlende", ZIP button; both languages; visual check against the Figma screens.
+- [ ] **T98 Docs + deploy** – SPEC §3.7 (hand-ins), manual teacher pages, backend README (migration 0016); user deploys backend + teacher web.
+
+## M21 – Exercise editor in the teacher web (decided in principle 2026-12-10; plan after M20)
+
+Decisions (user, 2026-12-10):
+- Form-based editor that writes the normal exercise folder (§4); uploaded exercises open in it; ZIP export (for exam mode). Students see an exercise only once it is unlocked.
+- Assignment text: WYSIWYG that saves markdown, with a markdown toggle; import **Word only** for now (paste from Word + .docx); no AsciiDoc, no PDF.
+- Starter files in Monaco (editable flag, main file) and SVG images (`images:`) in the first version; object bench, harness, `resources/` later.
+- Tests as forms: io (input / output / match mode in words), call table (one row per call), own check code.
+- **Musterlösung** with markers; starter code generated from it. Teacher only: never in the student download, the grader API package or the ZIP export.
+- **"In J;DE testen"**: deep link opens the draft incl. solution in the installed app, which runs the tests (backend has no Java).
+- Editing an exercise that already has hand-ins: allowed after a warning with the hand-in count; "Speichern" publishes at once (no drafts).
+- Stages: A editor + ZIP export · B Word import · C Musterlösung + app preview. Open for planning: marker syntax, preview-link security, editor libraries (check docs).
