@@ -6,9 +6,40 @@ import { MAX_EXERCISE_ID_LENGTH, slugFromTitle } from '@jide/shared/exercise-sou
 /** Kurzname values that would clash with the editor's own route (`aufgaben/neu`). */
 export const RESERVED_SLUGS = ['neu'];
 
-/** The document of a new exercise: nothing but a Pflicht kind. */
+/**
+ * File name of the starter file of a new exercise: PascalCase of the Kurzname ("groesster-wert" -> "GroessterWert.java"),
+ * "Aufgabe" in front when it would start with a digit, "Main.java" for an empty Kurzname.
+ */
+export function starterFileName(slug: string): string {
+	const name = slug
+		.split('-')
+		.filter(Boolean)
+		.map((p) => p[0]!.toUpperCase() + p.slice(1))
+		.join('');
+	if (name === '') return 'Main.java';
+	return `${/^[0-9]/.test(name) ? 'Aufgabe' : ''}${name}.java`;
+}
+
+/** Content of that file: a compact source file. */
+export const STARTER_FILE_CONTENT = 'void main() {\n    \n}\n';
+
+/** The document of a new exercise: a Pflicht kind and one Java file (the backend needs at least one). */
 export function emptyDoc(): EditorDocument {
-	return { id: '', title: '', kind: 'pflicht', mainFile: null, text: '', files: [], images: [], tests: [] };
+	const path = starterFileName('');
+	return { id: '', title: '', kind: 'pflicht', mainFile: path, text: '', files: [{ path, content: STARTER_FILE_CONTENT, editable: true }], images: [], tests: [] };
+}
+
+/**
+ * Until the first save the generated file follows the Kurzname. `oldSlug` is the Kurzname before the change; the file
+ * is only renamed while it is still the generated one (same path as mainFile), so a file the teacher renamed stays.
+ */
+export function followKurzname(doc: EditorDocument, oldSlug: string): void {
+	const old = starterFileName(oldSlug);
+	const file = doc.files[0];
+	if (!file || file.path !== old || doc.mainFile !== old) return;
+	const path = starterFileName(doc.id);
+	file.path = path;
+	doc.mainFile = path;
 }
 
 /** The editor document out of a GET .../editor answer (drops `hasSolution` / `preserved`, which are not sent back). */

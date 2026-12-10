@@ -8,7 +8,7 @@
 	import KindPill from '#lib/components/KindPill.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { courseLabel } from '#lib/course.svelte.js';
-	import { cloneDoc, isDirty, needsPublishWarning, slugFollowingTitle, slugProblem, tabCounts } from '#lib/editor_doc.js';
+	import { cloneDoc, followKurzname, isDirty, needsPublishWarning, slugFollowingTitle, slugProblem, tabCounts } from '#lib/editor_doc.js';
 	import { messageOf } from '#lib/errors.js';
 	import { t } from '#lib/i18n.svelte.js';
 	import { formatRelative } from '#lib/time.js';
@@ -61,8 +61,18 @@
 
 	// ---- fields ----
 	let slugError = $state<string | null>(null);
+	// Until the first save the generated starter file (and mainFile) follows the Kurzname.
+	/* svelte-ignore state_referenced_locally */
+	let lastSlug = initial.id;
+	function syncStarterFile() {
+		const old = lastSlug;
+		lastSlug = draft.id;
+		if (isNew) followKurzname(draft, old);
+	}
 	function onTitle() {
-		if (isNew) draft.id = slugFollowingTitle(draft.title, draft.id, slugTouched);
+		if (!isNew) return;
+		draft.id = slugFollowingTitle(draft.title, draft.id, slugTouched);
+		syncStarterFile();
 	}
 	const slugMessage = (p: NonNullable<ReturnType<typeof slugProblem>>) =>
 		t(p === 'empty' ? 'editor.slugEmpty' : p === 'chars' ? 'editor.slugChars' : p === 'long' ? 'editor.slugLong' : 'editor.slugReserved', { max: MAX_EXERCISE_ID_LENGTH });
@@ -206,6 +216,7 @@
 					oninput={() => {
 						slugTouched = true;
 						slugError = null;
+						syncStarterFile();
 					}}
 					aria-invalid={slugError ? 'true' : undefined}
 					aria-describedby="ed-slug-note"

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EditorDocument, EditorDocumentResponse } from '@jide/shared';
-import { cloneDoc, docFromResponse, docsEqual, emptyDoc, isDirty, needsPublishWarning, slugFollowingTitle, slugProblem, tabCounts } from './editor_doc.js';
+import { cloneDoc, docFromResponse, docsEqual, emptyDoc, followKurzname, isDirty, needsPublishWarning, slugFollowingTitle, slugProblem, starterFileName, tabCounts } from './editor_doc.js';
 
 const sample: EditorDocument = {
 	id: 'summe',
@@ -22,7 +22,19 @@ const sample: EditorDocument = {
 
 describe('emptyDoc', () => {
 	it('is the start document of a new exercise', () => {
-		expect(emptyDoc()).toEqual({ id: '', title: '', kind: 'pflicht', mainFile: null, text: '', files: [], images: [], tests: [] });
+		expect(emptyDoc()).toEqual({
+			id: '',
+			title: '',
+			kind: 'pflicht',
+			mainFile: 'Main.java',
+			text: '',
+			files: [{ path: 'Main.java', content: 'void main() {\n    \n}\n', editable: true }],
+			images: [],
+			tests: []
+		});
+	});
+	it('counts one file', () => {
+		expect(tabCounts(emptyDoc())).toEqual({ files: 1, tests: 0 });
 	});
 	it('is not dirty against itself and a fresh empty document', () => {
 		expect(isDirty(emptyDoc(), emptyDoc())).toBe(false);
@@ -72,8 +84,8 @@ describe('tabCounts', () => {
 	it('counts files with images, and io + code + call rows', () => {
 		expect(tabCounts(sample)).toEqual({ files: 3, tests: 5 });
 	});
-	it('is 0 / 0 for the empty document', () => {
-		expect(tabCounts(emptyDoc())).toEqual({ files: 0, tests: 0 });
+	it('is 0 / 0 without files and tests', () => {
+		expect(tabCounts({ ...emptyDoc(), files: [] })).toEqual({ files: 0, tests: 0 });
 	});
 });
 
@@ -92,6 +104,43 @@ describe('Kurzname', () => {
 		expect(slugProblem('a'.repeat(101))).toBe('long');
 		expect(slugProblem('neu')).toBe('reserved');
 		expect(slugProblem('summe-2')).toBeNull();
+	});
+});
+
+describe('starterFileName', () => {
+	it.each([
+		['groesster-gemeinsamer-teiler', 'GroessterGemeinsamerTeiler.java'],
+		['summe', 'Summe.java'],
+		['2-felder', 'Aufgabe2Felder.java'],
+		['42', 'Aufgabe42.java'],
+		['a--b-', 'AB.java'],
+		['', 'Main.java']
+	])('%s -> %s', (slug, name) => {
+		expect(starterFileName(slug)).toBe(name);
+	});
+});
+
+describe('followKurzname', () => {
+	it('renames the generated file and mainFile', () => {
+		const doc = emptyDoc();
+		const old = doc.id;
+		doc.id = 'groesster-wert';
+		followKurzname(doc, old);
+		expect(doc.files[0]!.path).toBe('GroessterWert.java');
+		expect(doc.mainFile).toBe('GroessterWert.java');
+		const prev = doc.id;
+		doc.id = 'max';
+		followKurzname(doc, prev);
+		expect(doc.files[0]!.path).toBe('Max.java');
+	});
+	it('leaves a file the teacher renamed alone', () => {
+		const doc = emptyDoc();
+		doc.files[0]!.path = 'Eigen.java';
+		doc.mainFile = 'Eigen.java';
+		doc.id = 'x';
+		followKurzname(doc, '');
+		expect(doc.files[0]!.path).toBe('Eigen.java');
+		expect(doc.mainFile).toBe('Eigen.java');
 	});
 });
 
