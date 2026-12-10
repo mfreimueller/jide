@@ -14,6 +14,8 @@ export default defineConfig({
 			adapter: adapter({ fallback: 'index.html' })
 		})
 	],
+	// Component tests mount Svelte in jsdom, so they need Svelte's browser build, not the server one.
+	resolve: process.env.VITEST ? { conditions: ['browser'] } : undefined,
 	server: {
 		port: 5174,
 		// In development the API is on :3000; proxying keeps requests same-origin.

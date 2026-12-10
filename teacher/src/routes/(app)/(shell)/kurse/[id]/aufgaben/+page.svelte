@@ -191,6 +191,7 @@
 			<span class="drop-title">{t('exercises.uploadTitle')}</span>
 			<span class="muted">{t('exercises.uploadText')}</span>
 		</div>
+		<Button variant="primary" href="/kurse/{course.id}/aufgaben/neu">{t('exercises.newExercise')}</Button>
 		<Button loading={uploading} onclick={() => input?.click()}>{t('exercises.pickFile')}</Button>
 		<input bind:this={input} type="file" accept=".zip,application/zip" hidden onchange={() => send(input?.files?.[0])} />
 	</div>

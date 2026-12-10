@@ -86,10 +86,29 @@
 			{#each groups as g (g.id)}<option value={String(g.id)}>{g.name}</option>{/each}
 		</select>
 	</td>
-	<td class="right"><Button size="sm" onclick={ondelete}>{t('common.delete')}</Button></td>
+	<td class="right">
+		<div class="row-actions">
+			<a class="edit" href="/kurse/{courseId}/aufgaben/{encodeURIComponent(exercise.id)}">{t('exercises.edit')}</a>
+			<Button size="sm" onclick={ondelete}>{t('common.delete')}</Button>
+		</div>
+	</td>
 </tr>
 
 <style>
+	.row-actions {
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 14px;
+	}
+	.edit {
+		color: var(--primary);
+		font-size: 13px;
+		text-decoration: none;
+	}
+	.edit:hover {
+		text-decoration: underline;
+	}
 	.title {
 		display: flex;
 		align-items: center;

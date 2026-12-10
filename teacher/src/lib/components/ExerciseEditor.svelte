@@ -1,0 +1,385 @@
+<!-- Exercise editor shell (M21 / T101): header, tabs, tab "Aufgabe", save with the hand-in warning, unsaved-changes guard.
+     The tabs "Dateien" and "Tests" come in T102 / T103; until then the document keeps their data and saves it unchanged. -->
+<script lang="ts">
+	import { beforeNavigate, goto } from '$app/navigation';
+	import { api, download } from '#lib/api.js';
+	import Button from '#lib/components/Button.svelte';
+	import Dialog from '#lib/components/Dialog.svelte';
+	import KindPill from '#lib/components/KindPill.svelte';
+	import PageHeader from '#lib/components/PageHeader.svelte';
+	import { courseLabel } from '#lib/course.svelte.js';
+	import { cloneDoc, isDirty, needsPublishWarning, slugFollowingTitle, slugProblem, tabCounts } from '#lib/editor_doc.js';
+	import { messageOf } from '#lib/errors.js';
+	import { t } from '#lib/i18n.svelte.js';
+	import { formatRelative } from '#lib/time.js';
+	import type { ExerciseKind } from '#lib/types.js';
+	import type { EditorDocument } from '@jide/shared';
+	import { MAX_EXERCISE_ID_LENGTH } from '@jide/shared';
+	import TextEditor from './TextEditor.svelte';
+
+	interface Usage {
+		courses: { id: number; subject: string; className: string }[];
+		handInCount: number;
+	}
+	interface Props {
+		course: { id: number; subject: string; className: string };
+		/** The loaded document (or the empty one of a new exercise). */
+		initial: EditorDocument;
+		isNew: boolean;
+		/** ISO time of the stored version (existing exercises). */
+		savedAt: string | null;
+		usage: Usage | null;
+	}
+	let { course, initial, isNew, savedAt, usage }: Props = $props();
+
+	// The component is created per route load, so the initial values are all it needs.
+	/* svelte-ignore state_referenced_locally */
+	let saved = $state.raw<EditorDocument>(cloneDoc(initial));
+	/* svelte-ignore state_referenced_locally */
+	let draft = $state<EditorDocument>(cloneDoc(initial));
+	/* svelte-ignore state_referenced_locally */
+	let lastSaved = $state<string | null>(savedAt);
+	let slugTouched = $state(false);
+	let tab = $state<'text' | 'files' | 'tests'>('text');
+
+	const dirty = $derived(isDirty(saved, draft));
+	const counts = $derived(tabCounts(draft));
+	const title = $derived(draft.title.trim() === '' ? t('editor.newTitle') : draft.title);
+
+	// ---- header ----
+	const classNames = $derived.by(() => {
+		const names = (usage?.courses ?? []).map((c) => c.className);
+		if (names.length <= 1) return names.join('');
+		return names.slice(0, -1).join(', ') + t('editor.and') + names[names.length - 1];
+	});
+	const handIns = $derived(usage ? (usage.handInCount === 1 ? t('editor.handInOne') : t('editor.handInMany', { n: usage.handInCount })) : '');
+	// "summe · in 1AHIF und 1BHIF freigeschaltet · 9 Abgaben · " (the saved / unsaved note follows)
+	const subParts = $derived(
+		isNew ? [] : [saved.id, usage && usage.courses.length > 0 ? t('editor.unlockedIn', { courses: classNames }) : t('editor.notUnlocked'), ...(usage ? [handIns] : [])]
+	);
+	const savedText =$derived(lastSaved ? t('editor.savedAt', { when: formatRelative(lastSaved) }) : t('editor.notSavedYet'));
+
+	// ---- fields ----
+	let slugError = $state<string | null>(null);
+	function onTitle() {
+		if (isNew) draft.id = slugFollowingTitle(draft.title, draft.id, slugTouched);
+	}
+	const slugMessage = (p: NonNullable<ReturnType<typeof slugProblem>>) =>
+		t(p === 'empty' ? 'editor.slugEmpty' : p === 'chars' ? 'editor.slugChars' : p === 'long' ? 'editor.slugLong' : 'editor.slugReserved', { max: MAX_EXERCISE_ID_LENGTH });
+
+	const kinds: { key: ExerciseKind; label: () => string }[] = [
+		{ key: 'pflicht', label: () => t('submissions.kindPflicht') },
+		{ key: 'uebung', label: () => t('submissions.kindUebung') },
+		{ key: 'bonus', label: () => t('submissions.kindBonus') }
+	];
+
+	// ---- save ----
+	let saving = $state(false);
+	let saveError = $state<string | null>(null);
+	let publishOpen = $state(false);
+	let publishUsage = $state<Usage | null>(null);
+
+	async function requestSave() {
+		saveError = null;
+		if (isNew) {
+			const p = slugProblem(draft.id);
+			slugError = p ? slugMessage(p) : null;
+			if (p) return;
+		}
+		if (isNew) return doSave();
+		saving = true;
+		try {
+			// Fresh numbers: hand-ins may have arrived while the editor was open.
+			publishUsage = await api<Usage>(`/teacher/exercises/${encodeURIComponent(draft.id)}/usage`);
+		} catch (err) {
+			saveError = messageOf(err);
+			saving = false;
+			return;
+		}
+		saving = false;
+		if (needsPublishWarning(false, publishUsage.handInCount)) publishOpen = true;
+		else await doSave();
+	}
+
+	async function doSave() {
+		publishOpen = false;
+		saving = true;
+		saveError = null;
+		try {
+			const body = cloneDoc(draft);
+			if (isNew) await api('/teacher/exercises/editor', { method: 'POST', body });
+			else await api(`/teacher/exercises/${encodeURIComponent(body.id)}/editor`, { method: 'PUT', body });
+			saved = body;
+			lastSaved = new Date().toISOString();
+			// The Kurzname is fixed now: continue on the edit route (replace, so "back" does not open an empty form).
+			if (isNew) await goto(`/kurse/${course.id}/aufgaben/${encodeURIComponent(body.id)}`, { replaceState: true });
+		} catch (err) {
+			saveError = messageOf(err);
+		} finally {
+			saving = false;
+		}
+	}
+
+	// ---- export ----
+	let exporting = $state(false);
+	async function exportZip() {
+		exporting = true;
+		saveError = null;
+		try {
+			await download(`/teacher/exercises/${encodeURIComponent(saved.id)}/package`, `${saved.id}.zip`);
+		} catch (err) {
+			saveError = `${t('editor.exportFailed')}: ${messageOf(err)}`;
+		} finally {
+			exporting = false;
+		}
+	}
+
+	// ---- unsaved changes ----
+	let discardOpen = $state(false);
+	let leaveTo = $state<URL | null>(null);
+	let leaving = false;
+
+	beforeNavigate(({ cancel, to, type }) => {
+		// A tab close or reload is the browser's own prompt (onbeforeunload below).
+		if (leaving || !dirty || type === 'leave' || !to) return;
+		cancel();
+		leaveTo = to.url;
+		discardOpen = true;
+	});
+	function discard() {
+		discardOpen = false;
+		leaving = true;
+		if (leaveTo) goto(leaveTo);
+	}
+	function onBeforeUnload(e: BeforeUnloadEvent) {
+		if (dirty && !leaving) e.preventDefault();
+	}
+</script>
+
+<svelte:window onbeforeunload={onBeforeUnload} />
+<svelte:head><title>{title} · {t('exercises.title')} · {courseLabel(course)} · {t('app.title')}</title></svelte:head>
+
+<PageHeader title={title} crumbs={[{ label: t('exercises.title'), href: `/kurse/${course.id}/aufgaben` }, { label: title }]}>
+	{#snippet badge()}<KindPill kind={draft.kind} />{/snippet}
+	{#snippet sub()}
+		{#each subParts as part (part)}{part} · {/each}
+		{#if dirty}<span class="unsaved">{t('editor.unsaved')}</span>{:else}{savedText}{/if}
+	{/snippet}
+	{#snippet actions()}
+		<span title={isNew ? undefined : dirty ? t('editor.exportDirty') : undefined}>
+			<Button loading={exporting} disabled={isNew} onclick={exportZip}>{t('editor.export')}</Button>
+		</span>
+		<Button variant="primary" loading={saving} onclick={requestSave}>{t('editor.save')}</Button>
+	{/snippet}
+</PageHeader>
+
+<div class="body">
+	{#if saveError}
+		<div class="alert" role="alert"><strong>{t('editor.saveFailed')}.</strong> {saveError}</div>
+	{/if}
+
+	<div class="tabs" role="tablist" aria-label={t('editor.tabsLabel')}>
+		<button type="button" role="tab" id="tab-text" aria-selected={tab === 'text'} aria-controls="panel-text" class:on={tab === 'text'} onclick={() => (tab = 'text')}>{t('editor.tabText')}</button>
+		<button type="button" role="tab" id="tab-files" aria-selected={tab === 'files'} aria-controls="panel-files" class:on={tab === 'files'} onclick={() => (tab = 'files')}>{t('editor.tabFiles', { n: counts.files })}</button>
+		<button type="button" role="tab" id="tab-tests" aria-selected={tab === 'tests'} aria-controls="panel-tests" class:on={tab === 'tests'} onclick={() => (tab = 'tests')}>{t('editor.tabTests', { n: counts.tests })}</button>
+	</div>
+
+	<!-- All panels stay mounted (hidden): the text editor keeps its state when the tab changes. -->
+	<div id="panel-text" role="tabpanel" aria-labelledby="tab-text" class="split" hidden={tab !== 'text'}>
+		<section class="panel general">
+			<h2 class="card-title">{t('editor.general')}</h2>
+			<div class="field">
+				<label for="ed-title">{t('editor.fieldTitle')}</label>
+				<input id="ed-title" type="text" bind:value={draft.title} oninput={onTitle} autocomplete="off" />
+			</div>
+			<div class="field">
+				<label for="ed-slug">{t('editor.fieldSlug')}</label>
+				<input
+					id="ed-slug"
+					class="mono"
+					type="text"
+					bind:value={draft.id}
+					disabled={!isNew}
+					maxlength={MAX_EXERCISE_ID_LENGTH}
+					autocomplete="off"
+					spellcheck="false"
+					oninput={() => {
+						slugTouched = true;
+						slugError = null;
+					}}
+					aria-invalid={slugError ? 'true' : undefined}
+					aria-describedby="ed-slug-note"
+				/>
+				<p id="ed-slug-note" class={slugError ? 'error' : 'hint'} role={slugError ? 'alert' : undefined}>{slugError ?? t('editor.slugHint')}</p>
+			</div>
+			<div class="field">
+				<span class="label" id="ed-kind">{t('editor.fieldKind')}</span>
+				<div class="seg" role="radiogroup" aria-labelledby="ed-kind">
+					{#each kinds as k (k.key)}
+						<button type="button" role="radio" aria-checked={draft.kind === k.key} class:on={draft.kind === k.key} onclick={() => (draft.kind = k.key)}>{k.label()}</button>
+					{/each}
+				</div>
+				<p class="hint">{t('editor.kindHint')}</p>
+			</div>
+		</section>
+		<TextEditor bind:text={draft.text} />
+	</div>
+	<div id="panel-files" role="tabpanel" aria-labelledby="tab-files" hidden={tab !== 'files'}>
+		<p class="panel card-pad muted">{t('editor.soon')}</p>
+	</div>
+	<div id="panel-tests" role="tabpanel" aria-labelledby="tab-tests" hidden={tab !== 'tests'}>
+		<p class="panel card-pad muted">{t('editor.soon')}</p>
+	</div>
+</div>
+
+<Dialog bind:open={publishOpen} title={t('editor.publishTitle')} width={520}>
+	{#if publishUsage}
+		<p class="muted">
+			{publishUsage.courses.length > 0
+				? t('editor.publishText', {
+						title: draft.title,
+						courses: publishUsage.courses.map((c) => c.className).join(t('editor.and')),
+						handIns: publishUsage.handInCount === 1 ? t('editor.handInOne') : t('editor.handInMany', { n: publishUsage.handInCount })
+					})
+				: t('editor.publishTextAnyCourse', {
+						title: draft.title,
+						handIns: publishUsage.handInCount === 1 ? t('editor.handInOne') : t('editor.handInMany', { n: publishUsage.handInCount })
+					})}
+		</p>
+	{/if}
+	<ul class="warn">
+		<li>{t('editor.publishReplaced')}</li>
+		<li>{t('editor.publishKept')}</li>
+		<li>{t('editor.publishUnchanged')}</li>
+	</ul>
+	<div class="dialog-actions">
+		<Button onclick={() => (publishOpen = false)}>{t('common.cancel')}</Button>
+		<Button variant="primary" loading={saving} onclick={doSave}>{t('editor.publishConfirm')}</Button>
+	</div>
+</Dialog>
+
+<Dialog bind:open={discardOpen} title={t('editor.discardTitle')} width={460}>
+	<p class="muted">{t('editor.discardText')}</p>
+	<div class="dialog-actions">
+		<Button onclick={() => (discardOpen = false)}>{t('editor.keepEditing')}</Button>
+		<Button variant="danger-solid" onclick={discard}>{t('editor.discard')}</Button>
+	</div>
+</Dialog>
+
+<style>
+	.unsaved {
+		color: var(--warn);
+		font-weight: 500;
+	}
+	.tabs {
+		display: flex;
+		gap: 4px;
+		border-bottom: 1px solid var(--border);
+	}
+	.tabs button {
+		margin-bottom: -1px;
+		padding: 10px 16px;
+		border: 0;
+		border-bottom: 2px solid transparent;
+		background: none;
+		color: var(--text-muted);
+		font-size: 14px;
+		cursor: pointer;
+	}
+	.tabs button.on {
+		border-bottom-color: var(--primary);
+		color: var(--primary);
+		font-weight: 600;
+	}
+	.split {
+		display: flex;
+		gap: 16px;
+		align-items: flex-start;
+	}
+	[hidden] {
+		display: none;
+	}
+	.general {
+		display: flex;
+		flex-direction: column;
+		flex: none;
+		gap: 16px;
+		width: 320px;
+		padding: 16px 18px;
+	}
+	.field {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
+	.field label,
+	.label {
+		font-size: 13px;
+		font-weight: 500;
+	}
+	.field input {
+		height: 40px;
+		padding: 0 12px;
+		border: 1.5px solid var(--border-strong);
+		border-radius: var(--radius);
+		background: var(--surface);
+		font-size: 14px;
+	}
+	.field input:disabled {
+		background: var(--surface-alt);
+		color: var(--text-muted);
+	}
+	.field input[aria-invalid='true'] {
+		border-color: var(--danger);
+	}
+	.hint,
+	.error {
+		font-size: 12px;
+		line-height: 17px;
+	}
+	.hint {
+		color: var(--text-muted);
+	}
+	.error {
+		color: var(--danger);
+	}
+	.seg {
+		display: flex;
+		padding: 2px;
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius);
+		background: var(--surface-alt);
+	}
+	.seg button {
+		flex: 1;
+		height: 32px;
+		border: 0;
+		border-radius: 6px;
+		background: transparent;
+		color: var(--text-muted);
+		font-size: 13px;
+		cursor: pointer;
+	}
+	.seg button.on {
+		background: var(--surface);
+		color: var(--text);
+		font-weight: 600;
+		box-shadow: 0 1px 2px rgb(22 24 29 / 0.12);
+	}
+	.warn {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		margin: 0;
+		padding: 12px 14px 12px 32px;
+		border-radius: var(--radius);
+		background: var(--warn-soft);
+		color: var(--warn);
+		font-size: 13px;
+	}
+	.dialog-actions {
+		display: flex;
+		justify-content: flex-end;
+		gap: 10px;
+	}
+</style>
