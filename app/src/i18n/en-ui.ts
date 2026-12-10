@@ -133,6 +133,25 @@ export const enUi: Dict<typeof deUi> = {
     tab: "▦ Classes",
     notCompiled: "not compiled"
   },
+  debug: {
+    pausedStatus: "⏸  Paused · line {line}",
+    runningStatus: "●  Running – stops at the next breakpoint",
+    continue: "▶ Continue",
+    stepOver: "↷ Step over",
+    stepInto: "↓ Step into",
+    stepOut: "↑ Step out",
+    continueTip: "Continue (F5) – to the next breakpoint",
+    stepOverTip: "Step over (F10) – runs the line without going into methods",
+    stepIntoTip: "Step into (F11) – goes into the called method",
+    stepOutTip: "Step out (⇧F11) – runs to the end of this method",
+    barLabel: "Debugger",
+    breakpointSet: "Set breakpoint (F9)",
+    breakpointLater: "Applies from the next run",
+    breakpointRemove: "Remove breakpoint (F9)",
+    breakpointIgnored: "The program can't stop here",
+    consolePaused: "Program paused – waiting for you",
+    codeChanged: "You changed the code. The program is still running the old code – press Stop and run again to use the new code."
+  },
   run: {
     hasErrors: "Your program still contains errors – see Problems.",
     outputLimit: "Your program printed a lot and was stopped (infinite loop?).",
@@ -292,6 +311,23 @@ export const enUi: Dict<typeof deUi> = {
     emptyTitle: "No assignment yet",
     emptyText: "You can add a Markdown file (.md) as the assignment. It will then be shown here.",
     pick: "Choose assignment …"
+  },
+  vars: {
+    tab: "Variables",
+    calls: "Calls",
+    at: "{file}, line {line}",
+    varsIn: "Variables in",
+    object: "Object",
+    array: "Array",
+    more: "… {n} more",
+    cut: "… ({n} characters)",
+    stringLength: "{n} characters",
+    notYet: "{name} appears here once line {line} has been executed.",
+    notYetNoLine: "{name} appears here once the variable has been created.",
+    legend: "Yellow: changed since the last stop.",
+    running: "Program is running – values appear at the next stop.",
+    unavailable: "The values could not be read.",
+    none: "There are no variables here."
   },
   console: {
     clear: "Clear"

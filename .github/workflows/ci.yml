@@ -33,9 +33,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build -w java-helper -w bench-agent
-      - run: npm run typecheck --if-present -w shared -w app -w java-helper -w bench-agent
-      - run: npm test --if-present -w shared -w java-helper -w bench-agent -w app
+      - run: npm run build -w java-helper -w bench-agent -w debug-agent
+      - run: npm run typecheck --if-present -w shared -w app -w java-helper -w bench-agent -w debug-agent
+      - run: npm test --if-present -w shared -w java-helper -w bench-agent -w debug-agent -w app
       - name: Allow Chromium's sandbox (Ubuntu 24.04 runner)
         # ubuntu-latest is Ubuntu 24.04, where AppArmor blocks unprivileged user namespaces and so
         # Chromium's sandbox. Same CI-only remedy as Playwright's own Electron CI (playwright#34238).

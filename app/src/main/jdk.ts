@@ -40,6 +40,9 @@ export interface JdkLookup {
 }
 
 export const JAVA_ARGS = ["-XshowSettings:properties", "-version"];
+export const MODULES_ARGS = ["--list-modules"];
+/** Modules the debugger needs: the Java Debug Interface and the JDWP agent of the debuggee JVM. */
+export const DEBUGGER_MODULES = ["jdk.jdi", "jdk.jdwp.agent"];
 
 /** Real runner: one `java` start with a timeout and no console window. */
 export const runJavaProbe: ProbeRunner = (exe, args) =>
@@ -112,6 +115,21 @@ export async function lookupJdk(env: JdkEnv): Promise<JdkLookup> {
   const c = await probe("java", env);
   const path: CandidateReport = c.ok ? { outcome: t("msg.jdkFound") } : { outcome: c.outcome };
   return { ...(c.ok ? { java: c.java } : {}), jdkPath: a.report, javaHome: b.report, path };
+}
+
+/**
+ * True if `java --list-modules` lists every module of DEBUGGER_MODULES. Never throws: a missing module,
+ * a timeout or any probe error just means "no debugger" (false) and must never stop the caller.
+ */
+export async function hasDebuggerModules(java: string, run: ProbeRunner): Promise<boolean> {
+  try {
+    const r = await run(java, MODULES_ARGS);
+    if (r.kind !== "output") return false;
+    const listed = new Set(r.text.split(/\r?\n/).map((l) => l.trim().replace(/@.*$/, "")));
+    return DEBUGGER_MODULES.every((m) => listed.has(m));
+  } catch {
+    return false;
+  }
 }
 
 /** The lines of the "Gesucht in dieser Reihenfolge" box (Figma 10). */

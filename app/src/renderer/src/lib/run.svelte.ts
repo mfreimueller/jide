@@ -1,5 +1,6 @@
 import type { RunEndReason, RunEvent } from "../../../shared-types/api";
 import { ConsoleTerm } from "./console-term";
+import { DebugController } from "./debug.svelte";
 import { eventLog } from "./event-log";
 import type { LiveCompiler } from "./problems.svelte";
 import type { EditorSession } from "./session.svelte";
@@ -22,6 +23,8 @@ export class RunController {
   readonly console: ConsoleTerm;
   /** objectBench: the bench JVM is running (Stopp ends it). */
   benchAlive = $state(false);
+  /** Debugger state of the running program (M23). */
+  readonly debug = new DebugController();
 
   private unsubscribe: () => void;
   private unsubscribeBench: () => void;
@@ -34,6 +37,8 @@ export class RunController {
     private readonly mainFile: string | undefined,
     private readonly showTab: (tab: "Konsole" | "Probleme") => void
   ) {
+    this.debug.bindExercise(exerciseId);
+    session.onFileEdited = (path) => this.debug.fileEdited(path);
     this.console = new ConsoleTerm(
       () => session.files.map((f) => ({ path: f.path, lineCount: session.lineCount(f.path) })),
       (path, line) => session.openAt(path, line)
@@ -66,6 +71,7 @@ export class RunController {
         return;
       }
       this.problems.setFromRun(res.diagnostics);
+      if (res.started) this.debug.runStarted(res.runId, res.debug);
       if (!res.started) {
         this.console.writeError(MSG_HAS_ERRORS());
         this.showTab("Probleme");
@@ -96,8 +102,11 @@ export class RunController {
       this.console.focus();
     } else if (e.kind === "output") {
       for (const c of e.chunks) this.console.writeOutput(c.stream, c.text);
+    } else if (e.kind === "console") {
+      this.console.writeOps(e.ops); // notes of the app, e.g. the debugger could not start (M23)
     } else {
       this.console.setRunning(false);
+      this.debug.runEnded(e.runId);
       if (e.reason === "failed") this.console.writeError(e.message ?? t("ui.run.startFailed"));
       else if (e.reason === "output-limit") this.console.writeError(MSG_OUTPUT_LIMIT());
       else this.console.writeSystem(endMessage(e.reason, e.code));
@@ -110,6 +119,7 @@ export class RunController {
     this.disposed = true;
     this.unsubscribe();
     this.unsubscribeBench();
+    this.debug.dispose();
     window.jide.stopRun();
     window.jide.bench.stop(true);
     this.console.dispose();

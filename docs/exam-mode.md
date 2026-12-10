@@ -11,6 +11,7 @@ Every release attaches `JDE-Exam-<version>.zip` next to the installer (GitHub Re
 - `JDE.exe` and the other files of the unpacked Electron app (no installer, no bundled JDK, no auto-update),
 - `resources\java-helper.jar` (compile/run/test helper),
 - `resources\bench-agent.jar` (agent of the object bench, M15),
+- `resources\debug-agent.jar` (agent of the debugger, M23),
 - `exam.json` (sample: `mode`, `title`, `handInPath`, `jdkPath`, `allowTests`, optional `language`; validated at start, a broken file shows an error screen),
 - `exercises\summe` and `exercises\maximum` (the sample exercises, same folder format as for upload).
 
@@ -38,7 +39,7 @@ GitHub -> Actions -> "Exam build" -> "Run workflow" -> wait for the green run ->
 
 Unzip `JDE-Exam-<version>.zip` and copy the folder `JDE-Exam` to the share (for a test: a folder the students can read but not write). To change the exercises, put exercise folders into `exercises\` (same format as for upload, SPEC section 4) and edit `exam.json`.
 
-The exam PCs need a JDK 25 or newer (with javac): found via `jdkPath` in `exam.json`, then `JAVA_HOME`, then `java` on the `PATH`; otherwise an error screen lists what was searched. The folder bundles no JDK.
+The exam PCs need a JDK 25 or newer (with javac): found via `jdkPath` in `exam.json`, then `JAVA_HOME`, then `java` on the `PATH`; otherwise an error screen lists what was searched. The folder bundles no JDK. The debugger (M23, allowed in exam mode) needs the modules `jdk.jdi` and `jdk.jdwp.agent` in that JDK (a normal JDK has them); the app probes this in the background. If they are missing, programs still run and the Konsole says the debugger could not start.
 
 ## What to test and report (T22)
 

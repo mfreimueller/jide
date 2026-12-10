@@ -71,6 +71,20 @@ They enter a personal code once. From then on they see the exercises the teacher
 - A "Stopp" button kills the process. Output is capped at 1 MB: when reached, the program is stopped and the console says "Dein Programm hat sehr viel ausgegeben und wurde gestoppt (Endlosschleife?)."
 - Uncaught exceptions are shown with the line number in the student's file. Clicking it jumps to the line.
 
+### 3.2a Debugger (M23)
+- **Breakpoints** are set by clicking in the editor's gutter or with F9 on the cursor line (a pale dot shows on hover; tooltips "Haltepunkt setzen (F9)" / "Haltepunkt entfernen (F9)"). They move with edits, and are stored per exercise and file **only on this laptop** (in exam mode in memory only), never in the hand-in, and are not shown in the graded read-only view. A breakpoint on a line without code applies to the next line of the file that has code.
+- **Gutter marks**: red dot = breakpoint. Hollow ring = set while a program runs without the debugger ("Gilt ab dem nächsten Ausführen"); it becomes a dot when that run ends. Grey dot = the program cannot stop there (hidden harness line, "Hier kann das Programm nicht anhalten").
+- **No extra button** (BlueJ style): if breakpoints are set, Ausführen (F5) runs the program under the debugger and pauses at the first breakpoint reached; without breakpoints it runs as in §3.2. Testen and object-bench calls (§3.4a) ignore breakpoints.
+- **Debug bar** above the editor (it travels with the detached Code window): Weiter (F5), Schritt über (F10), Schritt hinein (F11), Schritt heraus (⇧F11) with the status "Angehalten · Zeile N", greyed with "Läuft – hält am nächsten Haltepunkt" while the program runs. Stopp stays in the toolbar. The Konsole tab bar says "Programm angehalten – wartet auf dich" while paused; the Konsole keeps working, including input.
+- **While paused** the current line is highlighted (its file opens). All threads are suspended.
+- **Variablen** is a tab next to "Angabe" in the right panel. It exists only during a debug run, opens on every pause (a collapsed Angabe panel expands) and the panel goes back to "Angabe" when the program ends. It moves with the Angabe panel when detached. Content: the call stack "Aufrufe" (student frames only; a click shows that frame's locals and line, the top frame is selected on every pause) and the table "Variablen in <method>" with name, type and value as Java prints it, including `this`. Objects and arrays expand lazily (arrays show the first 100 elements, "… N weitere" loads the next 100; strings longer than 1000 characters are cut "… (N Zeichen)"). Values changed since the last pause are highlighted yellow, with a legend only when a row is yellow. Locals not assigned yet show "<name> erscheint hier, sobald Zeile N ausgeführt ist." Between pauses: "Programm läuft – Werte erscheinen beim nächsten Halt."
+- The debugger only stops in the student's own code: never in JDK classes and never in the hidden `main()` (§3.3). Stepping into such code continues until student code is reached again.
+- The editor stays editable while paused. Once a file of the exercise is edited, the note "Du hast den Code geändert. Das Programm läuft noch mit dem alten Code – zum Übernehmen Stopp drücken und neu ausführen." appears and the paused-line marker is hidden. Breakpoints of an edited file are stored but apply from the next run.
+- Stopp, the output limit, leaving the exercise, closing the window and quitting the app end the program and the debug agent.
+- v1 has no watch expressions, conditional breakpoints or changing values.
+- **Exam mode**: allowed. It uses the student's own JDK (§5); if that JDK lacks `jdk.jdi` / `jdk.jdwp.agent`, the debugger is off and programs run normally. Whenever the debugger cannot start (missing modules, blocked local connection, agent failure), the program runs without it and the Konsole shows the yellow note "⚠ Der Debugger konnte nicht starten – dein Programm läuft ohne Haltepunkte." plus the reason in grey.
+- Technique: a separate JVM (`debug-agent`, JDI; protocol in `debug-agent/README.md`) listens on 127.0.0.1 with a random port and the program is started with `-agentlib:jdwp=...` to attach; the program's stdin/stdout stay with the app. The bundled runtime includes `jdk.jdi` and `jdk.jdwp.agent`; the java-helper compiles with `-g`.
+
 ### 3.3 Hidden `main()` (optional per exercise)
 - Java 25 compact source files (`void main()`) are the default.
 - An exercise can provide a hidden harness, e.g. a `main()` that calls `summe(...)`. The student's file then contains only the method(s) to fill.
@@ -306,7 +320,7 @@ The backend and teacher app follow **parsonxam** (`~/git/Personal/_work/parsonxa
 - **Electron + TypeScript + Svelte 5** (renderer), Monaco editor, xterm.js console (plain pipes, no native modules).
 - **Java helper**: a Maven project (Java 25, JUnit 5 tests, packaged as one runnable jar). A small Java program that stays running and compiles via `javax.tools.JavaCompiler` in memory. This avoids ~1 s JVM startup per keystroke pause. Programs are run in a separate `java` process so they can be killed.
 - **Bench agent** (M15, `bench-agent/`): a dependency-free Java 25 jar started as `java -cp <runDir><sep>bench-agent.jar at.jide.bench.Agent <port> <token> <studentFile>...` in its own JVM for the object bench; student objects never live in the java-helper. The app listens on 127.0.0.1, the agent connects and sends `hello` with the token, then single-line JSON requests (`new`, `call`, `inspect`, `statics`, `release`) with `id`, answered with the same `id`; calls run one at a time (`busy` otherwise); stdin/stdout/stderr remain the student program's. Protocol, errors and examples: `bench-agent/README.md`.
-- **JDK**: online mode bundles a jlink'd Temurin JDK 25 (including `jdk.compiler`). Exam mode uses the installed JDK: `jdkPath` from `exam.json` → `JAVA_HOME` → `PATH`. It shows a clear error if no JDK 25 is found.
+- **JDK**: online mode bundles a jlink'd Temurin JDK 25 (including `jdk.compiler`, and `jdk.jdi` + `jdk.jdwp.agent` for the debugger, §3.2a). Exam mode uses the installed JDK: `jdkPath` from `exam.json` → `JAVA_HOME` → `PATH`. It shows a clear error if no JDK 25 is found.
 - **Backend**: Hono + TypeScript + MariaDB on Uberspace (Germany), as in parsonxam. No student code is ever executed on the server.
 - **Backend hardening** (M18): the client IP (rate limits, audit log) is taken from `X-Forwarded-For`, counted from the right end past `TRUSTED_PROXY_HOPS` proxies (default 1; 0 ignores the header and uses the socket address; with fewer entries than hops the socket address is used), so a forged left part of the header has no effect. Rate limits key IPv6 addresses by their /64 prefix (IPv4 and IPv4-mapped IPv6 per address); the audit log keeps the full address. With `NODE_ENV=production` the server refuses to start unless `DATABASE_URL`, `ALLOWED_ORIGINS`, `PUBLIC_TEACHER_URL` and `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` are set (no development fallbacks); invalid `TRUSTED_PROXY_HOPS`, `AUDIT_RETENTION_DAYS` or `LOGIN_PROVIDERS` stop it in any mode. All `/api/*` responses carry the Hono `secureHeaders` set (with `Cross-Origin-Resource-Policy: cross-origin`, since the apps load them from other origins; access is decided by CORS). Request bodies are limited to 3 MB (413 `PAYLOAD_TOO_LARGE`); the exercise upload (`POST /api/teacher/exercises`) keeps its own 10 MB limit.
 - **Teacher app**: SvelteKit SPA, as in parsonxam's `teacher/`.
@@ -380,7 +394,7 @@ First exam: **2026-11-19**. The switch to the app follows right after. That leav
 | M2 – Backend + online mode | Personal codes, exercise download, hand-in, minimal teacher view, installer + auto-update | **2026-11-19** |
 | M3 – Tests | `tests.yaml`, test panel, messages, confirmation on hand-in | 2026-11-29 (can slip without blocking the switch) |
 | M4 – Exam mode | `exam.json`, local exercises, hand-in to P:, autosave, run from share | **before the 2nd exam (January)**, dry run in December |
-| Phase 2 | Debugger (breakpoints, stepping, variables) | later |
+| M23 | Debugger (breakpoints, stepping, variables; §3.2a) | v0.21.0, built in parallel with M21 |
 
 ## 9. Boundaries
 
@@ -388,7 +402,7 @@ First exam: **2026-11-19**. The switch to the app follows right after. That leav
 - **Ask first**: new dependencies with native modules; changes to the exercise format once exercises exist.
 - **Never**: execute student code on the server; store more personal data than names and course membership.
 
-**Non-goals (v1)**: debugger, real code analysis for completion, macOS builds, code signing, teacher account management UI, server-side grading, plagiarism detection.
+**Non-goals (v1)**: watch expressions and conditional breakpoints in the debugger (the debugger itself is M23, §3.2a), debugging object-bench calls, real code analysis for completion, macOS builds, code signing, teacher account management UI, server-side grading, plagiarism detection.
 
 ## 10. Risks
 1. **Running from a network share** (exam mode): Electron's unpacked folder is ~200 MB of files, and a whole class starts it at once from SMB. Startup may be slow. Windows may warn about executables from network locations. → Test early on the real Angabelaufwerk.

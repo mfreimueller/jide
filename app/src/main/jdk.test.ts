@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { lookupJdk, majorOf, parseJavaProperties, searchedLines, type JdkEnv, type ProbeResult } from "./jdk";
+import { hasDebuggerModules, lookupJdk, majorOf, parseJavaProperties, searchedLines, type JdkEnv, type ProbeResult } from "./jdk";
 
 const out = (home: string, spec: string, version = spec): ProbeResult => ({
   kind: "output",
@@ -137,5 +137,36 @@ describe("lookupJdk", () => {
     ]);
     const r2 = await lookupJdk(env({}));
     expect(searchedLines(r2)[1]).toBe("JAVA_HOME: nicht gesetzt");
+  });
+});
+
+describe("hasDebuggerModules", () => {
+  const list = (...mods: string[]): ProbeResult => ({ kind: "output", text: mods.map((m) => `${m}@25.0.1`).join("\n") + "\n" });
+  const runner = (r: ProbeResult | Error) => async (): Promise<ProbeResult> => {
+    if (r instanceof Error) throw r;
+    return r;
+  };
+
+  it("is true when jdk.jdi and jdk.jdwp.agent are listed", async () => {
+    expect(await hasDebuggerModules("java", runner(list("java.base", "jdk.jdi", "jdk.jdwp.agent", "jdk.compiler")))).toBe(true);
+  });
+  it("is false when a module is missing", async () => {
+    expect(await hasDebuggerModules("java", runner(list("java.base", "jdk.jdi")))).toBe(false);
+    expect(await hasDebuggerModules("java", runner(list("java.base", "jdk.jdwp.agent")))).toBe(false);
+    expect(await hasDebuggerModules("java", runner(list("jdk.jdi.extra", "jdk.jdwp.agentx")))).toBe(false);
+  });
+  it("is false on probe errors and never throws", async () => {
+    for (const r of [{ kind: "not-found" }, { kind: "timeout" }, { kind: "error" }] as ProbeResult[]) {
+      expect(await hasDebuggerModules("java", runner(r))).toBe(false);
+    }
+    expect(await hasDebuggerModules("java", runner(new Error("boom")))).toBe(false);
+  });
+  it("runs java --list-modules", async () => {
+    const seen: string[][] = [];
+    await hasDebuggerModules("/x/java", async (exe, args) => {
+      seen.push([exe, ...args]);
+      return { kind: "error" };
+    });
+    expect(seen).toEqual([["/x/java", "--list-modules"]]);
   });
 });

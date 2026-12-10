@@ -72,6 +72,14 @@
   --obj-border: #e0a5a5;
   --obj-name: #8e1f1f;
   --obj-class: #a24a4a;
+
+  /* debugger Variablen tab (M23, Figma 46/47) */
+  --val-num: #0d74ce;
+  --val-str: #198241;
+  --bg-changed: #fff8e1;
+  --border-row: #eef0f2;
+  --text-call: #2f5bd3;
+  --dot-paused: #f5a524;
 }
 
 /* Dark palette: follows the OS, or the choice in the menu Ansicht > Darstellung (main sets nativeTheme.themeSource). */
@@ -132,6 +140,11 @@
     --obj-border: #7a3a3d;
     --obj-name: #ffb0b0;
     --obj-class: #e89a9a;
+    --val-num: #70b8ff;
+    --val-str: #3dd68c;
+    --bg-changed: #2a1f08;
+    --border-row: #232427;
+    --text-call: #9eb1ff; /* 6.8:1 on --bg-selected (the design has #3e63dd, 2.7:1) */
   }
 }
 

@@ -132,6 +132,25 @@ export const deUi = {
     tab: "▦ Klassen",
     notCompiled: "nicht übersetzt"
   },
+  debug: {
+    pausedStatus: "⏸  Angehalten · Zeile {line}",
+    runningStatus: "●  Läuft – hält am nächsten Haltepunkt",
+    continue: "▶ Weiter",
+    stepOver: "↷ Schritt über",
+    stepInto: "↓ Schritt hinein",
+    stepOut: "↑ Schritt heraus",
+    continueTip: "Weiter (F5) – bis zum nächsten Haltepunkt",
+    stepOverTip: "Schritt über (F10) – führt die Zeile aus, ohne in Methoden hineinzugehen",
+    stepIntoTip: "Schritt hinein (F11) – geht in die aufgerufene Methode",
+    stepOutTip: "Schritt heraus (⇧F11) – läuft bis zum Ende dieser Methode",
+    barLabel: "Debugger",
+    breakpointSet: "Haltepunkt setzen (F9)",
+    breakpointLater: "Gilt ab dem nächsten Ausführen",
+    breakpointRemove: "Haltepunkt entfernen (F9)",
+    breakpointIgnored: "Hier kann das Programm nicht anhalten",
+    consolePaused: "Programm angehalten – wartet auf dich",
+    codeChanged: "Du hast den Code geändert. Das Programm läuft noch mit dem alten Code – zum Übernehmen Stopp drücken und neu ausführen."
+  },
   run: {
     hasErrors: "Dein Programm enthält noch Fehler – schau unter Probleme.",
     outputLimit: "Dein Programm hat sehr viel ausgegeben und wurde gestoppt (Endlosschleife?).",
@@ -291,6 +310,23 @@ export const deUi = {
     emptyTitle: "Noch keine Angabe",
     emptyText: "Du kannst eine Markdown-Datei (.md) als Angabe dazugeben. Sie wird dann hier angezeigt.",
     pick: "Angabe wählen …"
+  },
+  vars: {
+    tab: "Variablen",
+    calls: "Aufrufe",
+    at: "{file}, Zeile {line}",
+    varsIn: "Variablen in",
+    object: "Objekt",
+    array: "Array",
+    more: "… {n} weitere",
+    cut: "… ({n} Zeichen)",
+    stringLength: "{n} Zeichen",
+    notYet: "{name} erscheint hier, sobald Zeile {line} ausgeführt ist.",
+    notYetNoLine: "{name} erscheint hier, sobald die Variable angelegt ist.",
+    legend: "Gelb: hat sich seit dem letzten Halt geändert.",
+    running: "Programm läuft – Werte erscheinen beim nächsten Halt.",
+    unavailable: "Die Werte konnten nicht gelesen werden.",
+    none: "Hier gibt es keine Variablen."
   },
   console: {
     clear: "Leeren"

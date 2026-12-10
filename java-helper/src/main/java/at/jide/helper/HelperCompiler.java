@@ -30,7 +30,8 @@ public final class HelperCompiler {
     static final String HARNESS_PREFIX = "Fehler im vorgegebenen Code: ";
     static final String HARNESS_PREFIX_EN = "Error in the provided code: ";
     private static final List<String> OPTIONS =
-            List.of("--release", "25", "-proc:none", "-encoding", "UTF-8");
+            // -g: all debug info (incl. LocalVariableTable) so the debugger sees local variable names.
+            List.of("--release", "25", "-proc:none", "-encoding", "UTF-8", "-g");
 
     private final JavaCompiler compiler;
 

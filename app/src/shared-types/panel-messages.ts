@@ -1,4 +1,5 @@
 import type { Diagnostic, OpenedFile, OpenedImage, ReferenceStatus, TestResult } from "./api";
+import type { BreakpointMap, DebugControl, DebugFrame } from "./debug";
 import type { OutlineClass } from "./outline";
 
 /**
@@ -10,6 +11,8 @@ import type { OutlineClass } from "./outline";
 export type ConsoleOp =
   | { op: "system"; text: string }
   | { op: "error"; text: string }
+  /** Yellow note of the app, e.g. the debugger could not start. */
+  | { op: "warning"; text: string }
   /**
    * Grey `▶` line of an object bench action, left open: without program output the following `result`
    * is appended to the same line; output starts on a new line.
@@ -51,6 +54,28 @@ export interface PanelReference {
   content: string;
 }
 
+/** Debugger state (M23) for the detached Code window (debug bar, paused line) and Angabe window (Variablen tab). */
+export interface PanelDebugState {
+  /** The running program runs under the debugger. */
+  active: boolean;
+  /** Set while the program is stopped; `seq` counts the pauses of the run (a new pause = new values to compare). */
+  paused: { reason: "breakpoint" | "step"; frames: DebugFrame[]; seq: number } | null;
+  /** Index into `paused.frames` whose locals and line are shown. */
+  selectedFrame: number;
+  /** The code was edited since the debug run started. */
+  codeChanged: boolean;
+  /** Files edited since the debug run started (the paused line of such a file is no longer shown). */
+  editedFiles: string[];
+  /** A program runs without the debugger: breakpoints set now only apply from the next run (hollow ring). */
+  plainRunning: boolean;
+  /** Breakpoint lines per file (T114: the editor window shows them, the main window stores them). */
+  breakpoints: BreakpointMap;
+  /** Subset of `breakpoints` that was set while a program ran without the debugger (drawn as a ring). */
+  deferred: BreakpointMap;
+  /** Subset of `breakpoints` the debugger reported as `ignored` (drawn as a grey dot). */
+  ignored: BreakpointMap;
+}
+
 /** Everything the detached panels show except the editor text; sent again after every change. */
 export interface PanelState {
   saveState: "saved" | "saving" | "error";
@@ -71,6 +96,7 @@ export interface PanelState {
   classes?: { classes: OutlineClass[] | null; uncompiled: string[] };
   /** Absent: this exercise has no tests. */
   tests?: PanelTestsState;
+  debug: PanelDebugState;
   assignment: {
     markdown: string;
     deadline: string | null;
@@ -118,5 +144,11 @@ export type WindowMessage =
   /** Local echo of what was typed into a detached Konsole, so the owner's console has it too. */
   | { kind: "console-op"; op: ConsoleOp }
   | { kind: "pick-assignment" }
+  /** Debug bar / shortcuts in a detached window (M23). */
+  | { kind: "debug-control"; op: DebugControl }
+  /** A frame of the call stack was clicked in a detached Variablen tab. */
+  | { kind: "debug-select-frame"; index: number }
+  /** Breakpoints of one file changed in the detached Code window (owner stores them, T114). */
+  | { kind: "debug-breakpoints"; path: string; lines: number[]; /** Subset of `lines` shown as a ring (set during a plain run). */ ring?: number[]; /** Subset of `lines` drawn as a grey dot. */ ignored?: number[] }
   /** Alt+1/2/3 typed in a detached window toggles the panel in the main window. */
   | { kind: "toggle-panel"; panel: "files" | "assign" | "bottom" };

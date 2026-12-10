@@ -1,6 +1,8 @@
 // Builds the bundled JDK (app/build/jdk, or the folder given as first argument relative to app/)
 // with jlink from the JDK in JAVA_HOME. jlink builds for the platform it runs on.
 // jdk.localedata is required so number/date formatting matches the full JDK (German "3,5").
+// jdk.jdi (Java Debug Interface) and jdk.jdwp.agent (the JDWP back end of the debuggee JVM) are required
+// for the debugger (breakpoints, stepping, variables).
 import { execFileSync } from "node:child_process";
 import { rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -14,7 +16,7 @@ rmSync(out, { recursive: true, force: true });
 execFileSync(
   jlink,
   [
-    "--add-modules", "java.base,jdk.compiler,jdk.localedata",
+    "--add-modules", "java.base,jdk.compiler,jdk.localedata,jdk.jdi,jdk.jdwp.agent",
     "--strip-debug", "--no-man-pages", "--no-header-files", "--compress=zip-6",
     "--output", out
   ],

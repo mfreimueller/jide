@@ -8,6 +8,7 @@ import { findStackLinks, type KnownFile } from "./stacktrace";
 const SYSTEM_COLOR = "\x1b[38;2;139;141;152m"; // .console .sys
 const RESULT_COLOR = "\x1b[38;2;74;222;128m"; // green: result of an object bench action
 const ERROR_COLOR = "\x1b[38;2;255;99;105m";
+const WARNING_COLOR = "\x1b[38;2;255;203;107m"; // #ffcb6b: notes like "the debugger could not start"
 
 /** Console colours: #1c2024 in light, #0b0c0e in dark (the text stays the same). */
 function consoleTheme(dark: boolean): { background: string; foreground: string; cursor: string } {
@@ -146,6 +147,10 @@ export class ConsoleTerm {
       case "system":
         this.callOpen = false;
         this.line(SYSTEM_COLOR + op.text + RESET);
+        break;
+      case "warning":
+        this.callOpen = false;
+        this.line(WARNING_COLOR + op.text + RESET);
         break;
       case "error":
         this.callOpen = false;

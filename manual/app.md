@@ -131,6 +131,58 @@ Unter der Liste „Dateien“ öffnet „+ Andere Datei öffnen…“ eine Auswa
 - Beim Verlassen der Aufgabe schließen sich diese Tabs.
 - Im Prüfungsmodus gibt es das nicht.
 
+## Der Debugger
+
+Mit dem Debugger hält man ein Programm an einer Stelle an und schaut sich an, was darin gerade passiert. Das hilft beim Suchen von Fehlern und beim Verstehen von Schleifen und Methoden. Man braucht dafür keinen eigenen Knopf: Wer einen **Haltepunkt** setzt, startet das Programm wie immer mit „▶ Ausführen“, und es bleibt an diesem Punkt stehen. Ohne Haltepunkte läuft es wie bisher.
+
+![Das Programm hält an einem Haltepunkt: Zeile markiert, Leiste mit den Schritt-Knöpfen, Reiter „Variablen“](/images/debugger-angehalten.png)
+
+### Haltepunkte setzen
+
+- Ein Klick links neben die Zeilennummer setzt einen **roten Punkt**. Noch ein Klick entfernt ihn. Mit der Taste **F9** setzt oder entfernt man ihn in der Zeile, in der der Cursor steht. Fährt man mit der Maus über den Rand, erscheint ein blasser Punkt.
+- Der Haltepunkt bleibt, wenn man den Code ändert, und wandert mit seiner Zeile mit. Steht er in einer Zeile ohne Code (zum Beispiel einer Leerzeile), gilt er für die nächste Zeile mit Code.
+- Haltepunkte gibt es **nur auf diesem Laptop**. Sie sind nicht in der Abgabe, und in der beurteilten Ansicht sieht man sie nicht. Im Prüfungsmodus gelten sie nur, solange die App offen ist.
+- Ein **grauer Punkt** heißt: Hier kann das Programm nicht anhalten, zum Beispiel in vorgegebenem Code, den die Lehrkraft versteckt hat.
+- Ein **hohler Ring** heißt „Gilt ab dem nächsten Ausführen“. So sieht ein Haltepunkt aus, den man setzt, während ein Programm ohne Debugger schon läuft.
+
+### Anhalten und Schritte
+
+Erreicht das Programm einen Haltepunkt, wird die Zeile markiert, und über dem Editor erscheint eine Leiste mit dem Status „Angehalten · Zeile N“. Das Programm hat diese Zeile noch **nicht** ausgeführt.
+
+| Knopf | Taste | Was passiert |
+|---|---|---|
+| ▶ Weiter | F5 | Das Programm läuft bis zum nächsten Haltepunkt (oder bis zum Ende). |
+| ↷ Schritt über | F10 | Die Zeile wird ausgeführt. Ein Methodenaufruf in der Zeile läuft ganz durch. |
+| ↓ Schritt hinein | F11 | Geht in die Methode, die in dieser Zeile aufgerufen wird. |
+| ↑ Schritt heraus | ⇧F11 | Läuft bis zum Ende der aktuellen Methode und hält danach. |
+
+„■ Stopp“ bleibt in der Kopfzeile und beendet das Programm. Während das Programm läuft, ist die Leiste grau („Läuft – hält am nächsten Haltepunkt“). Der Debugger hält nur im **eigenen Code** an, nicht in Java selbst und nicht im versteckten Teil der Aufgabe. Ein Schritt in solchen Code läuft weiter, bis wieder eigener Code kommt. Die Konsole funktioniert beim Anhalten weiter: Ein Programm kann dort auf eine Eingabe warten, und man tippt sie wie sonst. Über dem Reiter steht dann „Programm angehalten – wartet auf dich“.
+
+Der Debugger gilt für Programme, die mit „Ausführen“ gestartet wurden. Aufrufe in der Objektbank und „Testen“ halten nicht an.
+
+### Der Reiter „Variablen“
+
+Beim Anhalten öffnet sich rechts neben „Angabe“ der Reiter **„Variablen“** (mit orangem Punkt). Ist die Angabe zugeklappt, klappt sie dabei auf. Sobald das Programm zu Ende ist, zeigt das Feld wieder die Angabe.
+
+- **Aufrufe** zeigt, wer wen aufgerufen hat: oben die Methode, in der das Programm steht, darunter die Methoden, die sie aufgerufen haben. Ein Klick auf einen Eintrag zeigt dessen Variablen und springt zu seiner Zeile.
+- **Variablen in …** zeigt Name, Typ und Wert der lokalen Variablen, so wie Java sie ausgibt. `this` ist das Objekt, zu dem die Methode gehört. Eine Variable, die in der aktuellen Zeile erst angelegt wird, steht noch nicht da. Stattdessen steht dort zum Beispiel „ergebnis erscheint hier, sobald Zeile 8 ausgeführt ist.“
+- Werte, die sich **seit dem letzten Anhalten geändert** haben, sind gelb hinterlegt.
+- Objekte und Arrays haben einen Pfeil ›. Ein Klick klappt sie auf und zeigt Attribute oder Elemente. Bei langen Arrays stehen zuerst 100 Elemente, „… N weitere“ lädt die nächsten.
+
+![Ein aufgeklapptes Objekt und ein aufgeklapptes Array im Reiter „Variablen“](/images/debugger-objekt.png)
+
+Der Reiter „Variablen“ wandert mit der Angabe, wenn man sie in ein eigenes Fenster löst (⧉). Die Leiste über dem Editor wandert mit dem Code-Fenster.
+
+### Code ändern, während das Programm angehalten ist
+
+Der Editor bleibt bearbeitbar. Das angehaltene Programm läuft aber weiter mit dem **alten Code**. Sobald man eine Datei ändert, erscheint dazu ein Hinweis, und die Markierung der angehaltenen Zeile verschwindet. Zum Übernehmen drückt man „■ Stopp“ und startet neu. Haltepunkte in der geänderten Datei bleiben gespeichert und gelten ab dem nächsten Start.
+
+![Hinweis „Du hast den Code geändert“ über dem Editor](/images/debugger-code-geaendert.png)
+
+### Wenn der Debugger nicht startet
+
+Kann der Debugger nicht starten, läuft das Programm trotzdem, nur ohne Haltepunkte. In der Konsole steht dann gelb „⚠ Der Debugger konnte nicht starten – dein Programm läuft ohne Haltepunkte.“ und darunter in Grau der Grund, zum Beispiel dass im Java auf dem Computer die Debugger-Module (`jdk.jdi`, `jdk.jdwp.agent`) fehlen oder dass die lokale Verbindung blockiert wird (Firewall). Die mitgelieferte App enthält die Module. Im Prüfungsmodus (eigenes JDK auf dem PC) kann es das Problem geben, siehe [Prüfungsmodus](/pruefungsmodus).
+
 ## Klassendiagramm und Objektbank
 
 Aufgaben mit `objectBench: true` (siehe [Aufgaben](/aufgaben#objektbank-aufgaben)) haben vor den Dateireitern einen Reiter **„▦ Klassen“**. Er zeigt die Klassen der Aufgabe als Diagramm und darunter die **Objektbank**. Hier probiert man Klassen aus, ohne ein Hauptprogramm zu schreiben: Objekt erzeugen, Methode aufrufen, Ergebnis ansehen. Das ist so ähnlich wie in BlueJ.

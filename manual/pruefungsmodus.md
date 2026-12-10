@@ -51,6 +51,8 @@ Die Reihenfolge der Aufgaben richtet sich nach der `id`. Wollen Sie die Reihenfo
 
 Der Prüfungsordner bringt kein Java mit. Auf den PCs muss **JDK 25 oder neuer** (mit `javac`) installiert sein. J;DE sucht in dieser Reihenfolge: `jdkPath` aus `exam.json`, die Variable `JAVA_HOME`, dann `java` im `PATH`. Wird nichts gefunden, zeigt die App eine Fehlerseite mit den durchsuchten Orten.
 
+Der Debugger (Haltepunkte, siehe [Die App für Schüler:innen](/app#der-debugger)) ist im Prüfungsmodus erlaubt. Er braucht im JDK die Module `jdk.jdi` und `jdk.jdwp.agent`, die in einem normalen JDK 25 enthalten sind. Fehlen sie, läuft das Programm trotzdem, nur ohne Haltepunkte, und die Konsole sagt es.
+
 ## Ablauf für Schüler:innen
 
 1. `JDE.exe` im Ordner `JDE-Exam` starten.

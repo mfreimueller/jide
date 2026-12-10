@@ -2,7 +2,7 @@ import { currentLang, t } from "./i18n";
 import { tmpdir } from "node:os";
 import { app, ipcMain } from "electron";
 import type { ExamSession, ExamStartResult } from "../shared-types/api";
-import { lookupJdkForReal, searchedLines } from "./jdk";
+import { hasDebuggerModules, lookupJdkForReal, runJavaProbe, searchedLines } from "./jdk";
 import { cleanExamName, detectExamMode, examPaths, type ExamMode } from "./exam-mode";
 import { autosaveInterval } from "./exam-store";
 
@@ -38,6 +38,7 @@ export function redirectPathsForExamMode(): void {
 
 let session: ExamSession | undefined;
 let javaPath: string | undefined;
+let debuggerModules = false;
 
 /**
  * Exam mode start-up, once, before the helper starts: checks exam.json (already parsed by detection)
@@ -54,6 +55,10 @@ export async function initExam(): Promise<void> {
   const { title, handInPath, jdkPath, allowTests } = exam.config;
   const found = await lookupJdkForReal(jdkPath);
   javaPath = found.java;
+  // Debugger modules of the student's JDK: probed in the background so a slow or failing probe never delays
+  // or fails the exam start (hasDebuggerModules never rejects).
+  debuggerModules = false;
+  if (found.java) void hasDebuggerModules(found.java, runJavaProbe).then((ok) => (debuggerModules = ok));
   session = found.java
     ? { status: "ok", title, handInPath, allowTests, autosaveMs: autosaveInterval(process.env["JIDE_AUTOSAVE_MS"], app.isPackaged) }
     : { status: "no-jdk", title, handInPath, searched: searchedLines(found) };
@@ -67,6 +72,11 @@ export function examSession(): ExamSession | undefined {
 /** The java executable chosen by `initExam()`. */
 export function examJavaPath(): string | undefined {
   return javaPath;
+}
+
+/** True once the JDK chosen by `initExam()` is known to have jdk.jdi and jdk.jdwp.agent; false otherwise (also while probing). */
+export function examDebuggerAvailable(): boolean {
+  return debuggerModules;
 }
 
 let studentName: string | null = null;

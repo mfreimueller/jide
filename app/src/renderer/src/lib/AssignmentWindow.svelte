@@ -16,6 +16,8 @@
     late={a.late}
     onpick={a.canPick ? () => window.jide.panels.toOwner({ kind: "pick-assignment" }) : undefined}
     ontoggle={() => undefined}
+    debug={state.debug}
+    onselectframe={(index) => window.jide.panels.toOwner({ kind: "debug-select-frame", index })}
     onback={() => window.jide.panels.dock("assign")}
   />
 </div>

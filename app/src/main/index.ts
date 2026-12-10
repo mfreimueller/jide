@@ -17,6 +17,7 @@ import { applyLanguage, onLanguageChange, registerLanguageIpc } from "./app-lang
 import { t } from "./i18n";
 import { registerOnlineIpc } from "./online";
 import { registerRunIpc } from "./run";
+import { registerDebugIpc } from "./debug-ipc";
 import { registerTestIpc } from "./test";
 import { closeAllPanelWindows, registerPanelWindowIpc } from "./panel-windows";
 import { applyTheme, storedTheme, watchWindowBackground } from "./theme";
@@ -201,6 +202,7 @@ app.whenReady().then(async () => {
   registerCompileIpc();
   registerRunIpc();
   registerBenchIpc();
+  registerDebugIpc();
   registerTestIpc();
   registerEditorFontIpc();
   registerPanelWindowIpc();

@@ -18,6 +18,8 @@ extraResources:
     to: java-helper.jar
   - from: ../bench-agent/target/bench-agent.jar
     to: bench-agent.jar
+  - from: ../debug-agent/target/debug-agent.jar
+    to: debug-agent.jar
 win:
   target:
     - target: dir

@@ -16,7 +16,7 @@ The app talks to the backend at a URL that is fixed at build time. Set the repos
    git tag vX.Y.Z
    git push origin vX.Y.Z
    ```
-3. The workflow fails right away if the tag does not match `app/package.json`. Otherwise it builds the java-helper and bench-agent jars, jlinks the bundled JDK (`java.base`, `jdk.compiler`, `jdk.localedata`), builds `JDE-Setup-X.Y.Z.exe`, installs it silently, starts the installed app with `JIDE_SMOKE=1` (must print `JIDE_SMOKE_READY`) and only then publishes the release (not a draft, so electron-updater sees it).
+3. The workflow fails right away if the tag does not match `app/package.json`. Otherwise it builds the java-helper, bench-agent and debug-agent jars, jlinks the bundled JDK (`java.base`, `jdk.compiler`, `jdk.localedata`, `jdk.jdi`, `jdk.jdwp.agent`), builds `JDE-Setup-X.Y.Z.exe`, installs it silently, starts the installed app with `JIDE_SMOKE=1` (must print `JIDE_SMOKE_READY`) and only then publishes the release (not a draft, so electron-updater sees it).
 4. Check the release page: `JDE-Setup-X.Y.Z.exe`, its `.blockmap`, `latest.yml` and the exam folder `JDE-Exam-X.Y.Z.zip` (built by `exam-build.yml`, see [exam-mode.md](exam-mode.md)) must be attached. `JDE-X.Y.Z.AppImage` and `latest-linux.yml` must be attached as well.
 
 ## Dry run (no publishing)

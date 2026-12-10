@@ -32,12 +32,20 @@
 
 <PanelFrame panel="console" title={t("panel.console")} dark>
   {#snippet extras()}
+    {#if state.debug.paused !== null}
+      <span class="paused" data-testid="console-paused">{t("ui.debug.consolePaused")}</span>
+    {/if}
     <button class="btn ghost clear" onclick={() => window.jide.panels.toOwner({ kind: "clear-console" })} data-testid="clear-console">{t("ui.console.clear")}</button>
   {/snippet}
   <Console {term} visible={true} />
 </PanelFrame>
 
 <style>
+  .paused {
+    font-size: 12px;
+    color: var(--text-faint);
+    white-space: nowrap;
+  }
   .clear {
     height: 26px;
     font-size: 12px;
