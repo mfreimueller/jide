@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.7.3",
   "description": "Minimal Java IDE for beginners",
-  "license": "EUPL-1.2",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "workspaces": [
     "shared",
     "java-helper",

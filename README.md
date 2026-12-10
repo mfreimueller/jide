@@ -115,4 +115,4 @@ npm run test:e2e         # Playwright-Tests der Electron-App (die Online-Tests b
 
 ## Lizenz
 
-J;DE steht unter der [Europäischen Union Public Licence (EUPL) 1.2](LICENSE). Die EUPL gibt es in allen Amtssprachen der EU, auch auf Deutsch: [EUPL 1.2 bei der EU-Kommission](https://interoperable-europe.ec.europa.eu/collection/eupl/eupl-text-eupl-12).
+J;DE steht unter der [PolyForm Noncommercial License 1.0.0](LICENSE). Nicht-kommerzielle Nutzung ist erlaubt, auch durch Schulen und Lehrkräfte. Für kommerzielle Nutzung braucht es eine Erlaubnis: Kontakt über das GitHub-Profil des Repository-Inhabers. Ältere Versionen bleiben unter der Lizenz, unter der sie veröffentlicht wurden (bis 0.19.0: EUPL 1.2).
