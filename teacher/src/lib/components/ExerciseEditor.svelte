@@ -172,7 +172,7 @@
 <PageHeader title={title} crumbs={[{ label: t('exercises.title'), href: `/kurse/${course.id}/aufgaben` }, { label: title }]}>
 	{#snippet badge()}<KindPill kind={draft.kind} />{/snippet}
 	{#snippet sub()}
-		{#each subParts as part (part)}{part} · {/each}
+		{subParts.map((p) => `${p} · `).join('')}
 		{#if dirty}<span class="unsaved">{t('editor.unsaved')}</span>{:else}{savedText}{/if}
 	{/snippet}
 	{#snippet actions()}
@@ -190,8 +190,8 @@
 
 	<div class="tabs" role="tablist" aria-label={t('editor.tabsLabel')}>
 		<button type="button" role="tab" id="tab-text" aria-selected={tab === 'text'} aria-controls="panel-text" class:on={tab === 'text'} onclick={() => (tab = 'text')}>{t('editor.tabText')}</button>
-		<button type="button" role="tab" id="tab-files" aria-selected={tab === 'files'} aria-controls="panel-files" class:on={tab === 'files'} onclick={() => (tab = 'files')}>{t('editor.tabFiles', { n: counts.files })}</button>
-		<button type="button" role="tab" id="tab-tests" aria-selected={tab === 'tests'} aria-controls="panel-tests" class:on={tab === 'tests'} onclick={() => (tab = 'tests')}>{t('editor.tabTests', { n: counts.tests })}</button>
+		<button type="button" role="tab" id="tab-files" aria-selected={tab === 'files'} aria-controls="panel-files" class:on={tab === 'files'} onclick={() => (tab = 'files')}>{t('editor.tabFiles')}<span class="count">{counts.files}</span></button>
+		<button type="button" role="tab" id="tab-tests" aria-selected={tab === 'tests'} aria-controls="panel-tests" class:on={tab === 'tests'} onclick={() => (tab = 'tests')}>{t('editor.tabTests')}<span class="count">{counts.tests}</span></button>
 	</div>
 
 	<!-- All panels stay mounted (hidden): the text editor keeps its state when the tab changes. -->
@@ -296,6 +296,23 @@
 		color: var(--text-muted);
 		font-size: 14px;
 		cursor: pointer;
+	}
+	.count {
+		display: inline-block;
+		min-width: 20px;
+		margin-left: 8px;
+		padding: 1px 7px;
+		border-radius: 999px;
+		background: var(--surface-alt);
+		color: var(--text-muted);
+		font-size: 12px;
+		font-weight: 500;
+		line-height: 16px;
+		text-align: center;
+	}
+	.tabs button.on .count {
+		background: var(--primary-soft);
+		color: var(--primary);
 	}
 	.tabs button.on {
 		border-bottom-color: var(--primary);

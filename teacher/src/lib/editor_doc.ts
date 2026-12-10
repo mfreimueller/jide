@@ -52,11 +52,16 @@ export function docFromResponse(res: EditorDocumentResponse): EditorDocument {
 		text: res.text,
 		files: res.files.map((f) => ({ ...f })),
 		images: res.images.map((i) => ({ ...i })),
-		tests: structuredClone(res.tests)
+		tests: cloneJson(res.tests)
 	};
 }
 
-export const cloneDoc = (doc: EditorDocument): EditorDocument => structuredClone(doc);
+/** Deep copy through JSON: works on Svelte $state proxies, which structuredClone rejects. */
+function cloneJson<T>(v: T): T {
+	return JSON.parse(JSON.stringify(v)) as T;
+}
+
+export const cloneDoc = (doc: EditorDocument): EditorDocument => cloneJson(doc);
 
 /** Same content, regardless of object identity (the saved snapshot against the form state). */
 export function docsEqual(a: EditorDocument, b: EditorDocument): boolean {
