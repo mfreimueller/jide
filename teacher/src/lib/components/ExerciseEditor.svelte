@@ -4,6 +4,8 @@
 	import { tick } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { api, download } from '#lib/api.js';
+	import { buildPreviewRequest, DOWNLOAD_URL, previewLink } from '#lib/preview.js';
+	import type { PreviewCreated } from '@jide/shared';
 	import Button from '#lib/components/Button.svelte';
 	import Dialog from '#lib/components/Dialog.svelte';
 	import KindPill from '#lib/components/KindPill.svelte';
@@ -106,7 +108,8 @@
 	let publishOpen = $state(false);
 	let publishUsage = $state<Usage | null>(null);
 
-	async function requestSave() {
+	/** The checks "Speichern" and "In J;DE testen" share: true if the draft may go to the backend (errors are shown, see below). */
+	async function validateDraft(): Promise<boolean> {
 		saveError = null;
 		// Same rule as the backend (title required), but with the message at the field instead of a raw yaml error.
 		if (draft.title.trim() === '') {
@@ -115,12 +118,12 @@
 			tab = 'text';
 			await tick();
 			document.getElementById('ed-title')?.focus();
-			return;
+			return false;
 		}
 		if (isNew) {
 			const p = slugProblem(draft.id);
 			slugError = p ? slugMessage(p) : null;
-			if (p) return;
+			if (p) return false;
 		}
 		// Broken Musterlösung markers would be refused by the backend (INVALID_MARKERS): stop here and show where.
 		const bad = markerErrors(draft)[0];
@@ -128,7 +131,7 @@
 			saveError = t('editor.markersBlocked', { where: `${bad.path}:${bad.line}: ${translateMessage(locale.lang, bad.key, bad.params)}` });
 			selection = { kind: 'file', path: bad.path };
 			tab = 'files';
-			return;
+			return false;
 		}
 		// Tests the parser would refuse (empty call, empty expected output for contains/lines, bad time limit ...).
 		const badTest = testProblems[0];
@@ -139,8 +142,13 @@
 			const message = t(PROBLEM_KEYS[badTest.code] as Key, { max: MAX_TIMEOUT_SECONDS });
 			saveError = t('testsEd.blocked', { where: t('testsEd.blockedWhere', { test: name, message }) });
 			tab = 'tests';
-			return;
+			return false;
 		}
+		return true;
+	}
+
+	async function requestSave() {
+		if (!(await validateDraft())) return;
 		if (isNew) return doSave();
 		saving = true;
 		try {
@@ -189,6 +197,39 @@
 		}
 	}
 
+	// ---- preview in the app (T118) ----
+	let previewing = $state(false);
+	let previewOpen = $state(false);
+	let previewEl = $state<HTMLElement | null>(null);
+	let opening = false; // the link is not a page leave: no "unsaved changes" prompt for it
+
+	async function testInApp() {
+		if (previewing) return;
+		if (!(await validateDraft())) return;
+		previewing = true;
+		try {
+			const body = buildPreviewRequest(draft, isNew ? null : saved.id);
+			const { token } = await api<PreviewCreated>('/teacher/exercises/preview', { method: 'POST', body });
+			previewOpen = true;
+			opening = true;
+			// A link click to a custom scheme hands over to the app; the page stays.
+			const a = document.createElement('a');
+			a.href = previewLink(token);
+			a.click();
+			setTimeout(() => (opening = false), 2000);
+		} catch (err) {
+			saveError = messageOf(err);
+		} finally {
+			previewing = false;
+		}
+	}
+	function onWindowPointerDown(e: PointerEvent) {
+		if (previewOpen && previewEl && !previewEl.contains(e.target as Node)) previewOpen = false;
+	}
+	function onWindowKeydown(e: KeyboardEvent) {
+		if (previewOpen && e.key === 'Escape') previewOpen = false;
+	}
+
 	// ---- unsaved changes ----
 	let discardOpen = $state(false);
 	let leaveTo = $state<URL | null>(null);
@@ -207,11 +248,11 @@
 		if (leaveTo) goto(leaveTo);
 	}
 	function onBeforeUnload(e: BeforeUnloadEvent) {
-		if (dirty && !leaving) e.preventDefault();
+		if (dirty && !leaving && !opening) e.preventDefault();
 	}
 </script>
 
-<svelte:window onbeforeunload={onBeforeUnload} />
+<svelte:window onbeforeunload={onBeforeUnload} onpointerdown={onWindowPointerDown} onkeydown={onWindowKeydown} />
 <svelte:head><title>{title} · {t('exercises.title')} · {courseLabel(course)} · {t('app.title')}</title></svelte:head>
 
 <PageHeader title={title} crumbs={[{ label: t('exercises.title'), href: `/kurse/${course.id}/aufgaben` }, { label: title }]}>
@@ -221,6 +262,24 @@
 		{#if dirty}<span class="unsaved">{t('editor.unsaved')}</span>{:else}{savedText}{/if}
 	{/snippet}
 	{#snippet actions()}
+		<div class="preview-wrap" bind:this={previewEl}>
+			<button type="button" class="preview-btn" disabled={previewing} aria-busy={previewing} aria-expanded={previewOpen} onclick={testInApp}>{t('editor.preview')}</button>
+			{#if previewOpen}
+				<div class="popover" role="dialog" aria-label={t('editor.previewOpening')}>
+					<div class="pop-head">
+						<strong>{t('editor.previewOpening')}</strong>
+						<button type="button" class="pop-close" aria-label={t('editor.previewClose')} onclick={() => (previewOpen = false)}>✕</button>
+					</div>
+					<p class="pop-text">{t('editor.previewText')}</p>
+					<p class="pop-hint">{t('editor.previewHint')}</p>
+					<hr />
+					<div class="pop-links">
+						<button type="button" class="link" disabled={previewing} onclick={testInApp}>{t('editor.previewAgain')}</button>
+						<a class="link" href={DOWNLOAD_URL} target="_blank" rel="noopener">{t('editor.previewDownload')}</a>
+					</div>
+				</div>
+			{/if}
+		</div>
 		<span title={isNew ? undefined : dirty ? t('editor.exportDirty') : undefined}>
 			<Button loading={exporting} disabled={isNew} onclick={exportZip}>{t('editor.export')}</Button>
 		</span>
@@ -334,6 +393,93 @@
 </Dialog>
 
 <style>
+	.preview-wrap {
+		position: relative;
+	}
+	.preview-btn {
+		display: inline-flex;
+		align-items: center;
+		height: 34px;
+		padding: 0 14px;
+		border: 1px solid #cbc1f6;
+		border-radius: 8px;
+		background: #efeafe;
+		color: #5f3fc5;
+		font-size: 14px;
+		font-weight: 500;
+		white-space: nowrap;
+		cursor: pointer;
+	}
+	.preview-btn:hover:not(:disabled) {
+		background: #e6dffc;
+	}
+	.preview-btn:disabled {
+		opacity: 0.55;
+		cursor: not-allowed;
+	}
+	.popover {
+		position: absolute;
+		top: calc(100% + 8px);
+		right: 0;
+		z-index: 20;
+		width: 380px;
+		padding: 16px 14px;
+		border: 1px solid #d9dcdf;
+		border-radius: 10px;
+		background: #fff;
+		box-shadow: 0 8px 24px rgb(22 24 29 / 0.14);
+		white-space: normal;
+	}
+	.pop-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		font-size: 14px;
+		font-weight: 600;
+	}
+	.pop-close {
+		border: 0;
+		background: none;
+		color: var(--text-muted);
+		font-size: 14px;
+		cursor: pointer;
+	}
+	.pop-text {
+		margin: 10px 0 0;
+		color: #40454d;
+		font-size: 13px;
+		line-height: 19px;
+	}
+	.pop-hint {
+		margin: 8px 0 0;
+		color: #6b7380;
+		font-size: 12px;
+		line-height: 17px;
+	}
+	.popover hr {
+		margin: 12px 0;
+		border: 0;
+		border-top: 1px solid #d9dcdf;
+	}
+	.pop-links {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 8px;
+	}
+	.link {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: #2f5bd3;
+		font-size: 13px;
+		font-weight: 500;
+		text-decoration: none;
+		cursor: pointer;
+	}
+	.link:hover:not(:disabled) {
+		text-decoration: underline;
+	}
 	.unsaved {
 		color: var(--warn);
 		font-weight: 500;
