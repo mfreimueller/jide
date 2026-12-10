@@ -132,6 +132,22 @@ export const deUi = {
     tab: "▦ Klassen",
     notCompiled: "nicht übersetzt"
   },
+  debug: {
+    pausedStatus: "⏸  Angehalten · Zeile {line}",
+    runningStatus: "●  Läuft – hält am nächsten Haltepunkt",
+    continue: "▶ Weiter",
+    stepOver: "↷ Schritt über",
+    stepInto: "↓ Schritt hinein",
+    stepOut: "↑ Schritt heraus",
+    continueTip: "Weiter (F5) – bis zum nächsten Haltepunkt",
+    stepOverTip: "Schritt über (F10) – führt die Zeile aus, ohne in Methoden hineinzugehen",
+    stepIntoTip: "Schritt hinein (F11) – geht in die aufgerufene Methode",
+    stepOutTip: "Schritt heraus (⇧F11) – läuft bis zum Ende dieser Methode",
+    barLabel: "Debugger",
+    breakpointSet: "Haltepunkt setzen (F9)",
+    breakpointLater: "Gilt ab dem nächsten Ausführen",
+    codeChanged: "Du hast den Code geändert. Das Programm läuft noch mit dem alten Code – zum Übernehmen Stopp drücken und neu ausführen."
+  },
   run: {
     hasErrors: "Dein Programm enthält noch Fehler – schau unter Probleme.",
     outputLimit: "Dein Programm hat sehr viel ausgegeben und wurde gestoppt (Endlosschleife?).",

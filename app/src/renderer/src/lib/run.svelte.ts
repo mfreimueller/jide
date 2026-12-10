@@ -37,6 +37,8 @@ export class RunController {
     private readonly mainFile: string | undefined,
     private readonly showTab: (tab: "Konsole" | "Probleme") => void
   ) {
+    this.debug.bindExercise(exerciseId);
+    session.onFileEdited = (path) => this.debug.fileEdited(path);
     this.console = new ConsoleTerm(
       () => session.files.map((f) => ({ path: f.path, lineCount: session.lineCount(f.path) })),
       (path, line) => session.openAt(path, line)

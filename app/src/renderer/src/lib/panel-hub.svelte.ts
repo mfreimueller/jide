@@ -1,5 +1,6 @@
 import type { OpenedExercise } from "../../../shared-types/api";
 import type { ConsoleOp, PanelInit, PanelState, WindowMessage } from "../../../shared-types/panel-messages";
+import { cleanBreakpointLines } from "../../../shared-types/debug";
 import { appendConsoleLog } from "./console-log";
 import type { LiveCompiler } from "./problems.svelte";
 import type { RunController } from "./run.svelte";
@@ -168,7 +169,8 @@ export class PanelHub {
         run.debug.selectFrame(m.index);
         break;
       case "debug-breakpoints":
-        // T114: store the lines like a click in this window's gutter
+        // the Code window's gutter changed: store the lines like a click in this window's gutter
+        if (session.canBreak(m.path)) run.debug.setBreakpoints(m.path, cleanBreakpointLines(m.lines), cleanBreakpointLines(m.ring ?? []));
         break;
     }
   }

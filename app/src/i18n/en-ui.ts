@@ -133,6 +133,22 @@ export const enUi: Dict<typeof deUi> = {
     tab: "▦ Classes",
     notCompiled: "not compiled"
   },
+  debug: {
+    pausedStatus: "⏸  Paused · line {line}",
+    runningStatus: "●  Running – stops at the next breakpoint",
+    continue: "▶ Continue",
+    stepOver: "↷ Step over",
+    stepInto: "↓ Step into",
+    stepOut: "↑ Step out",
+    continueTip: "Continue (F5) – to the next breakpoint",
+    stepOverTip: "Step over (F10) – runs the line without going into methods",
+    stepIntoTip: "Step into (F11) – goes into the called method",
+    stepOutTip: "Step out (⇧F11) – runs to the end of this method",
+    barLabel: "Debugger",
+    breakpointSet: "Set breakpoint (F9)",
+    breakpointLater: "Applies from the next run",
+    codeChanged: "You changed the code. The program is still running the old code – press Stop and run again to use the new code."
+  },
   run: {
     hasErrors: "Your program still contains errors – see Problems.",
     outputLimit: "Your program printed a lot and was stopped (infinite loop?).",

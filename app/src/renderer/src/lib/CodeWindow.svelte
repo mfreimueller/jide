@@ -5,7 +5,8 @@
   import type { PanelInit, PanelState } from "../../../shared-types/panel-messages";
   import { backLabel } from "../../../shared-types/panel-windows";
   import ClassDiagram from "./ClassDiagram.svelte";
-  import CodeEditor from "./CodeEditor.svelte";
+  import CodeEditor, { type EditorDebug } from "./CodeEditor.svelte";
+  import DebugBar from "./DebugBar.svelte";
   import { CLASSES_TAB } from "./class-state";
   import { markersByFile } from "./diagnostics";
   import ImageViewer from "./ImageViewer.svelte";
@@ -60,6 +61,12 @@
       : undefined
   );
 
+  // The gutter of this window shows the breakpoints of the main window and reports its changes there.
+  const editorDebug: EditorDebug = {
+    state: () => state.debug,
+    setBreakpoints: (path, lines, ring) => send({ kind: "debug-breakpoints", path, lines, ring })
+  };
+
   $effect(() => {
     // the reference files first: their tabs need the models
     session.syncReferences(state.references);
@@ -110,7 +117,8 @@
   {#if session.referenceOf(session.active)}
     <ReferenceInfo reference={session.referenceOf(session.active)!} />
   {/if}
-  <CodeEditor {session} hidden={!session.editorVisible} />
+  <DebugBar state={state.debug} onControl={(op) => send({ kind: "debug-control", op })} />
+  <CodeEditor {session} hidden={!session.editorVisible} debug={editorDebug} />
   {#if state.classes}
     <ClassDiagram
       hidden={session.active !== CLASSES_TAB}

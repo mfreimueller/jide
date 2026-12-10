@@ -1,5 +1,5 @@
 import type { Diagnostic, OpenedFile, OpenedImage, ReferenceStatus, TestResult } from "./api";
-import type { DebugControl, DebugFrame } from "./debug";
+import type { BreakpointMap, DebugControl, DebugFrame } from "./debug";
 import type { OutlineClass } from "./outline";
 
 /**
@@ -64,6 +64,14 @@ export interface PanelDebugState {
   selectedFrame: number;
   /** The code was edited since the debug run started. */
   codeChanged: boolean;
+  /** Files edited since the debug run started (the paused line of such a file is no longer shown). */
+  editedFiles: string[];
+  /** A program runs without the debugger: breakpoints set now only apply from the next run (hollow ring). */
+  plainRunning: boolean;
+  /** Breakpoint lines per file (T114: the editor window shows them, the main window stores them). */
+  breakpoints: BreakpointMap;
+  /** Subset of `breakpoints` that was set while a program ran without the debugger (drawn as a ring). */
+  deferred: BreakpointMap;
 }
 
 /** Everything the detached panels show except the editor text; sent again after every change. */
@@ -139,6 +147,6 @@ export type WindowMessage =
   /** A frame of the call stack was clicked in a detached Variablen tab. */
   | { kind: "debug-select-frame"; index: number }
   /** Breakpoints of one file changed in the detached Code window (owner stores them, T114). */
-  | { kind: "debug-breakpoints"; path: string; lines: number[] }
+  | { kind: "debug-breakpoints"; path: string; lines: number[]; /** Subset of `lines` shown as a ring (set during a plain run). */ ring?: number[] }
   /** Alt+1/2/3 typed in a detached window toggles the panel in the main window. */
   | { kind: "toggle-panel"; panel: "files" | "assign" | "bottom" };

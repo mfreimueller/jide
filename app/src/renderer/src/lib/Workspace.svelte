@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t } from "./translate";
-  import { onDestroy, onMount, type Snippet } from "svelte";
+  import { onDestroy, onMount, untrack, type Snippet } from "svelte";
   import type { BottomTab } from "../../../shared-types/panel-windows";
   import { bottomPanelVisible, detachTip, panelLabel, chips, panelOfTab, remainingBottomTabs, type DetachablePanel } from "../../../shared-types/panel-windows";
   import type { OpenedExercise, ReferenceExercise, ReportEnv } from "../../../shared-types/api";
@@ -14,7 +14,8 @@
   import { BenchController } from "./bench.svelte";
   import BottomPanel from "./BottomPanel.svelte";
   import ClassDiagram from "./ClassDiagram.svelte";
-  import CodeEditor from "./CodeEditor.svelte";
+  import CodeEditor, { type EditorDebug } from "./CodeEditor.svelte";
+  import DebugBar from "./DebugBar.svelte";
   import { CLASSES_TAB } from "./class-state";
   import ImageViewer from "./ImageViewer.svelte";
   import ReferenceInfo from "./ReferenceInfo.svelte";
@@ -32,7 +33,7 @@
     STRIP_WIDTH
   } from "./panel-layout";
   import PanelButton from "./PanelButton.svelte";
-  import { isRunShortcutKey, runShortcut } from "./run-shortcuts";
+  import { debugShortcut, isRunShortcutKey, runShortcut } from "./run-shortcuts";
   import { PanelHub } from "./panel-hub.svelte";
   import { followDetachedPanels, isDetached, nextPanelEntry, panels } from "./panels.svelte";
   import PanelStrip from "./PanelStrip.svelte";
@@ -243,6 +244,18 @@
     panels.detached = [];
   });
 
+  // The editor of this window reads and stores the breakpoints through the controller (M23).
+  const editorDebug: EditorDebug = {
+    state: () => run.debug.snapshot(),
+    setBreakpoints: (path, lines, ring) => run.debug.setBreakpoints(path, lines, ring)
+  };
+  // A pause (or a click on a frame of the call stack) opens the file of the frame and shows its line, also in the Code window.
+  $effect(() => {
+    const p = run.debug.paused;
+    const frame = p?.frames[run.debug.selectedFrame];
+    if (frame) untrack(() => session.openAt(frame.file, frame.line));
+  });
+
   function detachPanel(panel: DetachablePanel): void {
     void window.jide.panels.detach(panel);
   }
@@ -392,6 +405,15 @@
   // console (xterm) never see the key. Every mounted Workspace listens (the exam keeps one per tab),
   // but only the visible one reacts, so a key toggles exactly once.
   function onShortcut(e: KeyboardEvent): void {
+    // paused in the debugger: F5 = Weiter, F10 = Schritt über, F11 = Schritt hinein, Shift+F11 = Schritt heraus
+    const step = debugShortcut(e, run.debug.paused !== null);
+    if (step !== undefined) {
+      if (!screenEl || screenEl.getClientRects().length === 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (!e.repeat) run.debug.control(step);
+      return;
+    }
     if (isRunShortcutKey(e)) {
       // F5 = Ausführen, Shift+F5 = Testen: only in the visible workspace, with the state of the buttons
       if (!screenEl || screenEl.getClientRects().length === 0) return;
@@ -639,7 +661,10 @@
       {#if session.referenceOf(session.active)}
         <ReferenceInfo reference={session.referenceOf(session.active)!} />
       {/if}
-      <CodeEditor {session} hidden={!session.editorVisible} />
+      {#if !graded}
+        <DebugBar state={run.debug.snapshot()} onControl={(op) => run.debug.control(op)} />
+      {/if}
+      <CodeEditor {session} hidden={!session.editorVisible} debug={editorDebug} />
       {#if session.hasClasses}
         <ClassDiagram
           hidden={session.active !== CLASSES_TAB}

@@ -4,6 +4,7 @@ import type { OpenedExercise, OpenedFile, OpenedImage } from "../../../shared-ty
 import type { PanelReference } from "../../../shared-types/panel-messages";
 import type { MarkerData } from "./diagnostics";
 import { placeComments } from "../../../shared-types/grade";
+import { BreakpointGutter } from "./breakpoint-gutter";
 import { CommentZones } from "./line-comment-zones";
 import { CLASSES_TAB } from "./class-state";
 import { referenceKey, tabAfterClose } from "./reference-ui";
@@ -42,6 +43,8 @@ export class EditorSession {
   private chain: Promise<void> = Promise.resolve();
   private editor: Editor | undefined;
   private zones: CommentZones | undefined;
+  /** Breakpoints and the paused line (M23) as decorations of the models. */
+  readonly gutter = new BreakpointGutter();
   private disposed = false;
 
   /**
@@ -71,9 +74,20 @@ export class EditorSession {
     const uri = monaco.Uri.from({ scheme: "jide", path: `/${this.exercise.id}/${f.path}` });
     const model = monaco.editor.createModel(f.content, "java", uri);
     this.models.set(f.path, model);
+    this.gutter.addModel(f.path, model);
     if (f.editable && !this.exercise.graded) {
       model.onDidChangeContent(() => (this.mirror ? this.onMirrorEdit?.(f.path, model.getValue()) : this.onEdit(f.path)));
     }
+  }
+
+  /** The graded hand-in is only read: no breakpoints there. */
+  get graded(): boolean {
+    return this.exercise.graded !== undefined;
+  }
+
+  /** Breakpoints can be set in the files of this exercise (not in reference files, not in the graded view). */
+  canBreak(path: string): boolean {
+    return !this.exercise.graded && this.models.has(path);
   }
 
   isReference(key: string): boolean {
@@ -146,6 +160,7 @@ export class EditorSession {
     this.timers.delete(path);
     this.dirty.delete(path);
     this.viewStates.delete(path);
+    this.gutter.removeModel(path);
     this.files = this.files.filter((f) => f.path !== path);
     const wasActive = this.active === path;
     this.openTabs = this.openTabs.filter((p) => p !== path);
@@ -332,11 +347,15 @@ export class EditorSession {
   /** Called after every edit of an editable file (auto-compile hooks in here). */
   onContentChange: (() => void) | undefined;
 
+  /** Called with the path after every edit of an editable file (the debugger notes "Code geändert"). */
+  onFileEdited: ((path: string) => void) | undefined;
+
   /** Counts the edits of editable files, so derived state (the "Code geändert" chip) can follow the typing. */
   editVersion = $state(0);
 
   private onEdit(path: string): void {
     this.editVersion++;
+    this.onFileEdited?.(path);
     this.onContentChange?.();
     this.dirty.add(path);
     this.saveState = "saving";
@@ -400,6 +419,7 @@ export class EditorSession {
     for (const t of this.timers.values()) clearTimeout(t);
     this.timers.clear();
     this.editor?.setModel(null);
+    this.gutter.dispose();
     for (const m of this.models.values()) m.dispose();
     this.models.clear();
     for (const m of this.refModels.values()) m.dispose();

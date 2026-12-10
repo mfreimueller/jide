@@ -2,7 +2,7 @@
   import { flushSync, onMount } from "svelte";
   import type { PanelInit, PanelState } from "../../../shared-types/panel-messages";
   import { SHORTCUT_PANEL } from "./layout.svelte";
-  import { isRunShortcutKey, runShortcut } from "./run-shortcuts";
+  import { debugShortcut, isRunShortcutKey, runShortcut } from "./run-shortcuts";
   import AssignmentWindow from "./AssignmentWindow.svelte";
   import CodeWindow from "./CodeWindow.svelte";
   import ConsoleWindow from "./ConsoleWindow.svelte";
@@ -19,6 +19,14 @@
 
   // Alt+1/2/3 toggle the panels of the main window (the same keys as there). Capture phase, like in Workspace.
   function onShortcut(e: KeyboardEvent): void {
+    // paused in the debugger: F5 = Weiter, F10/F11/Shift+F11 = Schritte (the main window does it)
+    const step = debugShortcut(e, current?.debug.paused != null);
+    if (step !== undefined) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!e.repeat) window.jide.panels.toOwner({ kind: "debug-control", op: step });
+      return;
+    }
     // F5 = Ausführen, Shift+F5 = Testen, as in the main window (the main window does it)
     if (isRunShortcutKey(e)) {
       e.preventDefault();
