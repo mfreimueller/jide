@@ -57,7 +57,7 @@ export class DebugController {
     this.breakpoints = withLines(this.breakpoints, path, lines);
     this.deferred = withLines(this.deferred, path, ring);
     this.ignored = withLines(this.ignored, path, ignored);
-    if (this.exerciseId !== undefined) void window.jide.debug.breakpointsSet(this.exerciseId, path, lines).catch(() => undefined);
+    if (this.exerciseId !== undefined) void window.jide.debug.breakpointsSet(this.exerciseId, path, lines, !this.editedFiles.includes(path)).catch(() => undefined);
   }
 
   /** The editor saw an edit of a file of the exercise ("Code geändert" note, paused line hidden). Only counts during a debug run. */

@@ -133,7 +133,7 @@ const api: JideApi = {
   },
   debug: {
     breakpointsGet: (exerciseId) => ipcRenderer.invoke("jide:debug-breakpoints-get", exerciseId),
-    breakpointsSet: (exerciseId, file, lines) => ipcRenderer.invoke("jide:debug-breakpoints-set", exerciseId, file, lines),
+    breakpointsSet: (exerciseId, file, lines, live) => ipcRenderer.invoke("jide:debug-breakpoints-set", exerciseId, file, lines, live),
     control: (op) => ipcRenderer.send("jide:debug-control", op),
     variables: (frame) => ipcRenderer.invoke("jide:debug-variables", frame),
     expand: (ref, offset) => ipcRenderer.invoke("jide:debug-expand", ref, offset),

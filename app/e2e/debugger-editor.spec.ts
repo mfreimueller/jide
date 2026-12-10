@@ -221,3 +221,60 @@ test("Code window: breakpoints, debug bar and paused line work there too", async
   await expect(pausedLine(win)).toHaveCount(0);
   await expect(dots(win)).toHaveCount(1);
 });
+
+test("breakpoints moved by editing while paused do not move in the running (old) program", async () => {
+  const twice = `void main() {
+    for (int i = 0; i < 2; i++) {
+        IO.println(add(i, 5));
+    }
+}
+int add(int x, int y) {
+    int r = x + y;
+    return r;
+}
+`;
+  const { page } = await prepare({}, twice);
+  await clickGutter(page, 7);
+  await page.getByTestId("run").click();
+  await expect(page.getByTestId("debug-status")).toContainText("Angehalten · Zeile 7");
+  // a line inserted at the top: the dot moves to line 8 in the editor and in the store
+  await page.locator(".monaco-editor .view-line", { hasText: "void main" }).click();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Enter");
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { jide: { debug: { breakpointsGet: (id: string) => Promise<unknown> } } }).jide.debug.breakpointsGet("summe")))
+    .toEqual({ "Summe.java": [8] });
+  // the program still runs the old code: the second call stops at old line 7 again, not at `return r` (old line 8)
+  await page.getByTestId("debug-continue").click();
+  await expect(page.getByTestId("debug-status")).toContainText("Angehalten · Zeile 7");
+  await page.getByTestId("debug-continue").click();
+  await expect(consoleText(page)).toContainText("6");
+});
+
+test("typing in the Code window keeps the breakpoints (also when the Code window goes back)", async () => {
+  const { app, page } = await prepare();
+  await page.locator(".monaco-editor .view-line", { hasText: "int s = add" }).click();
+  await page.keyboard.press("F9");
+  await page.getByTestId("detach-code").click();
+  let code: Page | undefined;
+  await expect.poll(() => (code = app.windows().find((w) => w.url().includes("panel=code"))) !== undefined).toBe(true);
+  const win = code!;
+  await win.waitForLoadState("domcontentloaded");
+  await expect(dots(win)).toHaveCount(1);
+  const stored = () =>
+    page.evaluate(() => (window as unknown as { jide: { debug: { breakpointsGet: (id: string) => Promise<unknown> } } }).jide.debug.breakpointsGet("summe"));
+  // a line inserted above in the Code window: the breakpoint moves along there and in the store
+  await win.locator(".monaco-editor .view-line", { hasText: "void main" }).click();
+  await win.keyboard.press("End");
+  await win.keyboard.press("Enter");
+  await win.keyboard.type("int z = 1;");
+  await expect.poll(stored).toEqual({ "Summe.java": [4] });
+  await win.waitForTimeout(1000); // the main window's own save delay has passed
+  await expect.poll(stored).toEqual({ "Summe.java": [4] });
+  await expect(dots(win)).toHaveCount(1);
+  // back into the main window: the dot is there, on the moved line
+  await win.close();
+  await expect(page.locator(".monaco-editor .view-line", { hasText: "int z = 1;" })).toBeVisible();
+  await expect(dots(page)).toHaveCount(1);
+  expect(await stored()).toEqual({ "Summe.java": [4] });
+});

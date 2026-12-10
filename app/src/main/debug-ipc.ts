@@ -18,10 +18,12 @@ function isIndex(v: unknown, max: number): v is number {
 export function registerDebugIpc(): void {
   ipcMain.handle("jide:debug-breakpoints-get", (_e, exerciseId: unknown): BreakpointMap => context().breakpoints.get(exerciseId));
 
-  ipcMain.handle("jide:debug-breakpoints-set", (_e, exerciseId: unknown, file: unknown, lines: unknown): BreakpointMap => {
+  ipcMain.handle("jide:debug-breakpoints-set", (_e, exerciseId: unknown, file: unknown, lines: unknown, live: unknown): BreakpointMap => {
     const stored = context().breakpoints.setFile(exerciseId, file, lines);
     if (!stored) return context().breakpoints.get(exerciseId);
     // A debug run of this exercise takes the change over at once; during a plain run it only applies from the next run.
+    // live === false: the file was edited during the debug run, its lines no longer match the code that runs.
+    if (live === false) return stored;
     const run = activeDebug();
     if (run && run.exerciseId === exerciseId && typeof file === "string") run.session.setBreakpoints(file, stored[file] ?? []);
     return stored;

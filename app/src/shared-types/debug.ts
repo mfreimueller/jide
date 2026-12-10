@@ -90,9 +90,10 @@ export interface DebugApi {
   breakpointsGet: (exerciseId: string) => Promise<BreakpointMap>;
   /**
    * Replaces the breakpoint lines of one file; returns all breakpoints of the exercise. During a debug run of this exercise
-   * the change is also sent to the debugger (answered by a `breakpoints` event); during a plain run it only applies from the next run.
+   * the change is also sent to the debugger (answered by a `breakpoints` event), unless `live` is false (the file was edited
+   * during the debug run: its line numbers no longer match the code that runs); during a plain run it only applies from the next run.
    */
-  breakpointsSet: (exerciseId: string, file: string, lines: number[]) => Promise<BreakpointMap>;
+  breakpointsSet: (exerciseId: string, file: string, lines: number[], live?: boolean) => Promise<BreakpointMap>;
   /** Weiter / Schritt über / hinein / heraus. Ignored unless the debug run is paused. */
   control: (op: DebugControl) => void;
   /** Variables of a frame (`DebugFrame.index`) of the paused debug run. */
