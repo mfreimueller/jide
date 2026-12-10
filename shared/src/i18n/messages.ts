@@ -101,6 +101,15 @@ export const de = {
     empty: 'Das ZIP ist leer.',
     tooBigZip: 'Das Programm ist zu groß für eine ZIP-Datei (höchstens {mb} MB).',
   },
+  source: {
+    markerNotAlone: 'Die Markierung {marker} muss allein in ihrer Zeile stehen.',
+    noOpenSolution: '{marker} ohne vorheriges //@solution.',
+    nested: '//@solution innerhalb eines offenen Blocks (Blöcke dürfen nicht verschachtelt sein).',
+    starterTwice: 'Zweites //@starter im selben Block.',
+    unclosed: 'Der Block ab //@solution ist nicht mit //@end geschlossen.',
+    rangeInvalid: 'Ungültige Zeilenauswahl.',
+    overlapsBlock: 'Die Auswahl überschneidet sich mit einem bestehenden Lösungsblock.',
+  },
   workspace: {
     notInExercise: 'Aufgabe "{id}": Datei {path} gehört nicht zur Aufgabe.',
     readOnly: 'Aufgabe "{id}": Datei {path} ist schreibgeschützt.',
@@ -206,6 +215,15 @@ export const en: Dict<typeof de> = {
     yamlMissing: 'File exercise.yaml is missing. It must be directly in the ZIP or in exactly one exercise folder (e.g. sum/exercise.yaml).',
     empty: 'The ZIP is empty.',
     tooBigZip: 'The program is too large for a ZIP file (at most {mb} MB).',
+  },
+  source: {
+    markerNotAlone: 'The marker {marker} must be alone on its line.',
+    noOpenSolution: '{marker} without a preceding //@solution.',
+    nested: '//@solution inside an open block (blocks must not be nested).',
+    starterTwice: 'Second //@starter in the same block.',
+    unclosed: 'The block starting at //@solution is not closed with //@end.',
+    rangeInvalid: 'Invalid line selection.',
+    overlapsBlock: 'The selection overlaps an existing solution block.',
   },
   workspace: {
     notInExercise: 'Exercise "{id}": file {path} is not part of the exercise.',
