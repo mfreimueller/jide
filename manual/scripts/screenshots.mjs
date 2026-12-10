@@ -155,5 +155,49 @@ await page.getByRole('link', { name: 'Anna Beispiel' }).click();
 await page.getByText('Verlauf (').waitFor();
 await shot('abgabe-beurteilt');
 
+// exercise editor (seeded through the editor API so the Monaco code needs no typing; the solution block is marked with the markers)
+const verdoppeln = {
+  id: 'verdoppeln',
+  title: 'Zahl verdoppeln',
+  kind: 'pflicht',
+  mainFile: 'Verdoppeln.java',
+  text: '# Zahl verdoppeln\n\nSchreibe die Methode `verdoppeln`. Sie bekommt eine ganze Zahl und gibt das Doppelte zurück.\n\n1. Ergänze die Methode.\n2. Starte die Tests mit **Testen**.\n\n| Aufruf | Ergebnis |\n| --- | --- |\n| `verdoppeln(4)` | `8` |\n| `verdoppeln(-3)` | `-6` |\n',
+  files: [
+    {
+      path: 'Verdoppeln.java',
+      editable: true,
+      content: 'static int verdoppeln(int zahl) {\n    //@solution\n    return zahl * 2;\n    //@starter\n    // TODO: gib das Doppelte von zahl zurück\n    return 0;\n    //@end\n}\n\nvoid main() {\n    IO.println("Doppelt: " + verdoppeln(21));\n}\n'
+    }
+  ],
+  images: [],
+  tests: [
+    { kind: 'calls', method: 'verdoppeln', rows: [{ call: 'verdoppeln(4)', expected: '8' }, { call: 'verdoppeln(-3)', expected: '-6' }, { call: 'verdoppeln(0)', expected: '0' }] },
+    { kind: 'io', name: 'Ausgabe des Programms', input: '', expected: 'Doppelt: 42', match: 'lines' },
+    { kind: 'code', name: 'Doppelt so groß wie die Zahl', code: 'return verdoppeln(7) == 2 * 7;' }
+  ]
+};
+console.log('seed editor exercise', (await api('/teacher/exercises/editor', { method: 'POST', body: JSON.stringify(verdoppeln) })).status);
+await page.goto(`${BASE}/kurse/${courseId}/aufgaben/verdoppeln`);
+await page.getByRole('tab', { name: /^Aufgabe/ }).waitFor();
+await page.getByText('Aufgabentext', { exact: true }).first().waitFor();
+await page.waitForTimeout(1000);
+await shot('aufgabe-editor-text');
+await page.getByRole('tab', { name: /^Dateien/ }).click();
+await page.getByText('Hauptdatei').first().waitFor();
+await page.waitForTimeout(2000); // Monaco
+await shot('aufgabe-editor-dateien');
+await page.getByRole('tab', { name: /^Tests/ }).click();
+await page.getByText('Methodenaufrufe').first().waitFor();
+await page.waitForTimeout(2000);
+await shot('aufgabe-editor-tests');
+// save dialog: "Summe zweier Zahlen" has hand-ins
+await page.goto(`${BASE}/kurse/${courseId}/aufgaben/summe`);
+await page.getByLabel('Titel').waitFor();
+await page.getByLabel('Titel').fill('Summe zweier Zahlen (neu formuliert)');
+await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+await page.getByText('Änderungen veröffentlichen?').waitFor();
+await page.waitForTimeout(500);
+await shot('aufgabe-editor-speichern');
+
 await browser.close();
 console.log('done');

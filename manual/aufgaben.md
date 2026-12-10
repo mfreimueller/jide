@@ -1,8 +1,101 @@
 # Aufgaben
 
-Eine **Aufgabe** ist ein Ordner mit Angabe, Startcode und Tests. Sie laden ihn als ZIP-Datei hoch und schalten ihn dann für einen Kurs frei. Aufgaben gehören Ihnen und sind für alle Ihre Kurse verfügbar.
+Eine **Aufgabe** besteht aus Angabe, Startcode und Tests. Sie legen sie direkt im Lehrer-Web im **Editor** an, oder Sie laden einen fertigen Aufgabenordner als ZIP-Datei hoch. Dann schalten Sie sie für einen Kurs frei. Aufgaben gehören Ihnen und sind für alle Ihre Kurse verfügbar.
 
-## Aufbau einer Aufgabe
+## Aufgabe im Editor anlegen und bearbeiten
+
+Öffnen Sie im Kurs „Aufgaben“ und klicken Sie auf **„+ Neue Aufgabe“**. Eine vorhandene Aufgabe öffnen Sie mit **„Bearbeiten“** in ihrer Zeile. Das gilt auch für Aufgaben, die Sie als ZIP-Datei hochgeladen haben. Der Editor hat drei Reiter: **Aufgabe**, **Dateien** und **Tests**.
+
+### Reiter „Aufgabe“
+
+![Der Reiter „Aufgabe“ im Editor](/images/aufgabe-editor-text.png)
+
+- **Titel**: so heißt die Aufgabe in der Liste.
+- **Kurzname**: der Ordnername der Aufgabe, zum Beispiel `summe`. Er wird aus dem Titel vorgeschlagen (Umlaute werden zu `ae`, `oe`, `ue`, `ss`) und darf bis zum ersten Speichern geändert werden. Danach bleibt er fest. Erlaubt sind Kleinbuchstaben, Ziffern und „-“. „neu“ ist reserviert.
+- **Art**: Pflicht (zählt für die Note), Bonus (zählt zur Mitarbeit) oder Übung (freiwillig).
+- **Aufgabentext**: schreiben Sie die Angabe wie in einem Textprogramm, mit Überschriften, Fett, Listen, Codeblöcken, Tabellen und Links. „Markdown“ zeigt den Text in der Schreibweise, in der er gespeichert wird. Die Schüler:innen sehen den Text genau so in J;DE.
+
+### Reiter „Dateien“
+
+![Der Reiter „Dateien“ mit markierter Musterlösung](/images/aufgabe-editor-dateien.png)
+
+Hier liegen die Java-Dateien der Aufgabe und die Bilder.
+
+- **„+ Java-Datei“** legt eine neue Datei an. Mit **„+ SVG-Bild hochladen“** fügen Sie ein SVG-Bild hinzu, zum Beispiel ein Klassendiagramm. Optional geben Sie eine Bildunterschrift an. Bilder dürfen höchstens 2 MB groß sein.
+- Jede Datei können Sie **umbenennen** und **löschen**. Die letzte Java-Datei bleibt immer erhalten.
+- **Hauptdatei**: die Datei, die beim Ausführen gestartet wird. Es gibt immer genau eine.
+- **„Schüler:innen dürfen ändern“**: Ist das ausgeschaltet, ist die Datei für die Schüler:innen schreibgeschützt, zum Beispiel eine vorgegebene Klasse.
+- Hat die hochgeladene Aufgabe ein verstecktes Hilfsprogramm (`harness/`) oder Eingabedateien (`resources/`), bleiben diese beim Speichern erhalten, sind im Editor aber nicht bearbeitbar. Die Datei, an die das Hilfsprogramm angehängt wird, kann nicht umbenannt oder gelöscht werden.
+
+#### Musterlösung markieren
+
+Sie können in derselben Datei die **Musterlösung** und den **Startcode** für die Schüler:innen schreiben. J;DE erzeugt den Startcode daraus. So haben Sie die Lösung immer griffbereit, und die Schüler:innen bekommen sie nie zu sehen.
+
+1. Schreiben Sie die Datei mit der vollständigen Lösung.
+2. Markieren Sie die Zeilen, die die Schüler:innen selbst schreiben sollen, und klicken Sie auf **„Als Lösung markieren“**.
+3. Der Editor setzt Markierungen um diese Zeilen und fügt eine Zeile `// TODO` ein. Sie steht gelb hinterlegt und ist das, was die Schüler:innen stattdessen sehen. Sie können diese Zeile ändern, zum Beispiel in „// Hier die Summe berechnen“.
+
+```java
+static int summe(int a, int b) {
+    //@solution
+    return a + b;
+    //@starter
+    // TODO
+    //@end
+}
+```
+
+- Grün hinterlegt ist, was **nur in der Musterlösung** steht. Gelb hinterlegt ist, was **nur im Startcode** steht. Alles andere steht in beiden.
+- Mit dem Schalter **„Musterlösung | Vorgabe“** wechseln Sie zwischen Ihrer Fassung und dem erzeugten Startcode. Die Vorgabe können Sie dort nur ansehen. Ändern Sie immer die Musterlösung.
+- Die Markierungen `//@solution`, `//@starter` und `//@end` müssen jeweils **allein in einer Zeile** stehen. Der Teil `//@starter` ist optional. Ohne ihn fehlen die Lösungszeilen im Startcode einfach. Ist etwas falsch, zum Beispiel ein Block ohne `//@end`, zeigt der Editor die Zeile an, und Sie können erst speichern, wenn es behoben ist.
+
+::: tip Die Musterlösung bleibt bei Ihnen
+Die Musterlösung wird nur für Sie gespeichert. Sie steckt nicht im Download der Schüler:innen, nicht im Zugriff über API-Schlüssel (Grader) und nicht im ZIP-Export. Wenn Sie eine ZIP-Datei mit derselben Aufgabe hochladen, wird die gespeicherte Musterlösung gelöscht. Vorher fragt J;DE nach.
+:::
+
+### Reiter „Tests“
+
+![Der Reiter „Tests“](/images/aufgabe-editor-tests.png)
+
+Die Tests sind eine Rückmeldung für die Schüler:innen und laufen auf deren Laptop. Es gibt drei Arten:
+
+- **Methodenaufrufe**: Eine Tabelle, in der jede Zeile einen Test ergibt. In „Aufruf“ steht der Java-Aufruf, zum Beispiel `summe(2, 3)`, in „Erwartetes Ergebnis“ das Ergebnis, zum Beispiel `5`. Verglichen wird als Text (`7`, `true`, `[1, 2, 3]`, `"Anna"`). Bei Kommazahlen muss das Ergebnis genau stimmen. Wollen Sie eine Toleranz, verwenden Sie „Eigener Prüfcode“. Der Name ist optional, ohne Namen heißt der Test wie der Aufruf.
+- **Ausgabe prüfen**: Das Programm bekommt Eingaben, und seine Ausgabe wird verglichen. Sie geben „Eingabe“ (eine Zeile pro Eingabe) und „Erwartete Ausgabe“ ein und wählen den **Vergleich**:
+  - **Diese Zeilen kommen in der Ausgabe vor**: Jede erwartete Zeile muss als ganze Zeile in der Ausgabe stehen, in dieser Reihenfolge. Andere Zeilen wie „Zahl eingeben:“ werden ignoriert. Das ist die Voreinstellung und meist die beste Wahl.
+  - **Ganze Ausgabe gleich**: Die gesamte Ausgabe muss gleich sein. Leerzeichen und Leerzeilen am Rand zählen nicht.
+  - **Exakt gleich**: Die Ausgabe muss Zeichen für Zeichen gleich sein.
+  - **Enthält den Text**: Der erwartete Text muss irgendwo in der Ausgabe vorkommen.
+
+  Dazu gibt es ein **Zeitlimit** in Sekunden (Standard 2). Dieser Test braucht eine Hauptdatei.
+- **Eigener Prüfcode**: Java-Code, der `true` zurückgibt, wenn der Test besteht. Für alles, was die anderen beiden Arten nicht können.
+
+Tests lassen sich mit den Pfeilen verschieben und löschen. Fehlt etwas, zum Beispiel ein Name oder die erwartete Ausgabe, zeigt der Editor das beim Speichern an. Mehr zur Bedeutung der Tests steht unter [tests.yaml](#tests-yaml).
+
+### Speichern und veröffentlichen
+
+![Hinweis vor dem Veröffentlichen](/images/aufgabe-editor-speichern.png)
+
+- **„Speichern“** veröffentlicht die Aufgabe **sofort**. Einen Entwurf gibt es nicht. Der Knopf ist nur aktiv, wenn es Änderungen gibt. Neben dem Titel steht „● ungespeicherte Änderungen“, solange noch nicht gespeichert ist.
+- Hat die Aufgabe schon Abgaben, fragt J;DE vorher „Änderungen veröffentlichen?“. Das Fenster nennt die Kurse, in denen die Aufgabe freigeschaltet ist, und die Anzahl der Abgaben. Nach dem Speichern sehen die Schüler:innen sofort die neue Fassung. Aufgabentext und Tests werden ersetzt. Code, den die Schüler:innen schon geschrieben haben, bleibt erhalten, und bisherige Abgaben und Beurteilungen ändern sich nicht. Ohne Abgaben speichert J;DE ohne Rückfrage.
+- Freischaltung, Fristen und Gruppen bleiben beim Speichern erhalten.
+- Verlassen Sie den Editor mit ungespeicherten Änderungen, fragt J;DE „Änderungen verwerfen?“. Mit „Weiter bearbeiten“ bleiben Sie im Editor.
+- Eine neue Aufgabe ist nach dem ersten Speichern **noch nicht freigeschaltet**. Schalten Sie sie in der Liste frei ([Freischalten](#freischalten)).
+
+::: warning Kommentare in der Beschreibung gehen verloren
+Speichert der Editor eine hochgeladene Aufgabe, schreibt er `exercise.yaml` und `tests.yaml` neu. Kommentare, die Sie dort hineingeschrieben haben, gehen dabei verloren. Reihenfolge und Werte bleiben.
+:::
+
+### Als ZIP exportieren
+
+**„⤓ Als ZIP exportieren“** oben im Editor lädt die Aufgabe als ZIP-Datei herunter. Sie können sie weitergeben oder für den [Prüfungsmodus](/pruefungsmodus) in den Aufgabenordner legen. Exportiert wird die gespeicherte Fassung, nicht die ungespeicherten Änderungen. Die Musterlösung ist nie enthalten.
+
+### Was die Schüler:innen sehen
+
+Sobald Sie die Aufgabe für einen Kurs freigeschaltet haben, laden die Schüler:innen den Text, die Startdateien, Bilder und Tests in der App. In den Dateien steht Ihr Startcode, an den Stellen der Musterlösung also zum Beispiel `// TODO`. Die Markierungen und die Lösung sehen sie nie.
+
+## Aufbau einer Aufgabe (ZIP-Datei)
+
+Die folgenden Abschnitte beschreiben den Ordner, den der Editor für Sie schreibt. Sie brauchen sie vor allem, wenn Sie Aufgaben selbst als Ordner schreiben, zum Beispiel mit [KI](/uebungen-mit-ki).
 
 Das Beispiel `summe`:
 
