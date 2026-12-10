@@ -469,7 +469,7 @@ Stage A:
 - [ ] **T104 Check** – scripted Playwright walk-through against a seeded local backend, DE + EN: new exercise → save → unlock → student download has no solution; edit an uploaded example and save unchanged → same files; ZIP export re-uploads cleanly; visual check against T11–T11e.
 - [ ] **T105 Docs + deploy** – SPEC §4 (markers, `source`), §3.7 (editor), manual `aufgaben.md` (+ screenshots script), backend README (migration 0017, endpoints); user deploys backend + teacher web.
 
-Stage B (Word import) and stage C (preview link + app "Vorschau") are planned after stage A.
+Stage B (Word import) and stage C (preview link + app "Vorschau") are planned after stage A. The Musterlösung markers moved from stage C into stage A (user, 2026-12-10).
 
 ## M22 – Grading in the teacher web (wish 2026-12-10; after M21)
 
