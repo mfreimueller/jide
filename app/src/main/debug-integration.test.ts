@@ -41,15 +41,17 @@ describe.skipIf(!integration)("debugger against the real agent and a real JVM", 
   vi.setConfig({ testTimeout: 30_000 });
   const helper = new HelperClient("java", helperJar);
   afterAll(() => helper.shutdown());
-  const cleanup: (() => void)[] = [];
-  afterEach(() => {
-    for (const c of cleanup.splice(0)) c();
+  const cleanup: (() => void | Promise<void>)[] = [];
+  afterEach(async () => {
+    // last registered first: the session (its JVM runs in the dir) ends before the dir is removed
+    for (const c of cleanup.splice(0).reverse()) await c();
   });
 
   /** Compiles into a fresh run dir (helper compiles with -g). */
   async function compile(req: HelperCompileRequest): Promise<string> {
     const dir = await mkdtemp(join(tmpdir(), "jide-dbgtest-"));
-    cleanup.push(() => void rm(dir, { recursive: true, force: true }));
+    // on Windows a JVM that is still exiting keeps the dir busy; a leftover temp dir must not fail the run
+    cleanup.push(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }).catch(() => undefined));
     const r = await helper.compile({ ...req, outDir: dir });
     expect(r.success, JSON.stringify(r.diagnostics)).toBe(true);
     return dir;
@@ -143,10 +145,14 @@ describe.skipIf(!integration)("debugger against the real agent and a real JVM", 
     const { run } = await debugRun({ files: [{ path: "Prog.java", content: PROG }] }, "Prog", { "Prog.java": [3] });
     const r = run!;
     await nextPause(r, 0);
+    const mark = r.events.length;
     r.session.control("stepInto");
     // a second command before the agent answered does nothing
     r.session.control("stepOver");
-    expect(await r.waitEvent("resumed")).toEqual({ kind: "resumed" });
+    expect(await r.waitEvent("resumed", mark)).toEqual({ kind: "resumed" });
+    // the step pauses again on the next line; only then is continue accepted
+    const step = await nextPause(r, mark);
+    expect(step.frames[0]).toMatchObject({ method: "add", line: 4 });
     r.session.control("continue");
     await r.exited;
     expect((await r.session.variables(0)).ok).toBe(false);

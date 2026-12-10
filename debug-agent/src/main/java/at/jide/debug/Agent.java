@@ -23,6 +23,8 @@ import java.util.Map;
 public final class Agent {
     private static final PrintStream OUT = new PrintStream(new FileOutputStream(FileDescriptor.out), false, StandardCharsets.UTF_8);
     private static final Object OUT_LOCK = new Object();
+    // held while a request is handled and answered, so the exit after the program ended waits for the reply
+    private static final Object SERVE_LOCK = new Object();
 
     private Agent() {}
 
@@ -84,8 +86,14 @@ public final class Agent {
         int port = Integer.parseInt(address.substring(colon + 1));
 
         Debugger dbg = new Debugger(Agent::send, () -> {
-            System.out.flush();
-            Runtime.getRuntime().halt(0);
+            // not on the event thread (it holds the debugger lock that a request being served needs): wait for that reply, then leave
+            Thread exit = new Thread(() -> {
+                synchronized (SERVE_LOCK) {
+                    System.out.flush();
+                    Runtime.getRuntime().halt(0);
+                }
+            }, "debug-exit");
+            exit.start();
         });
 
         Map<String, Object> listening = event("listening");
@@ -122,33 +130,35 @@ public final class Agent {
     }
 
     private static void serve(Debugger dbg, String line) {
-        Object id = null;
-        String op = null;
-        try {
-            Object parsed = Json.parse(line);
-            if (!(parsed instanceof Map<?, ?>)) throw new Json.ParseException("JSON object expected.");
-            @SuppressWarnings("unchecked")
-            Map<String, Object> req = (Map<String, Object>) parsed;
-            id = req.get("id");
-            if (!(req.get("op") instanceof String o)) throw new Json.ParseException("op (string) is missing.");
-            op = o;
-            Map<String, Object> body;
-            if (op.equals("stop")) {
-                body = new LinkedHashMap<>();
-            } else {
-                body = dbg.handle(op, req);
+        synchronized (SERVE_LOCK) {
+            Object id = null;
+            String op = null;
+            try {
+                Object parsed = Json.parse(line);
+                if (!(parsed instanceof Map<?, ?>)) throw new Json.ParseException("JSON object expected.");
+                @SuppressWarnings("unchecked")
+                Map<String, Object> req = (Map<String, Object>) parsed;
+                id = req.get("id");
+                if (!(req.get("op") instanceof String o)) throw new Json.ParseException("op (string) is missing.");
+                op = o;
+                Map<String, Object> body;
+                if (op.equals("stop")) {
+                    body = new LinkedHashMap<>();
+                } else {
+                    body = dbg.handle(op, req);
+                }
+                Map<String, Object> resp = new LinkedHashMap<>();
+                resp.put("id", id);
+                resp.put("ok", Boolean.TRUE);
+                resp.putAll(body);
+                send(resp);
+                if (op.equals("stop")) dbg.shutdown(true);
+            } catch (Json.ParseException | Debugger.RequestError e) {
+                sendError(id, e.getMessage());
+            } catch (RuntimeException e) {
+                e.printStackTrace();
+                sendError(id, "Internal error: " + e);
             }
-            Map<String, Object> resp = new LinkedHashMap<>();
-            resp.put("id", id);
-            resp.put("ok", Boolean.TRUE);
-            resp.putAll(body);
-            send(resp);
-            if (op.equals("stop")) dbg.shutdown(true);
-        } catch (Json.ParseException | Debugger.RequestError e) {
-            sendError(id, e.getMessage());
-        } catch (RuntimeException e) {
-            e.printStackTrace();
-            sendError(id, "Internal error: " + e);
         }
     }
 

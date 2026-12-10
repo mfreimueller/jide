@@ -28,10 +28,22 @@ async function openPatched(env: Record<string, string> = {}): Promise<{ app: Ele
   // the first live compile must be done first, else the edit restarts it and "nicht übersetzt" is never told
   await expect(l.page.getByTestId("class-diagram")).toHaveAttribute("data-compiled", "true", { timeout: 15000 });
   await fileButton(l.page, "Konto").click();
+  // the edit makes Konto "nicht übersetzt" until the live compile has run; that can be short, so record it as it happens
+  await l.page.evaluate(() => {
+    const w = window as unknown as { __kontoUncompiled?: boolean };
+    w.__kontoUncompiled = false;
+    const sel = '[data-testid="class-box"][data-class="Konto"][data-uncompiled="true"]';
+    new MutationObserver((_, obs) => {
+      if (document.querySelector(sel)) {
+        w.__kontoUncompiled = true;
+        obs.disconnect();
+      }
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-uncompiled"], childList: true });
+  });
   await setEditorText(l.app, l.page, KONTO_FIXED);
   await classesTab(l.page).click();
-  // the edit makes Konto "nicht übersetzt" until the live compile has run; wait for that round trip
-  await expect(box(l.page, "Konto")).toHaveAttribute("data-uncompiled", "true");
+  // prove the edit reached the app before waiting for "no class uncompiled"
+  await expect.poll(() => l.page.evaluate(() => (window as unknown as { __kontoUncompiled?: boolean }).__kontoUncompiled), { timeout: 10000 }).toBe(true);
   await expect(l.page.locator('[data-testid="class-box"][data-uncompiled="true"]')).toHaveCount(0, { timeout: 15000 });
   return l;
 }
