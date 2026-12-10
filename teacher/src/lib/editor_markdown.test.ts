@@ -16,7 +16,9 @@ function roundTrip(md: string): string {
 const examples = resolve(__dirname, '../../../examples');
 
 describe('markdown round trip (no edits)', () => {
-	for (const dir of readdirSync(examples)) {
+	// only the exercise folders (macOS puts a .DS_Store file next to them)
+	const dirs = readdirSync(examples, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
+	for (const dir of dirs) {
 		it(`examples/${dir}/aufgabe.md`, () => {
 			const md = readFileSync(resolve(examples, dir, 'aufgabe.md'), 'utf8');
 			expect(roundTrip(md).trim()).toBe(md.trim());
