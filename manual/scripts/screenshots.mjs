@@ -1,6 +1,9 @@
 // Takes the teacher-web screenshots of the manual against a LOCAL stack with invented sample data.
 // Setup (see README "Local development"): docker compose up -d; npm run dev -w @jide/backend; npm run dev -w @jide/teacher;
 // npm run teacher:add -w @jide/backend -- lehrkraft@schule.example "Maria Beispiel"
+// This script only covers the teacher web. The images of the student app (Electron) come from e2e specs that are skipped
+// unless an output folder is set, e.g. the debugger images (debugger-*.png):
+//   cd app && npx electron-vite build && MANUAL_SCREENSHOTS=$PWD/../manual/public/images npx playwright test e2e/manual-screenshots.spec.ts
 // Usage: node manual/scripts/screenshots.mjs <backend.log> <dir with summe.zip and maximum.zip>
 import { chromium } from '@playwright/test';
 import { readFileSync, mkdirSync } from 'node:fs';

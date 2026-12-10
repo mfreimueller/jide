@@ -39,7 +39,7 @@ GitHub -> Actions -> "Exam build" -> "Run workflow" -> wait for the green run ->
 
 Unzip `JDE-Exam-<version>.zip` and copy the folder `JDE-Exam` to the share (for a test: a folder the students can read but not write). To change the exercises, put exercise folders into `exercises\` (same format as for upload, SPEC section 4) and edit `exam.json`.
 
-The exam PCs need a JDK 25 or newer (with javac): found via `jdkPath` in `exam.json`, then `JAVA_HOME`, then `java` on the `PATH`; otherwise an error screen lists what was searched. The folder bundles no JDK.
+The exam PCs need a JDK 25 or newer (with javac): found via `jdkPath` in `exam.json`, then `JAVA_HOME`, then `java` on the `PATH`; otherwise an error screen lists what was searched. The folder bundles no JDK. The debugger (M23, allowed in exam mode) needs the modules `jdk.jdi` and `jdk.jdwp.agent` in that JDK (a normal JDK has them); the app probes this in the background. If they are missing, programs still run and the Konsole says the debugger could not start.
 
 ## What to test and report (T22)
 
