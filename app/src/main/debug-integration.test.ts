@@ -93,7 +93,7 @@ describe.skipIf(!integration)("debugger against the real agent and a real JVM", 
         await new Promise((r) => setTimeout(r, 10));
       }
     };
-    return { run: { session, proc, events, output: () => out, waitEvent, exited }, dir };
+    return { run: { session, proc, events, output: () => out.replace(/\r\n/g, "\n"), waitEvent, exited }, dir };
   }
 
   /** Waits for the next pause after `events.length` was `from`. */
@@ -213,7 +213,7 @@ describe.skipIf(!integration)("debugger against the real agent and a real JVM", 
     let out = "";
     plain.stdout.on("data", (d: Buffer) => (out += d.toString("utf8")));
     await new Promise((res) => plain.once("close", res));
-    expect(out).toBe("Summe: 5\nfertig\n");
+    expect(out.replace(/\r\n/g, "\n")).toBe("Summe: 5\nfertig\n");
   });
 
   it("falls back as 'connect' when the program cannot attach", async () => {

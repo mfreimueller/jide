@@ -59,15 +59,15 @@ export interface FailureFacts {
   spawnFailed?: boolean;
 }
 
-/** Decides which reason the Konsole note gives. A missing module has priority, then the connection, otherwise generic. */
+/** Decides which reason the Konsole note gives. A JVM without jdwp wins, then a connection failure (its message may name a JDI exception), then missing JDI, otherwise generic. */
 export function classifyFailure(f: FailureFacts): FailReason {
   const jdiMissing = /JDI is not available|SocketListen is not available|com[./]sun[./]jdi|jdk\.jdi/i;
   // (a failed connection also prints "src/jdk.jdwp.agent/...debugInit.c": the module name alone says nothing)
   const jdwpMissing = /Could not find agent library|agent library.*not found|Failed to load agent library/i;
-  if (jdiMissing.test(f.agentError ?? "") || jdiMissing.test(f.agentStderr)) return "modules";
   if (jdwpMissing.test(f.programStderr)) return "modules";
+  if (/did not attach|Cannot listen/i.test(f.agentError ?? "")) return "connect";
+  if (jdiMissing.test(f.agentError ?? "") || jdiMissing.test(f.agentStderr)) return "modules";
   if (f.spawnFailed) return "other";
-  if (/Cannot listen|did not attach/i.test(f.agentError ?? "")) return "connect";
   if (f.stage === "connect") return "connect";
   return "other";
 }
