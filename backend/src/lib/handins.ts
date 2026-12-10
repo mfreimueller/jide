@@ -128,6 +128,8 @@ export interface MatrixCell {
   count: number;
   /** Grade of this (latest) hand-in, or null. */
   grade: { symbol: GradeSymbol; gradedAt: string } | null;
+  /** True until the teacher opens this (latest) hand-in. */
+  isNew: boolean;
 }
 
 export interface Matrix {
@@ -144,6 +146,8 @@ export interface Matrix {
   }[];
   /** Course setting: hide exercises with a graded hand-in (the client filters). */
   hideGraded: boolean;
+  /** Cells with `isNew` over the whole course (unlocked exercises, active students), also with `?missing=1`. */
+  newCount: number;
   /** rows[i] belongs to students[i]; cells[j] to exercises[j]; null = no hand-in. */
   rows: { studentId: number; cells: (MatrixCell | null)[] }[];
 }
@@ -164,9 +168,9 @@ export async function handInMatrix(db: SQLInstance, courseId: number, onlyMissin
     SELECT id, name FROM students WHERE course_id = ${courseId} AND archived_at IS NULL ORDER BY name, id
   `;
   const last = await db<
-    { id: number; studentId: number; exerciseId: number; submittedAt: Date; passed: number | null; total: number | null; cnt: number | string }[]
+    { id: number; studentId: number; exerciseId: number; submittedAt: Date; seenAt: Date | null; passed: number | null; total: number | null; cnt: number | string }[]
   >`
-    SELECT h.id, h.student_id AS studentId, h.exercise_id AS exerciseId, h.submitted_at AS submittedAt,
+    SELECT h.id, h.student_id AS studentId, h.exercise_id AS exerciseId, h.submitted_at AS submittedAt, h.seen_at AS seenAt,
            h.tests_passed AS passed, h.tests_total AS total,
            (SELECT COUNT(*) FROM handins x WHERE x.student_id = h.student_id AND x.exercise_id = h.exercise_id) AS cnt
     FROM handins h
@@ -193,9 +197,11 @@ export async function handInMatrix(db: SQLInstance, courseId: number, onlyMissin
         testSummary: summaryOf(h.passed, h.total),
         count: Number(h.cnt),
         grade: gradeByHandin.get(h.id) ?? null,
+        isNew: h.seenAt === null,
       };
     }),
   }));
+  const newCount = rows.reduce((n, r) => n + r.cells.filter((c) => c?.isNew).length, 0);
   if (onlyMissing) rows = rows.filter((r) => r.cells.some((c) => c === null));
   const shown = new Set(rows.map((r) => r.studentId));
   return {
@@ -209,6 +215,7 @@ export async function handInMatrix(db: SQLInstance, courseId: number, onlyMissin
       unlockedAt: e.unlockedAt ? e.unlockedAt.toISOString() : null,
     })),
     hideGraded: Number(hide[0]?.hideGraded ?? 1) === 1,
+    newCount,
     rows,
   };
 }
@@ -254,6 +261,8 @@ export async function handInDetail(db: SQLInstance, teacherId: number, handinId:
   `;
   const h = rows[0];
   if (!h) throw new AppError(404, 'NOT_FOUND', 'err.handInNotFound');
+  // First opening by the teacher: the hand-in is no longer "neu". An earlier time is kept.
+  await db`UPDATE handins SET seen_at = ${new Date()} WHERE id = ${h.id} AND seen_at IS NULL`;
 
   const history = await db<{ id: number; submittedAt: Date }[]>`
     SELECT id, submitted_at AS submittedAt FROM handins

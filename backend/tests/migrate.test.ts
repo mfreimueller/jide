@@ -21,6 +21,7 @@ describe('runMigrations', () => {
     // Go back to the state before 0014 and migrate again.
     await db.unsafe('DROP TABLE teacher_identities');
     await db.unsafe('DROP TABLE audit_log');
+    await db.unsafe('ALTER TABLE handins DROP COLUMN seen_at');
     await db`DELETE FROM schema_migrations WHERE version >= 14`;
     await runMigrations(db);
     const rows = await db<{ email: string; provider: string; subject: string }[]>`
@@ -38,6 +39,7 @@ describe('runMigrations', () => {
     await db`INSERT INTO teachers (email, display_name, created_at) VALUES (' Anna@Example.AT ', 'Anna', ${new Date()})`;
     await db.unsafe('DROP TABLE teacher_identities');
     await db.unsafe('DROP TABLE audit_log');
+    await db.unsafe('ALTER TABLE handins DROP COLUMN seen_at');
     await db`DELETE FROM schema_migrations WHERE version >= 14`;
     await runMigrations(db);
 
