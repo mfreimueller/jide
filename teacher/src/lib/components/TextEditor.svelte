@@ -255,7 +255,7 @@
 	<p class="small foot">{t('editor.textFooter')}</p>
 </section>
 
-<Dialog bind:open={askOpen} title={t('editor.wordImportTitle')} width={480}>
+<Dialog bind:open={askOpen} title={t('editor.wordImportTitle')} width={560}>
 	<p class="muted">{t('editor.wordImportAsk', { file: pending?.file ?? '' })}</p>
 	<div class="dialog-actions">
 		<Button onclick={() => { askOpen = false; pending = null; }}>{t('common.cancel')}</Button>
