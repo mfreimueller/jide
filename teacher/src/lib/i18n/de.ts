@@ -223,6 +223,7 @@ export const de = {
 		exportFailed: 'Export nicht möglich',
 		save: 'Speichern',
 		saveFailed: 'Speichern nicht möglich',
+		previewFailed: 'Vorschau nicht möglich',
 		loading: 'Editor wird geladen …',
 		loadFailed: 'Der Editor konnte nicht geladen werden.',
 		tabsLabel: 'Bereiche der Aufgabe',

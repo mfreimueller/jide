@@ -147,7 +147,11 @@
 		return true;
 	}
 
+	// Heading of the error banner: the same checks run for "Speichern" and "In J;DE testen".
+	let errorFor = $state<'save' | 'preview'>('save');
+
 	async function requestSave() {
+		errorFor = 'save';
 		if (!(await validateDraft())) return;
 		if (isNew) return doSave();
 		saving = true;
@@ -186,6 +190,7 @@
 	// ---- export ----
 	let exporting = $state(false);
 	async function exportZip() {
+		errorFor = 'save';
 		exporting = true;
 		saveError = null;
 		try {
@@ -205,6 +210,7 @@
 
 	async function testInApp() {
 		if (previewing) return;
+		errorFor = 'preview';
 		if (!(await validateDraft())) return;
 		previewing = true;
 		try {
@@ -291,7 +297,7 @@
 
 <div class="body">
 	{#if saveError}
-		<div class="alert" role="alert"><strong>{t('editor.saveFailed')}.</strong> {saveError}</div>
+		<div class="alert" role="alert"><strong>{t(errorFor === 'preview' ? 'editor.previewFailed' : 'editor.saveFailed')}.</strong> {saveError}</div>
 	{/if}
 
 	<div class="tabs" role="tablist" aria-label={t('editor.tabsLabel')}>

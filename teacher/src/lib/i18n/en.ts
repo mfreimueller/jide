@@ -224,6 +224,7 @@ export const en: Dict<typeof de> = {
 		exportFailed: 'Could not export',
 		save: 'Save',
 		saveFailed: 'Could not save',
+		previewFailed: 'Preview not possible',
 		loading: 'Loading the editor …',
 		loadFailed: 'The editor could not be loaded.',
 		tabsLabel: 'Sections of the exercise',
