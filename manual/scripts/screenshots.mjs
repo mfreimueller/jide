@@ -193,6 +193,13 @@ await page.getByRole('tab', { name: /^Tests/ }).click();
 await page.getByText('Methodenaufrufe').first().waitFor();
 await page.waitForTimeout(2000);
 await shot('aufgabe-editor-tests');
+// Word import (T108): a new, empty exercise takes the shortened sample file without a question; the notice bar stays in the picture
+await page.goto(`${BASE}/kurse/${courseId}/aufgaben/neu`);
+await page.locator('button.import:not([disabled])').waitFor();
+await page.locator('input[type=file][accept=".docx"]').setInputFiles(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'teacher', 'src', 'lib', 'word_fixtures', 'word-formatiert.docx'));
+await page.locator('.notice').waitFor();
+await page.waitForTimeout(500);
+await shot('aufgabe-editor-word');
 // save dialog: "Summe zweier Zahlen" has hand-ins
 await page.goto(`${BASE}/kurse/${courseId}/aufgaben/summe`);
 await page.getByLabel('Titel').waitFor();

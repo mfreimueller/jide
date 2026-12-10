@@ -15,6 +15,31 @@ Eine **Aufgabe** besteht aus Angabe, Startcode und Tests. Sie legen sie direkt i
 - **Art**: Pflicht (zählt für die Note), Bonus (zählt zur Mitarbeit) oder Übung (freiwillig).
 - **Aufgabentext**: schreiben Sie die Angabe wie in einem Textprogramm, mit Überschriften, Fett, Listen, Codeblöcken, Tabellen und Links. „Markdown“ zeigt den Text in der Schreibweise, in der er gespeichert wird. Die Schüler:innen sehen den Text genau so in J;DE.
 
+#### Text aus Word übernehmen
+
+Haben Sie die Angabe schon als Word-Datei, müssen Sie sie nicht abtippen. Die Umwandlung passiert im Browser, die Datei wird nirgendwohin hochgeladen.
+
+![Aufgabentext nach dem Import einer Word-Datei, mit Hinweis über dem Text](/images/aufgabe-editor-word.png)
+
+- **Word-Datei importieren:** klicken Sie rechts in der Leiste über dem Text auf **„⤒ Word-Datei importieren …“** und wählen Sie eine `.docx`-Datei. Statt zu klicken, können Sie die Datei auch auf den Aufgabentext ziehen. Dabei erscheint der Rahmen „Word-Datei hier ablegen“. Andere Dateien, zum Beispiel PDF, werden abgelehnt.
+- **Ist der Text noch leer**, wird er sofort durch den Inhalt der Datei ersetzt. **Steht schon Text da**, fragt J;DE: **„Text ersetzen“** ersetzt alles, **„An der Cursorposition einfügen“** setzt den Inhalt der Datei dort ein, wo der Cursor im Text steht. Mit „Abbrechen“ bleibt alles, wie es war.
+- **Rückgängig:** wie jede andere Änderung machen Sie auch den Import mit Strg+Z (am Mac ⌘Z) rückgängig.
+- **Aus Word einfügen:** markieren Sie in Word den Text, kopieren Sie ihn (Strg+C) und fügen Sie ihn im Aufgabentext ein (Strg+V). Er wird dabei genauso aufgeräumt wie bei einer Datei. Nur wenn dabei etwas Besonderes passiert (zum Beispiel ein Bild weggelassen wurde), erscheint der Hinweis „Aus Word eingefügt“.
+- Über dem Text steht nach jedem Import ein **gelber Hinweis**. Er nennt die Datei und, was weggelassen oder umgewandelt wurde. Mit ✕ schließen Sie ihn. Konnte die Datei nicht gelesen werden, ist der Hinweis rot.
+
+**Was übernommen wird:** Überschriften, Fett und Kursiv, Listen (auch nummerierte), Tabellen und Links. Absätze, die in Word mit einem getippten Aufzählungszeichen (`-`, `•`) beginnen, werden zu einer Liste. Text in einer Schriftart mit fester Breite (Courier, Consolas) wird zu Code: ganze Absätze werden ein **Codeblock**, einzelne Wörter im Satz **Code im Text**. Ein UML-Kästchen, das in Word als einspaltige Tabelle gesetzt ist, wird ebenfalls ein Codeblock. Verbindet Word ein Wort über das Zeilenende mit einem Trennstrich, setzt J;DE es in der Regel wieder zusammen.
+
+**Was nicht übernommen wird:**
+
+- **Bilder** werden weggelassen. Der Hinweis zählt sie. Aufgaben zeigen nur SVG-Bilder: laden Sie das Bild im Reiter „Dateien“ mit **„+ SVG-Bild hochladen“** hoch.
+- **Seitenzahlen** wie „Seite 1 von 2“ fallen weg.
+- **Tabellen mit verbundenen Zellen** lassen sich in Markdown nicht abbilden. Ihr Inhalt wird als Text untereinander übernommen, der Hinweis nennt, wie viele Tabellen davon betroffen waren. Einfache Tabellen bleiben Tabellen.
+- Farben, Schriftgrößen und andere Formatierungen entfallen. Nur was der Aufgabentext kennt, bleibt übrig.
+
+::: tip Ergebnis prüfen
+Prüfen Sie den Text nach dem Import kurz, am besten in der Ansicht **„Markdown“**. Dort sehen Sie genau, was gespeichert wird. Vor allem PDF-Dateien, die in Word umgewandelt wurden, enthalten oft Zeilenumbrüche und Tabellen, die nachbearbeitet werden müssen.
+:::
+
 ### Reiter „Dateien“
 
 ![Der Reiter „Dateien“ mit markierter Musterlösung](/images/aufgabe-editor-dateien.png)
