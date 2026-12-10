@@ -259,6 +259,12 @@
   function detachPanel(panel: DetachablePanel): void {
     void window.jide.panels.detach(panel);
   }
+  // A pause shows the Variablen tab, so a collapsed Angabe panel opens. Only a new pause does it: collapsing it again
+  // while paused sticks. A detached Angabe window is not affected.
+  const pauseSeq = $derived(run.debug.paused?.seq ?? 0);
+  $effect(() => {
+    if (pauseSeq > 0 && !untrack(() => isDetached("assign"))) layout.assignCollapsed = false;
+  });
   const bottomTabs = $derived(remainingBottomTabs(panels.detached, tests !== undefined));
   const codeDetached = $derived(isDetached("code"));
   const bottomShown = $derived(!graded && bottomPanelVisible(panels.detached, tests !== undefined));
@@ -733,6 +739,8 @@
       width={layout.assignWidth}
       ontoggle={() => togglePanel("assign")}
       ondetach={canDetach ? () => detachPanel("assign") : undefined}
+      debug={run.debug}
+      onselectframe={(i) => run.debug.selectFrame(i)}
     />
     {/if}
   </div>

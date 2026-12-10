@@ -311,6 +311,23 @@ export const deUi = {
     emptyText: "Du kannst eine Markdown-Datei (.md) als Angabe dazugeben. Sie wird dann hier angezeigt.",
     pick: "Angabe wählen …"
   },
+  vars: {
+    tab: "Variablen",
+    calls: "Aufrufe",
+    at: "{file}, Zeile {line}",
+    varsIn: "Variablen in",
+    object: "Objekt",
+    array: "Array",
+    more: "… {n} weitere",
+    cut: "… ({n} Zeichen)",
+    stringLength: "{n} Zeichen",
+    notYet: "{name} erscheint hier, sobald Zeile {line} ausgeführt ist.",
+    notYetNoLine: "{name} erscheint hier, sobald die Variable angelegt ist.",
+    legend: "Gelb: hat sich seit dem letzten Halt geändert.",
+    running: "Programm läuft – Werte erscheinen beim nächsten Halt.",
+    unavailable: "Die Werte konnten nicht gelesen werden.",
+    none: "Hier gibt es keine Variablen."
+  },
   console: {
     clear: "Leeren"
   },
