@@ -193,6 +193,17 @@ await page.getByRole('tab', { name: /^Tests/ }).click();
 await page.getByText('Methodenaufrufe').first().waitFor();
 await page.waitForTimeout(2000);
 await shot('aufgabe-editor-tests');
+// "In J;DE testen" (T121): an unsaved change in the Musterlösung, then the button; the popover stays in the picture
+await page.getByRole('tab', { name: /^Dateien/ }).click();
+await page.waitForTimeout(2000); // Monaco
+await page.locator('.monaco-editor .view-line', { hasText: 'return zahl * 2;' }).first().click();
+await page.keyboard.press('End');
+await page.keyboard.press('Shift+Home');
+await page.keyboard.type('return zahl + zahl;');
+await page.getByRole('button', { name: '▶ In J;DE testen' }).click();
+await page.locator('.popover').waitFor();
+await page.waitForTimeout(600);
+await shot('aufgabe-editor-testen');
 // Word import (T108): a new, empty exercise takes the shortened sample file without a question; the notice bar stays in the picture
 await page.goto(`${BASE}/kurse/${courseId}/aufgaben/neu`);
 await page.locator('button.import:not([disabled])').waitFor();

@@ -114,6 +114,33 @@ Speichert der Editor eine hochgeladene Aufgabe, schreibt er `exercise.yaml` und 
 
 **„⤓ Als ZIP exportieren“** oben im Editor lädt die Aufgabe als ZIP-Datei herunter. Sie können sie weitergeben oder für den [Prüfungsmodus](/pruefungsmodus) in den Aufgabenordner legen. Exportiert wird die gespeicherte Fassung, nicht die ungespeicherten Änderungen. Die Musterlösung ist nie enthalten.
 
+### Aufgabe in J;DE testen
+
+Bevor Sie eine Aufgabe freischalten, können Sie sie selbst so ausprobieren, wie die Schüler:innen sie sehen werden. Klicken Sie dazu oben im Editor auf **„▶ In J;DE testen“**. Die Aufgabe öffnet sich in der J;DE-App auf Ihrem Computer, mit Ihrer **Musterlösung**.
+
+![Der Knopf „In J;DE testen“ im Editor mit dem Hinweisfenster](/images/aufgabe-editor-testen.png)
+
+- **Ungespeicherte Änderungen sind dabei.** Die Vorschau zeigt genau den Stand, den Sie im Editor sehen, auch wenn Sie noch nicht auf „Speichern“ geklickt haben. Das geht auch bei einer neuen Aufgabe, die es noch nirgends gibt. Gespeichert oder veröffentlicht wird dabei **nichts**.
+- **Die Schüler:innen sehen nichts davon.** Die Vorschau ist nur für Sie. Die Musterlösung bleibt weiter in der Aufgabe verborgen.
+- **Dieselben Prüfungen wie beim Speichern.** Sind die Markierungen der Musterlösung fehlerhaft oder fehlt etwas, zum Beispiel der Titel, öffnet sich keine Vorschau. Oben im Editor steht dann in Rot „Vorschau nicht möglich“ mit dem Grund.
+- **Der Browser fragt vielleicht nach.** Er will wissen, ob er J;DE öffnen darf. Bestätigen Sie das. Öffnet sich nichts, ist J;DE vielleicht nicht installiert: Das Hinweisfenster hat dafür den Link **„Öffnet sich nichts? J;DE herunterladen“**. Mit **„Erneut öffnen“** erzeugen Sie einen neuen Link.
+- **Der Link gilt einmal und 10 Minuten.** Danach (oder bei der zweiten Benutzung) meldet die App, dass der Link abgelaufen ist oder schon benutzt wurde. Klicken Sie dann im Editor noch einmal auf „In J;DE testen“. Sie brauchen in der App keine Anmeldung.
+- **Eine neue Vorschau ersetzt die offene.** Haben Sie in der App an der Vorschau etwas geändert, geht das dabei verloren.
+
+![Die Vorschau in der App, oben „← Vorschau schließen“ und der Schalter Musterlösung / Schüleransicht](/images/vorschau-app.png)
+
+In der App erkennen Sie die Vorschau an der violetten Marke **„Vorschau“** und dem violetten Streifen unter der Kopfzeile. Es gibt kein „Abgeben“.
+
+- **Musterlösung:** Die Vorschau beginnt hier. Sie sehen Ihren Code ohne die Markierungen. **Testen** sollte grün werden, sonst stimmt etwas in der Aufgabe nicht.
+- **Schüleransicht:** Der Schalter oben wechselt dazu. Das ist genau der Startcode, den die Schüler:innen bekommen (mit `// TODO` an den Stellen der Lösung). **Testen** zeigt, was die Schüler:innen am Anfang sehen, in der Regel rote Tests. Beim Wechsel setzt J;DE den Code zurück, ohne zu fragen.
+- Sie können den Code ändern, ausführen und testen, auch mit dem Debugger. Nichts davon wird gespeichert oder abgegeben.
+- **„← Vorschau schließen“** beendet die Vorschau, ohne zu fragen. Die Dateien der Vorschau liegen nur vorübergehend auf Ihrem Computer und werden beim Schließen gelöscht, ebenso beim Beenden der App.
+- Im **Prüfungsmodus** öffnet die App keine Vorschau-Links.
+
+::: tip Fehler in der Aufgabe gefunden?
+Ändern Sie sie im Editor und klicken Sie noch einmal auf „In J;DE testen“. Die neue Vorschau ersetzt die alte.
+:::
+
 ### Was die Schüler:innen sehen
 
 Sobald Sie die Aufgabe für einen Kurs freigeschaltet haben, laden die Schüler:innen den Text, die Startdateien, Bilder und Tests in der App. In den Dateien steht Ihr Startcode, an den Stellen der Musterlösung also zum Beispiel `// TODO`. Die Markierungen und die Lösung sehen sie nie.

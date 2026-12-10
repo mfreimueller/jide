@@ -42,6 +42,27 @@ async function clickGutter(page: Page, line: number): Promise<void> {
 
 const row = (page: Page, name: string) => page.locator(`[data-testid="vars-row"][data-name="${name}"]`);
 
+// Image "vorschau-app" (manual aufgaben.md, "Aufgabe in J;DE testen"): needs the fixture backend like preview.spec.ts
+// (MariaDB of docker-compose.yml). The committed image was taken from a real backend with the exercise of
+// manual/scripts/screenshots.mjs ("Zahl verdoppeln") and a link made by the teacher web.
+test("preview image of the manual", async () => {
+  const { dbReachable, startBackend, stopAllBackends } = await import("./online-helpers");
+  test.skip(!(await dbReachable()), "MariaDB (docker compose up -d) is not running");
+  mkdirSync(DIR!, { recursive: true });
+  const backend = await startBackend();
+  try {
+    const { app, page } = await launch({ JIDE_EXERCISES_DIR: "", JIDE_API_URL: backend.url });
+    await app.evaluate(({ app: a }, l) => a.emit("second-instance", {}, ["x", l], process.cwd(), {}), `jide://preview?token=${"A".repeat(43)}`);
+    await expect(page.getByTestId("preview-chip")).toBeVisible();
+    await page.getByTestId("test").click();
+    await expect(page.getByTestId("tests-banner")).toBeVisible();
+    await page.waitForTimeout(400);
+    await screenshot(page, { path: join(DIR!, "vorschau-app.png") });
+  } finally {
+    await stopAllBackends();
+  }
+});
+
 test("debugger images of the manual", async () => {
   mkdirSync(DIR!, { recursive: true });
   const { app, page } = await launch();

@@ -30,6 +30,7 @@
 
 - Kurse anlegen, Schüler:innen eintragen, Codezettel zum Ausdrucken
 - Aufgaben im Editor anlegen und bearbeiten (Text, auch aus Word-Dateien (.docx) oder per Einfügen aus Word übernommen, Dateien, Bilder, Tests als Formulare, Musterlösung mit Markierungen, ZIP-Export) oder als ZIP hochladen, pro Kurs freischalten, in Gruppen ordnen, Fristen setzen
+- Aufgabe aus dem Editor mit „In J;DE testen“ in der App ausprobieren (Musterlösung und Schüleransicht, auch ungespeicherte Änderungen, nichts wird gespeichert)
 - Abgaben eines Kurses in drei Ebenen (Aufgaben, Schüler:innen, Abgabe) mit „neu“-Kennzeichen, Beurteilungen, Zugriff über API-Schlüssel (z. B. für das Programm Grader)
 - Erlaubte Übungs-Hosts pro Kurs für Übungs-Links
 - Deutsch und Englisch: Umschalter „DE | EN“ in der Seitenleiste und auf der Anmeldeseite; Fehlermeldungen des Servers und die Anmelde-Mail folgen der Sprache (Standard Deutsch)
