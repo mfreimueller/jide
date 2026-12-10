@@ -35,6 +35,21 @@
 			.catch(() => {});
 	});
 
+	// "N neu" at Abgaben: asked again at every navigation, because opening a hand-in clears its "neu".
+	let newCountCourse: number | undefined;
+	$effect(() => {
+		const id = course?.id;
+		void page.url.pathname;
+		if (id !== newCountCourse) courseStore.newCount = null;
+		newCountCourse = id;
+		if (!id) return;
+		api<{ newCount: number }>(`/teacher/courses/${id}/handins`)
+			.then((r) => {
+				if (course?.id === id) courseStore.newCount = r.newCount;
+			})
+			.catch(() => {});
+	});
+
 	function pick(id: number) {
 		menuOpen = false;
 		return goto(`/kurse/${id}/${['abgaben', 'schueler', 'aufgaben', 'einstellungen'].includes(section) ? section : 'abgaben'}`);
@@ -58,10 +73,10 @@
 	}
 
 	const items = $derived([
-		{ key: 'abgaben', icon: '▦', label: t('nav.submissions'), count: null as number | null },
-		{ key: 'schueler', icon: '☺', label: t('nav.students'), count: course?.studentCount ?? null },
-		{ key: 'aufgaben', icon: '≡', label: t('nav.exercises'), count: courseStore.exerciseCount },
-		{ key: 'einstellungen', icon: '⛓', label: t('nav.settings'), count: null as number | null }
+		{ key: 'abgaben', icon: '▦', label: t('nav.submissions'), count: null as number | null, news: courseStore.newCount },
+		{ key: 'schueler', icon: '☺', label: t('nav.students'), count: course?.studentCount ?? null, news: null as number | null },
+		{ key: 'aufgaben', icon: '≡', label: t('nav.exercises'), count: courseStore.exerciseCount, news: null as number | null },
+		{ key: 'einstellungen', icon: '⛓', label: t('nav.settings'), count: null as number | null, news: null as number | null }
 	]);
 </script>
 
@@ -98,7 +113,7 @@
 			{#each items as it (it.key)}
 				<a class="nav" class:active={section === it.key && !!paramId} href="/kurse/{course.id}/{it.key}">
 					<span class="ico" aria-hidden="true">{it.icon}</span>{it.label}
-					{#if it.count !== null}<span class="count">{it.count}</span>{/if}
+					{#if it.news}<span class="count">{t('nav.newCount', { n: it.news })}</span>{:else if it.count !== null}<span class="count">{it.count}</span>{/if}
 				</a>
 			{/each}
 		{/if}

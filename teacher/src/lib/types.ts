@@ -48,8 +48,7 @@ export interface Exercise {
 }
 
 export type GradeSymbol = 'PLUS' | 'PLUS_WELLE' | 'WELLE' | 'MINUS_WELLE' | 'MINUS';
-/** Manual matrix override: null = automatic. */
-export type MatrixVisibility = 'hidden' | 'shown' | null;
+export type ExerciseKind = 'pflicht' | 'uebung' | 'bonus';
 
 export interface CourseExercise extends Exercise {
 	unlocked: boolean;
@@ -73,6 +72,8 @@ export interface MatrixCell {
 	testSummary: TestSummary | null;
 	count: number;
 	grade: { symbol: GradeSymbol; gradedAt: string } | null;
+	/** True until the teacher opens this (latest) hand-in. */
+	isNew: boolean;
 }
 
 export interface MatrixExercise {
@@ -80,14 +81,15 @@ export interface MatrixExercise {
 	title: string;
 	deadline: string | null;
 	gradedCount: number;
-	visibility: MatrixVisibility;
+	kind: ExerciseKind;
 	unlockedAt: string | null;
 }
 
 export interface Matrix {
 	students: { id: number; name: string }[];
 	exercises: MatrixExercise[];
-	hideGraded: boolean;
+	/** Cells with `isNew` over the whole course. */
+	newCount: number;
 	rows: { studentId: number; cells: (MatrixCell | null)[] }[];
 }
 

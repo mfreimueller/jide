@@ -35,7 +35,14 @@
 
 <svelte:head><title>{h.student.name} · {h.exercise.title} · {t('app.title')}</title></svelte:head>
 
-<PageHeader title={h.student.name} crumb={t('handin.breadcrumb', { title: h.exercise.title })} crumbHref="/kurse/{course.id}/abgaben">
+<PageHeader
+	title={h.student.name}
+	crumbs={[
+		{ label: t('submissions.title'), href: `/kurse/${course.id}/abgaben` },
+		{ label: h.exercise.title, href: `/kurse/${course.id}/abgaben/aufgabe/${encodeURIComponent(h.exercise.id)}` },
+		{ label: h.student.name }
+	]}
+>
 	{#snippet badge()}
 		{#if h.late}<span class="chip late">{t('handin.late')}</span>{/if}
 		{#if grade}<span class="chip grade {symbolTone(grade.symbol)}" {...symbolLabelAttrs(grade.symbol)}>{t('handin.graded', { symbol: symbolText(grade.symbol) })}</span>{/if}

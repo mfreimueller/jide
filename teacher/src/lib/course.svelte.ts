@@ -5,6 +5,8 @@ import type { Course } from './types.js';
 class CourseStore {
 	courses = $state<Course[]>([]);
 	exerciseCount = $state<number | null>(null);
+	/** Hand-ins of the current course the teacher has not opened yet. */
+	newCount = $state<number | null>(null);
 	loaded = $state(false);
 
 	async refresh(): Promise<void> {

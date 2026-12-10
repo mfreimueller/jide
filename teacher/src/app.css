@@ -30,6 +30,12 @@
 	--danger-dot: #e5484d;
 	--warn: #ab6400;
 	--warn-soft: #fff4d5;
+	--kind-pflicht: #18794e;
+	--kind-pflicht-bg: #ecf8f1;
+	--kind-uebung: #b45309;
+	--kind-uebung-bg: #fef3e2;
+	--kind-bonus: #6d28d9;
+	--kind-bonus-bg: #f3ecfe;
 
 	--font-sans: 'Inter Variable', Inter, system-ui, sans-serif;
 	--font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
@@ -155,6 +161,14 @@ table.data tr:last-child td {
 .chip.new {
 	background: var(--primary-soft);
 	color: var(--primary);
+}
+.chip.ok {
+	background: var(--success-soft);
+	color: var(--success);
+}
+.chip.warn {
+	background: var(--warn-soft);
+	color: var(--warn);
 }
 .chip.grey {
 	background: var(--surface-alt);
