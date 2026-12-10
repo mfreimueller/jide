@@ -168,7 +168,8 @@ export function validateEditorTests(model: readonly EditorTest[], hasMainFile: b
       if (g.rows.length === 0) problems.push({ test, field: "rows", code: "noRows" });
       g.rows.forEach((r, row) => {
         if (r.call.length === 0) problems.push({ test, row, field: "call", code: "callEmpty" });
-        checkName(r.name ?? r.call, test, row);
+        // An empty call without its own name is reported once (callEmpty), not again as an empty name.
+        if (r.call.length > 0 || r.name !== undefined) checkName(r.name ?? r.call, test, row);
       });
     }
   });

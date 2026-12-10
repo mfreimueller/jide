@@ -170,7 +170,8 @@ describe("validateEditorTests", () => {
     expect(codes(m)).toEqual(["0:name:nameEmpty", "2.1:name:nameDuplicate", "2.2:name:nameDuplicate"]);
   });
   it("call, code, rows", () => {
-    expect(codes([{ kind: "calls", method: "", rows: [{ call: "", expected: "" }] }])).toEqual(["0.0:call:callEmpty", "0.0:name:nameEmpty"]);
+    expect(codes([{ kind: "calls", method: "", rows: [{ call: "", expected: "" }] }])).toEqual(["0.0:call:callEmpty"]);
+    expect(codes([{ kind: "calls", method: "", rows: [{ call: "", expected: "", name: " " }] }])).toEqual(["0.0:call:callEmpty", "0.0:name:nameEmpty"]);
     expect(codes([{ kind: "calls", method: "", rows: [] }])).toEqual(["0:rows:noRows"]);
     expect(codes([{ kind: "code", name: "c", code: "" }])).toEqual(["0:code:codeEmpty"]);
   });

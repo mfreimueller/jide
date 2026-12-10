@@ -63,7 +63,8 @@
 				});
 				const fit = () => {
 					const h = editor!.getContentHeight();
-					height = Math.min(Math.max(h, MIN_LINES * LINE + 16), MAX_LINES * LINE + 16);
+					// +3: the border of the wrapper takes space from the editor.
+					height = Math.min(Math.max(h, MIN_LINES * LINE + 16), MAX_LINES * LINE + 16) + 3;
 				};
 				editor.onDidContentSizeChange(fit);
 				fit();
