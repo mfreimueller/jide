@@ -1,5 +1,6 @@
 // Checks a runtime (default: app/build/jdk) the way students will use it:
-// German javac messages and German number formatting (needs jdk.localedata), and English javac messages.
+// German javac messages and German number formatting (needs jdk.localedata), English javac messages,
+// and the modules the debugger needs (jdk.jdi, jdk.jdwp.agent).
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -40,4 +41,9 @@ try {
   errEn = String(e.stderr);
 }
 if (!/cannot find symbol/.test(errEn)) throw new Error("javac messages are not English:\n" + errEn);
-console.log("runtime OK: German locale formatting, German and English javac messages");
+// Debugger: the runtime must contain the Java Debug Interface and the JDWP agent.
+const modules = execFileSync(java, ["--list-modules"], { encoding: "utf8" });
+for (const m of ["jdk.jdi", "jdk.jdwp.agent"]) {
+  if (!new RegExp("^" + m.replace(/\./g, "\\.") + "(@|$)", "m").test(modules)) throw new Error("runtime lacks module " + m);
+}
+console.log("runtime OK: German locale formatting, German and English javac messages, debugger modules");

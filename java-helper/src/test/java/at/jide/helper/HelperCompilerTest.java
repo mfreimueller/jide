@@ -31,6 +31,19 @@ class HelperCompilerTest {
     }
 
     @Test
+    void classFilesCarryLocalVariableNamesForTheDebugger(@TempDir Path out) throws IOException {
+        String src = "void main() {\n    int zaehler = 3;\n    String text = \"x\";\n    IO.println(zaehler + text);\n}\n";
+        CompileResult r = compiler.compile(List.of(new SourceFile("A.java", src)), null, out);
+        assertTrue(r.success(), r.diagnostics().toString());
+        var model = java.lang.classfile.ClassFile.of().parse(out.resolve("A.class"));
+        var main = model.methods().stream().filter(m -> m.methodName().equalsString("main")).findFirst().orElseThrow();
+        var table = main.code().orElseThrow().findAttribute(java.lang.classfile.Attributes.localVariableTable())
+                .orElseThrow(() -> new AssertionError("no LocalVariableTable"));
+        var names = table.localVariables().stream().map(v -> v.name().stringValue()).toList();
+        assertTrue(names.containsAll(List.of("zaehler", "text")), names.toString());
+    }
+
+    @Test
     void englishLocaleGivesEnglishMessagesAndHarnessPrefix() throws IOException {
         CompileResult r = compiler.compile(List.of(new SourceFile("A.java", "void main() {\n    int x = y;\n}\n")),
                 null, null, java.util.Locale.ENGLISH);
