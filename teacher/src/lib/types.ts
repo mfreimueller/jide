@@ -45,6 +45,8 @@ export interface Exercise {
 	version: string;
 	uploadedAt: string;
 	size: number;
+	/** The exercise has a Musterlösung in the editor (a ZIP upload with the same id clears it). */
+	hasSolution: boolean;
 }
 
 export type GradeSymbol = 'PLUS' | 'PLUS_WELLE' | 'WELLE' | 'MINUS_WELLE' | 'MINUS';

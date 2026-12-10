@@ -10,6 +10,7 @@
 	import { courseLabel, courseStore } from '#lib/course.svelte.js';
 	import { messageOf } from '#lib/errors.js';
 	import type { Exercise, ExerciseGroup } from '#lib/types.js';
+	import { exerciseIdOfZip } from '#lib/zip_id.js';
 
 	let { data } = $props();
 	const course = $derived(data.course);
@@ -150,6 +151,35 @@
 			uploadError = t('exercises.needZip');
 			return;
 		}
+		// A ZIP replaces the package and clears the Musterlösung of the editor: ask first.
+		const id = exerciseIdOfZip(new Uint8Array(await file.arrayBuffer()));
+		const existing = id === null ? undefined : data.exercises.find((e) => e.id === id);
+		if (existing?.hasSolution) {
+			overwriteFile = file;
+			overwriteTitle = existing.title;
+			overwriteOpen = true;
+			return;
+		}
+		await doUpload(file);
+	}
+
+	let overwriteOpen = $state(false);
+	let overwriteFile = $state<File | null>(null);
+	let overwriteTitle = $state('');
+	// Closing (Abbrechen, Escape, click outside) forgets the file and clears the picker so the same file can be chosen again.
+	$effect(() => {
+		if (!overwriteOpen) {
+			overwriteFile = null;
+			if (input) input.value = '';
+		}
+	});
+	async function confirmOverwrite() {
+		const file = overwriteFile;
+		overwriteOpen = false;
+		if (file) await doUpload(file);
+	}
+
+	async function doUpload(file: File) {
 		uploading = true;
 		try {
 			const res = await upload<{ exercise: Exercise; replaced: boolean }>('/teacher/exercises', file, 'application/zip');
@@ -286,6 +316,14 @@
 			<Button type="submit" variant="primary" loading={nameBusy}>{nameTarget ? t('common.save') : t('exercises.create')}</Button>
 		</div>
 	</form>
+</Dialog>
+
+<Dialog bind:open={overwriteOpen} title={t('exercises.overwriteTitle')} width={460}>
+	<p class="muted">{t('exercises.overwriteText', { title: overwriteTitle })}</p>
+	<div class="dialog-actions">
+		<Button onclick={() => (overwriteOpen = false)}>{t('common.cancel')}</Button>
+		<Button variant="primary" onclick={confirmOverwrite}>{t('exercises.overwriteConfirm')}</Button>
+	</div>
 </Dialog>
 
 <Dialog bind:open={removeOpen} title={t('exercises.deleteGroup', { name: removeTarget?.name ?? '' })} width={460}>
