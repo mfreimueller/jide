@@ -91,6 +91,48 @@ export function splitMarkers(text: string): SplitResult {
   return { starter, solution, errors };
 }
 
+/** What a line is in the editor view of a marked-up file: a marker line, solution-only, starter-only (never plain lines). */
+export type MarkerLineKind = "marker" | "solution" | "starter";
+
+/** A run of lines of one kind, 1-based and inclusive. */
+export interface MarkerLineRange {
+  kind: MarkerLineKind;
+  startLine: number;
+  endLine: number;
+}
+
+/**
+ * The line ranges the editor colours: marker lines (`//@solution`, `//@starter`, `//@end`), the lines only in the
+ * solution and the lines only in the starter. Lines outside blocks are not listed. Follows the same state machine as
+ * splitMarkers and is tolerant of errors (a stray marker line is a marker line, an unclosed block runs to the end).
+ */
+export function markerLineRanges(text: string): MarkerLineRange[] {
+  const ranges: MarkerLineRange[] = [];
+  const add = (kind: MarkerLineKind, line: number) => {
+    const last = ranges[ranges.length - 1];
+    if (last && last.kind === kind && last.endLine === line - 1) last.endLine = line;
+    else ranges.push({ kind, startLine: line, endLine: line });
+  };
+  let state: "none" | "solution" | "starter" = "none";
+  linesWithEol(text).forEach((line, i) => {
+    const no = i + 1;
+    const kind = classify(line);
+    if (kind === "//@solution") {
+      if (state === "none") state = "solution";
+      add("marker", no);
+    } else if (kind === "//@starter") {
+      if (state === "solution") state = "starter";
+      add("marker", no);
+    } else if (kind === "//@end") {
+      state = "none";
+      add("marker", no);
+    } else if (state !== "none") {
+      add(state, no);
+    }
+  });
+  return ranges;
+}
+
 export type WrapResult =
   | { ok: true; text: string; /** 1-based line of the inserted `// TODO` line (to select it in the editor). */ todoLine: number }
   | { ok: false; error: MarkerError };
