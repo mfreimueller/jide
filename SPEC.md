@@ -71,6 +71,16 @@ They enter a personal code once. From then on they see the exercises the teacher
 - A "Stopp" button kills the process. Output is capped at 1 MB: when reached, the program is stopped and the console says "Dein Programm hat sehr viel ausgegeben und wurde gestoppt (Endlosschleife?)."
 - Uncaught exceptions are shown with the line number in the student's file. Clicking it jumps to the line.
 
+### 3.2a Debugger (M23, planned)
+- **Breakpoints** are set by clicking in the editor's gutter. They are stored per exercise and file **only on this laptop**, never in the hand-in, and are not shown in the graded read-only view.
+- **No extra button** (BlueJ style): if breakpoints are set, Ausführen runs the program under the debugger and pauses at the first breakpoint reached; without breakpoints it runs as in §3.2. Breakpoints set during a run without the debugger apply from the next run.
+- **While paused**: the current line is highlighted (its file opens), and the controls Weiter, Schritt über, Schritt hinein, Schritt heraus and Stopp are available. The panel "Variablen" shows the call stack (student code only) and the local variables of the selected frame, including `this`; objects and arrays can be expanded, values are shown as Java prints them. The Konsole keeps working, including input.
+- The debugger only stops in the student's own code: never in JDK classes and never in the hidden `main()` (§3.3). Stepping into such code continues until student code is reached again.
+- The editor stays editable while paused. Once the file of the paused line changes, a note says that the running program still uses the old code, and the line marker is hidden.
+- v1 covers programs started with Ausführen only; object-bench calls (§3.4a) and Testen ignore breakpoints.
+- Allowed in exam mode. If the debugger cannot start (e.g. the JDK lacks `jdk.jdi`, or the local connection is blocked), the program runs without it and the Konsole says why.
+- Technique: a separate JVM (`debug-agent`, JDI) attaches to the program over JDWP on 127.0.0.1; the program's stdin/stdout stay with the app. The bundled runtime includes `jdk.jdi` and `jdk.jdwp.agent`; the java-helper compiles with `-g`.
+
 ### 3.3 Hidden `main()` (optional per exercise)
 - Java 25 compact source files (`void main()`) are the default.
 - An exercise can provide a hidden harness, e.g. a `main()` that calls `summe(...)`. The student's file then contains only the method(s) to fill.
@@ -351,7 +361,7 @@ First exam: **2026-11-19**. The switch to the app follows right after. That leav
 | M2 – Backend + online mode | Personal codes, exercise download, hand-in, minimal teacher view, installer + auto-update | **2026-11-19** |
 | M3 – Tests | `tests.yaml`, test panel, messages, confirmation on hand-in | 2026-11-29 (can slip without blocking the switch) |
 | M4 – Exam mode | `exam.json`, local exercises, hand-in to P:, autosave, run from share | **before the 2nd exam (January)**, dry run in December |
-| Phase 2 | Debugger (breakpoints, stepping, variables) | later |
+| M23 | Debugger (breakpoints, stepping, variables; §3.2a) | planned 2026-12-10, in parallel with M21 |
 
 ## 9. Boundaries
 
@@ -359,7 +369,7 @@ First exam: **2026-11-19**. The switch to the app follows right after. That leav
 - **Ask first**: new dependencies with native modules; changes to the exercise format once exercises exist.
 - **Never**: execute student code on the server; store more personal data than names and course membership.
 
-**Non-goals (v1)**: debugger, real code analysis for completion, macOS builds, code signing, teacher account management UI, server-side grading, plagiarism detection.
+**Non-goals (v1)**: debugger (now planned as M23, §3.2a), real code analysis for completion, macOS builds, code signing, teacher account management UI, server-side grading, plagiarism detection.
 
 ## 10. Risks
 1. **Running from a network share** (exam mode): Electron's unpacked folder is ~200 MB of files, and a whole class starts it at once from SMB. Startup may be slow. Windows may warn about executables from network locations. → Test early on the real Angabelaufwerk.
