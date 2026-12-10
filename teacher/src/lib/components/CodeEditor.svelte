@@ -159,14 +159,20 @@
 		}
 		const classes = { marker: 'marker', solution: 'solution', starter: 'starter' } as const;
 		decorations.set(
-			markerLineRanges(t).map((r) => ({
-				range: new monaco.Range(r.startLine, 1, r.endLine, 1),
-				options: {
-					isWholeLine: true,
-					className: `jide-line jide-line-${classes[r.kind]}${r.kind !== 'marker' ? ' jide-pill-' + r.kind : ''}`,
-					linesDecorationsClassName: `jide-bar jide-bar-${classes[r.kind]}`
-				}
-			}))
+			markerLineRanges(t).flatMap((r) => [
+				{
+					range: new monaco.Range(r.startLine, 1, r.endLine, 1),
+					options: {
+						isWholeLine: true,
+						className: `jide-line jide-line-${classes[r.kind]}`,
+						linesDecorationsClassName: `jide-bar jide-bar-${classes[r.kind]}`
+					}
+				},
+				// The pill sits on the first line of the block only.
+				...(r.kind !== 'marker'
+					? [{ range: new monaco.Range(r.startLine, 1, r.startLine, 1), options: { isWholeLine: true, className: `jide-pill-${r.kind}` } }]
+					: [])
+			])
 		);
 	});
 
