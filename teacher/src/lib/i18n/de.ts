@@ -285,6 +285,8 @@ export const de = {
 		rename: 'Umbenennen',
 		renameConfirm: 'Umbenennen',
 		delete: 'Löschen',
+		partHarness: 'Hilfsprogramm',
+		harnessLocked: 'Diese Datei wird vom Hilfsprogramm (harness/) verwendet und kann deshalb nicht umbenannt oder gelöscht werden.',
 		deleteLast: 'Die letzte Java-Datei kann nicht gelöscht werden.',
 		deleteTitle: 'Datei löschen?',
 		deleteFileText: '„{name}“ wirklich löschen?',

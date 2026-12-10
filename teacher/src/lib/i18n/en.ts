@@ -286,6 +286,8 @@ export const en: Dict<typeof de> = {
 		rename: 'Rename',
 		renameConfirm: 'Rename',
 		delete: 'Delete',
+		partHarness: 'helper program',
+		harnessLocked: 'This file is used by the helper program (harness/), so it cannot be renamed or deleted.',
 		deleteLast: 'The last Java file cannot be deleted.',
 		deleteTitle: 'Delete file?',
 		deleteFileText: 'Really delete “{name}”?',

@@ -3,6 +3,7 @@ import {
 	addImage,
 	addJavaFile,
 	canDeleteJavaFile,
+	isHarnessFile,
 	deleteImage,
 	deleteJavaFile,
 	hasSolution,
@@ -172,5 +173,13 @@ describe('markers', () => {
 		]);
 		d.files[1]!.content = 'class H {}\n';
 		expect(markerErrors(d)).toEqual([]);
+	});
+});
+
+describe('isHarnessFile', () => {
+	it('is true only for the appendTo file of an exercise with a harness', () => {
+		expect(isHarnessFile('Main.java', 'Main.java')).toBe(true);
+		expect(isHarnessFile('Main.java', 'Helper.java')).toBe(false);
+		expect(isHarnessFile(null, 'Main.java')).toBe(false);
 	});
 });

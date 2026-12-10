@@ -65,6 +65,9 @@ export function renameJavaFile(doc: Doc, from: string, to: string): void {
 /** The last Java file cannot be deleted (the backend needs at least one). */
 export const canDeleteJavaFile = (doc: Doc): boolean => doc.files.length > 1;
 
+/** The Java file `harness.appendTo` points at keeps its name and stays: the backend rejects a package without it. */
+export const isHarnessFile = (harnessFile: string | null, path: string): boolean => harnessFile !== null && harnessFile === path;
+
 /** Deletes a Java file. Deleting the main file makes the first remaining file the main one. Returns false if refused. */
 export function deleteJavaFile(doc: Doc, path: string): boolean {
 	if (!canDeleteJavaFile(doc)) return false;

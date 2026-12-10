@@ -42,11 +42,12 @@ describe('emptyDoc', () => {
 });
 
 describe('docFromResponse', () => {
-	it('drops hasSolution and preserved and copies the rest', () => {
-		const res: EditorDocumentResponse = { ...sample, hasSolution: true, preserved: ['harness/x.java'] };
+	it('drops hasSolution, preserved and harnessFile and copies the rest', () => {
+		const res: EditorDocumentResponse = { ...sample, hasSolution: true, preserved: ['harness/x.java'], harnessFile: 'Main.java' };
 		const doc = docFromResponse(res);
 		expect(doc).toEqual(sample);
 		expect('hasSolution' in doc).toBe(false);
+		expect('harnessFile' in doc).toBe(false);
 		expect(doc.files[0]).not.toBe(res.files[0]);
 	});
 });

@@ -12,7 +12,7 @@ export async function load({ params }) {
 			api<{ exercise: Exercise }>(`/teacher/exercises/${id}`),
 			api<{ courses: { id: number; subject: string; className: string }[]; handInCount: number }>(`/teacher/exercises/${id}/usage`)
 		]);
-		return { exerciseId: params.exerciseId, doc: docFromResponse(doc), savedAt: exercise.exercise.uploadedAt, usage };
+		return { exerciseId: params.exerciseId, doc: docFromResponse(doc), harnessFile: doc.harnessFile, savedAt: exercise.exercise.uploadedAt, usage };
 	} catch (err) {
 		failLoad(err);
 	}

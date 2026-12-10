@@ -33,8 +33,10 @@
 		/** ISO time of the stored version (existing exercises). */
 		savedAt: string | null;
 		usage: Usage | null;
+		/** `harness.appendTo` of the stored exercise, null for none / a new exercise. */
+		harnessFile?: string | null;
 	}
-	let { course, initial, isNew, savedAt, usage }: Props = $props();
+	let { course, initial, isNew, savedAt, usage, harnessFile = null }: Props = $props();
 
 	// The component is created per route load, so the initial values are all it needs.
 	/* svelte-ignore state_referenced_locally */
@@ -249,7 +251,7 @@
 		<TextEditor bind:text={draft.text} />
 	</div>
 	<div id="panel-files" role="tabpanel" aria-labelledby="tab-files" hidden={tab !== 'files'}>
-		<FilesTab {draft} bind:selection />
+		<FilesTab {draft} bind:selection {harnessFile} />
 	</div>
 	<div id="panel-tests" role="tabpanel" aria-labelledby="tab-tests" hidden={tab !== 'tests'}>
 		<p class="panel card-pad muted">{t('editor.soon')}</p>

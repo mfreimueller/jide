@@ -10,6 +10,7 @@
 		deleteImage,
 		deleteJavaFile,
 		hasSolution,
+		isHarnessFile,
 		javaNameProblem,
 		markerErrors,
 		renameImage,
@@ -31,8 +32,10 @@
 	interface Props {
 		draft: EditorDocument;
 		selection: Selection | null;
+		/** `harness.appendTo` of the stored exercise (cannot be renamed or deleted), null without harness. */
+		harnessFile?: string | null;
 	}
-	let { draft, selection = $bindable() }: Props = $props();
+	let { draft, selection = $bindable(), harnessFile = null }: Props = $props();
 
 	// ---- selection ----
 	const file = $derived(selection?.kind === 'file' ? (draft.files.find((f) => f.path === selection!.path) ?? null) : null);
@@ -211,8 +214,10 @@
 		if (f.path === draft.mainFile) parts.push(t('editor.partMain'));
 		parts.push(f.editable ? t('editor.partEditable') : t('editor.partReadOnly'));
 		if (hasSolution(f.content)) parts.push(t('editor.partSolution'));
+		if (isHarnessFile(harnessFile, f.path)) parts.push(t('editor.partHarness'));
 		return parts.join(' · ');
 	}
+	const locked = $derived(file ? isHarnessFile(harnessFile, file.path) : false);
 	const imageSub = (i: EditorDocument['images'][number]): string => (i.title ? t('editor.imageWithCaption', { caption: i.title }) : t('editor.imageSub'));
 </script>
 
@@ -271,16 +276,17 @@
 				{:else}
 					<h2 class="fname mono">{path}</h2>
 					<span class="spacer"></span>
-					<button type="button" class="link small-link" onclick={openRename}>{t('editor.rename')}</button>
+					<button type="button" class="link small-link" disabled={locked} title={locked ? t('editor.harnessLocked') : undefined} onclick={openRename}>{t('editor.rename')}</button>
 					<button
 						type="button"
 						class="link small-link danger"
-						disabled={file ? !canDeleteJavaFile(draft) : false}
-						title={file && !canDeleteJavaFile(draft) ? t('editor.deleteLast') : undefined}
+						disabled={locked || (file ? !canDeleteJavaFile(draft) : false)}
+						title={locked ? t('editor.harnessLocked') : file && !canDeleteJavaFile(draft) ? t('editor.deleteLast') : undefined}
 						onclick={() => (deleting = true)}>{t('editor.delete')}</button
 					>
 				{/if}
 			</header>
+			{#if locked}<p class="hint pad lockhint">{t('editor.harnessLocked')}</p>{/if}
 			{#if renameError}<p class="error pad" role="alert">{renameError}</p>{/if}
 			{#if deleting}
 				<div class="confirm" role="alertdialog" aria-label={t('editor.deleteTitle')}>
@@ -491,6 +497,9 @@
 		color: var(--danger);
 		font-size: 12px;
 		line-height: 17px;
+	}
+	.lockhint {
+		margin: 0 0 10px;
 	}
 	.pad {
 		padding: 0 18px;
