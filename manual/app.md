@@ -277,6 +277,8 @@ Aufgaben lassen sich aus der Liste ausblenden, auch solche, die noch offen sind.
 
 Der Bereich „Scratch“ am Ende der Liste enthält eigene Programme („+ Neues Programm“). Über „Aufgabe importieren …“ lässt sich ein Aufgabenordner oder eine ZIP-Datei laden. Im Menü „⋯“ einer Aufgabe kopiert „In Scratch kopieren …“ sie zum Üben, ohne Abgabe. Auch [Übungs-Links](/uebungs-links) landen hier.
 
+Öffnet eine Lehrkraft eine Aufgabe mit [„In J;DE testen“](/aufgaben#aufgabe-in-j-de-testen), erscheint sie nicht in Scratch, sondern als eigene **Vorschau** (violette Marke „Vorschau“). Die Vorschau wird nie gespeichert oder abgegeben und ist nach „← Vorschau schließen“ wieder weg.
+
 ## Updates
 
 Die installierte App aktualisiert sich **von selbst**, unter Windows und unter Linux. Sie prüft beim Start, ob es eine neue Version gibt, lädt sie im Hintergrund und installiert sie, wenn die Person die App beendet. Die Schüler:innen müssen nichts tun und sehen nichts davon. Im Prüfungsmodus gibt es keine Updates.
