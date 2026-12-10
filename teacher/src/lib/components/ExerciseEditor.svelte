@@ -1,5 +1,5 @@
 <!-- Exercise editor shell (M21 / T101): header, tabs, tab "Aufgabe", save with the hand-in warning, unsaved-changes guard.
-     Tab "Dateien" is FilesTab (T102). The tab "Tests" comes in T103; until then the document keeps its data and saves it unchanged. -->
+     Tab "Dateien" is FilesTab (T102), tab "Tests" is TestsTab (T103). -->
 <script lang="ts">
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { api, download } from '#lib/api.js';
@@ -11,7 +11,7 @@
 	import { markerErrors, type Selection } from '#lib/files_model.js';
 	import { cloneDoc, followKurzname, isDirty, needsPublishWarning, slugFollowingTitle, slugProblem, tabCounts } from '#lib/editor_doc.js';
 	import { messageOf } from '#lib/errors.js';
-	import { t } from '#lib/i18n.svelte.js';
+	import { t, type Key } from '#lib/i18n.svelte.js';
 	import { formatRelative } from '#lib/time.js';
 	import type { ExerciseKind } from '#lib/types.js';
 	import type { EditorDocument } from '@jide/shared';
@@ -19,7 +19,10 @@
 	import { translateMessage } from '@jide/shared/i18n/messages';
 	import { locale } from '#lib/i18n.svelte.js';
 	import FilesTab from './FilesTab.svelte';
+	import TestsTab from './TestsTab.svelte';
 	import TextEditor from './TextEditor.svelte';
+	import { MAX_TIMEOUT_SECONDS, PROBLEM_KEYS, problemTestName } from '#lib/tests_edit.js';
+	import { validateEditorTests } from '@jide/shared/tests-model';
 
 	interface Usage {
 		courses: { id: number; subject: string; className: string }[];
@@ -51,6 +54,9 @@
 
 	const dirty = $derived(isDirty(saved, draft));
 	const counts = $derived(tabCounts(draft));
+	// Rules of tests.yaml per field; shown at the fields after the first blocked save.
+	const testProblems = $derived(validateEditorTests(draft.tests, draft.mainFile !== null));
+	let showTestProblems = $state(false);
 	const title = $derived(draft.title.trim() === '' ? t('editor.newTitle') : draft.title);
 
 	// ---- header ----
@@ -109,6 +115,17 @@
 			saveError = t('editor.markersBlocked', { where: `${bad.path}:${bad.line}: ${translateMessage(locale.lang, bad.key, bad.params)}` });
 			selection = { kind: 'file', path: bad.path };
 			tab = 'files';
+			return;
+		}
+		// Tests the parser would refuse (empty call, empty expected output for contains/lines, bad time limit ...).
+		const badTest = testProblems[0];
+		if (badTest) {
+			showTestProblems = true;
+			const kind = draft.tests[badTest.test]?.kind;
+			const name = problemTestName(draft.tests, badTest) || t(kind === 'calls' ? 'testsEd.kindCalls' : kind === 'io' ? 'testsEd.kindIo' : 'testsEd.kindCode');
+			const message = t(PROBLEM_KEYS[badTest.code] as Key, { max: MAX_TIMEOUT_SECONDS });
+			saveError = t('testsEd.blocked', { where: t('testsEd.blockedWhere', { test: name, message }) });
+			tab = 'tests';
 			return;
 		}
 		if (isNew) return doSave();
@@ -254,7 +271,7 @@
 		<FilesTab {draft} bind:selection {harnessFile} />
 	</div>
 	<div id="panel-tests" role="tabpanel" aria-labelledby="tab-tests" hidden={tab !== 'tests'}>
-		<p class="panel card-pad muted">{t('editor.soon')}</p>
+		<TestsTab {draft} problems={testProblems} showProblems={showTestProblems} />
 	</div>
 </div>
 
