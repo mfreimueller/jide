@@ -60,7 +60,7 @@ export class RunController {
     this.showTab("Konsole");
     try {
       await this.session.flush();
-      const res = await window.jide.run(this.exerciseId, this.session.fileContents());
+      const res = await window.jide.run(this.exerciseId, this.session.fileContents(), this.session.active);
       if (!res.ok) {
         this.console.writeError(res.message);
         this.state = "idle";

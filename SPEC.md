@@ -67,6 +67,7 @@ They enter a personal code once. From then on they see the exercises the teacher
 ### 3.2 Running programs
 - "Ausführen" compiles and runs the program in a built-in console. stdin is fully interactive (`Scanner`).
 - Each run starts with an empty console.
+- Scratch (own programs, imports, copies): if the file open in the editor declares a `main` method (`void main(` outside comments and literals, classic or Java 25 style), Ausführen/F5 runs that class; otherwise the exercise's `mainFile`. So a Scratch project with several `main` methods can run each of them. Testen and all non-Scratch exercises always use `mainFile`.
 - If the code has compile errors, nothing runs: the console says "Dein Programm enthält noch Fehler – schau unter Probleme." and the "Probleme" tab opens.
 - A "Stopp" button kills the process. Output is capped at 1 MB: when reached, the program is stopped and the console says "Dein Programm hat sehr viel ausgegeben und wurde gestoppt (Endlosschleife?)."
 - Uncaught exceptions are shown with the line number in the student's file. Clicking it jumps to the line.

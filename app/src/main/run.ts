@@ -3,7 +3,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { existsSync, rmSync } from "node:fs";
 import { cp, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { app, ipcMain, type WebContents } from "electron";
 import type { ConsoleOp } from "../shared-types/panel-messages";
 import type { RunEndReason, RunEvent, RunStartResult } from "../shared-types/api";
@@ -17,6 +17,7 @@ import { buildInit, decideRun, exerciseBreakpoints, programArgs } from "./debug-
 import { ATTACH_TIMEOUT_MS, DebugSession, failureNote, type DebugEventBody, type FailReason } from "./debug-session";
 import { examAutosaveSoon } from "./exam-session";
 import { findExercise } from "./exercises";
+import { chooseMainClass } from "./main-class";
 import { debugAgentJarPath, javaExecutable } from "./java";
 import { OutputBatcher } from "./output";
 
@@ -167,7 +168,7 @@ export function registerRunIpc(): void {
     if (active) rmSync(active.runDir, { recursive: true, force: true, maxRetries: 3 });
   });
 
-  ipcMain.handle("jide:run", async (e, id: unknown, files: unknown): Promise<RunStartResult> => {
+  ipcMain.handle("jide:run", async (e, id: unknown, files: unknown, activeFile: unknown): Promise<RunStartResult> => {
     if (starting || active || isTesting()) return { ok: false, message: t("msg.programRunning") };
     starting = true;
     syncBench();
@@ -191,7 +192,7 @@ export function registerRunIpc(): void {
       }
       const resources = join(ex.dir, "resources");
       if (existsSync(resources)) await cp(resources, runDir, { recursive: true });
-      const mainClass = basename(ex.mainFile).replace(/\.java$/, "");
+      const mainClass = chooseMainClass({ ...ex, mainFile: ex.mainFile }, req, activeFile);
       const exerciseId = typeof id === "string" ? id : "";
       benchBeforeRun(); // Ausführen clears the object bench: one program uses the Konsole at a time
       const runId = ++runCounter;

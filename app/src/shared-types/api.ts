@@ -438,7 +438,8 @@ export interface JideApi {
   /** Stores the positions of one exercise (replaces them); returns what was stored. */
   classPositionsSet: (id: string, positions: ClassPositions) => Promise<ClassPositions>;
   /** Compiles into a fresh run directory and, if there are no errors, starts the program. */
-  run: (id: string, files: SourceFileInput[]) => Promise<RunStartResult>;
+  /** `activeFile`: the file open in the editor; in Scratch its class runs if it declares a `main` method. */
+  run: (id: string, files: SourceFileInput[], activeFile?: string) => Promise<RunStartResult>;
   /** Runs all tests of the exercise (tests.yaml) against the given file contents. */
   test: (id: string, files: SourceFileInput[]) => Promise<TestRunResult>;
   /** Bug report (T44): app version, OS, mode and package version of the exercise. */

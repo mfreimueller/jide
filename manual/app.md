@@ -277,6 +277,8 @@ Aufgaben lassen sich aus der Liste ausblenden, auch solche, die noch offen sind.
 
 Der Bereich „Scratch“ am Ende der Liste enthält eigene Programme („+ Neues Programm“). Über „Aufgabe importieren …“ lässt sich ein Aufgabenordner oder eine ZIP-Datei laden. Im Menü „⋯“ einer Aufgabe kopiert „In Scratch kopieren …“ sie zum Üben, ohne Abgabe. Auch [Übungs-Links](/uebungs-links) landen hier.
 
+Haben in Scratch mehrere Klassen eine `main`-Methode, startet „▶ Ausführen“ (oder F5) die Klasse, die gerade im Editor offen ist. Hat die offene Klasse keine `main`-Methode, startet wie immer `Main.java` (bzw. die Hauptdatei der Aufgabe). „Testen“ verwendet immer die Hauptdatei.
+
 Öffnet eine Lehrkraft eine Aufgabe mit [„In J;DE testen“](/aufgaben#aufgabe-in-j-de-testen), erscheint sie nicht in Scratch, sondern als eigene **Vorschau** (violette Marke „Vorschau“). Die Vorschau wird nie gespeichert oder abgegeben und ist nach „← Vorschau schließen“ wieder weg.
 
 ## Updates
