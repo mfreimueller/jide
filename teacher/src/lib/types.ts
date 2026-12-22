@@ -112,7 +112,11 @@ export interface HandInDetail {
 		comment: string;
 		gradedAt: string;
 		lineComments: { path: string; line: number; text: string }[];
+		/** `api` = Gradeflow / API key, `web` = this teacher web. */
+		source: 'api' | 'web';
 	} | null;
+	/** True for the latest hand-in of this student and exercise (the only one that can be graded). */
+	canGrade: boolean;
 	previous: { studentId: number; handinId: number } | null;
 	next: { studentId: number; handinId: number } | null;
 }
