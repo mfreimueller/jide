@@ -113,7 +113,7 @@ await page.reload();
 await page.getByText('Verzweigungen').first().waitFor();
 await shot('aufgaben');
 
-// hand-ins and one grade (through the grading API)
+// hand-ins and one grade (through the grading API, Anna; Ben is graded later in the web)
 const hand = (s, id, body, tests) =>
   api(`/exercises/${id}/handins`, { method: 'POST', body: JSON.stringify({ files: [{ path: id === 'summe' ? 'Summe.java' : 'Maximum.java', content: body }], testSummary: tests }) }, code(s));
 const summe = `void main() {\n    Scanner sc = new Scanner(System.in);\n    IO.print("Erste Zahl: ");\n    int a = sc.nextInt();\n    IO.print("Zweite Zahl: ");\n    int b = sc.nextInt();\n    IO.println("Summe: " + (a + b));\n}\n`;
@@ -157,6 +157,25 @@ await page.goBack();
 await page.getByRole('link', { name: 'Anna Beispiel' }).click();
 await page.getByText('Verlauf (').waitFor();
 await shot('abgabe-beurteilt');
+
+// grade in the teacher web (M22, T124): Ben's hand-in, form with an open line-comment editor, then the saved card
+await page.goBack();
+await page.getByRole('link', { name: 'Ben Muster' }).click();
+await page.getByText('Verlauf (').waitFor();
+await page.getByRole('button', { name: 'Beurteilen', exact: true }).click();
+await page.getByRole('button', { name: 'Minus-Welle' }).click();
+await page.locator('#overall').fill('Die Summe stimmt nicht: Du rechnest a - b. Schau dir die Testergebnisse noch einmal an.');
+await page.getByRole('button', { name: 'Kommentar zu Zeile 7' }).click();
+await page.locator('.editor textarea').fill('Hier steht ein Minus statt eines Plus.');
+await page.keyboard.press('Control+Enter');
+await page.getByRole('button', { name: 'Kommentar zu Zeile 4' }).click();
+await page.locator('.editor textarea').fill('Gut: die erste Zahl wird eingelesen.');
+await shot('abgabe-beurteilen');
+await page.keyboard.press('Control+Enter');
+await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+await page.getByText('dir · Lehrer-Web').waitFor();
+await page.waitForTimeout(400);
+await shot('abgabe-selbst-beurteilt');
 
 // exercise editor (seeded through the editor API so the Monaco code needs no typing; the solution block is marked with the markers)
 const verdoppeln = {

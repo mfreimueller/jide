@@ -54,8 +54,8 @@ Ein Klick auf eine Zeile mit Abgabe öffnet die Abgabe. Oben steht der Pfad „A
 
 ![Eine Abgabe mit Code und Testergebnis](/images/abgabe-detail.png)
 
-- Links steht der **Code** mit Syntaxfarben. Bei mehreren Dateien gibt es für jede einen Reiter. Sie können den Code nicht ändern.
-- Rechts stehen die Karten „Abgabe“ (Zeitpunkt, Frist, „Tests (lokal)“), „Testergebnisse“ und „Verlauf“.
+- Links steht der **Code** mit Syntaxfarben. Bei mehreren Dateien gibt es für jede einen Reiter. Sie können den Code nicht ändern. Zeilenkommentare dazu schreiben Sie beim Beurteilen (siehe unten).
+- Rechts stehen die Karten „Beurteilung“ (siehe unten), „Abgabe“ (Zeitpunkt, Frist, „Tests (lokal)“), „Testergebnisse“ und „Verlauf“.
 - „Verlauf“ listet alle Abgaben dieser Person zur Aufgabe. „zählt“ markiert die letzte. Ein Klick öffnet eine ältere Abgabe.
 - Oben rechts springen Sie mit den Knöpfen „← Name“ und „Name →“ zur vorigen oder nächsten Person, die diese Aufgabe abgegeben hat (in der Reihenfolge der Tabelle auf Ebene 2).
 - Eine verspätete Abgabe trägt oben das Kennzeichen „verspätet“.
@@ -66,12 +66,12 @@ Auf Ebene 2 (einer Aufgabe) steht oben rechts „⤓ Alle Abgaben (ZIP)“. Sie 
 
 ## Beurteilen
 
-Das Lehrer-Web zeigt Beurteilungen an. Sie tragen sie nicht dort ein, sondern mit dem Programm **Grader** (Gradeflow). Grader liest die Abgaben von J;DE und schreibt die Beurteilung zurück.
+Sie können Abgaben auf zwei Wegen beurteilen: **direkt im Lehrer-Web** (siehe „Selbst beurteilen“ unten) oder mit dem Programm **Grader** (Gradeflow). Grader liest die Abgaben von J;DE und schreibt die Beurteilung zurück. Beide Wege speichern dieselbe Beurteilung. Die Schüler:in sieht sie in der App, egal woher sie kommt.
 
 Eine Beurteilung besteht aus:
 
 - einem **Symbol**: Plus (+), Plus-Welle (+~), Welle (~), Minus-Welle (−~) oder Minus (−)
-- einem **Gesamtkommentar**
+- einem **Gesamtkommentar** (darf leer sein)
 - optionalen **Zeilenkommentaren** im Code
 
 ![Beurteilte Abgabe mit Zeilenkommentar](/images/abgabe-beurteilt.png)
@@ -79,13 +79,39 @@ Eine Beurteilung besteht aus:
 Eine beurteilte Abgabe ist **gesperrt**:
 
 - Auf Ebene 1 zählt die Abgabe als „🔒 beurteilt“. Auf Ebene 2 steht „🔒“ und das Symbol in der Spalte „Beurteilung“.
-- Auf der Abgabeseite zeigt die Karte „Beurteilung“ Note, Zeitpunkt und Kommentar. Die Zeilenkommentare stehen direkt im Code.
-- Die Schüler:in kann die Aufgabe **nicht mehr abgeben**. Eine Beurteilung ändern Sie, indem Sie in Grader neu beurteilen.
+- Auf der Abgabeseite zeigt die Karte „Beurteilung“ Note, Zeitpunkt, **wer beurteilt hat** („Von“: „dir · Lehrer-Web“ oder „Grader“) und den Kommentar. Die Zeilenkommentare stehen direkt im Code.
+- Die Schüler:in kann die Aufgabe **nicht mehr abgeben**, bis Sie die Beurteilung zurückziehen.
 - Schüler:innen sehen ihre eigene Beurteilung in der App.
+
+### Selbst beurteilen
+
+Beurteilt wird immer die **neueste** Abgabe einer Person (die, die zählt). Auf deren Abgabeseite steht in der Karte „Beurteilung“ der Knopf „Beurteilen“.
+
+1. Klicken Sie auf „Beurteilen“. Die Karte wird zum Formular, oben neben dem Namen steht „Entwurf · nicht gespeichert“.
+2. Wählen Sie ein **Symbol** (Plus, Plus-Welle, Welle, Minus-Welle oder Minus). Ohne Symbol lässt sich die Beurteilung nicht speichern.
+3. Schreiben Sie den **Gesamtkommentar** (bis 2000 Zeichen). Die Schüler:in sieht ihn über dem Code.
+4. Für einen **Zeilenkommentar** klicken Sie links im Code auf die Zeilennummer (dort erscheint ein „+“). Unter der Zeile öffnet sich ein Feld. Mit „Übernehmen“ oder Strg + Enter übernehmen Sie den Kommentar, mit „Abbrechen“ oder Esc verwerfen Sie ihn. Das geht in jeder Datei der Abgabe, auch mehrmals in derselben Zeile. Ein bestehender Zeilenkommentar hat „Ändern“ und „Löschen“. Ein leerer Kommentar wird nicht übernommen.
+5. Klicken Sie auf „Speichern“.
+
+![Das Formular zum Beurteilen mit geöffnetem Zeilenkommentar](/images/abgabe-beurteilen.png)
+
+Erst „Speichern“ schickt die Beurteilung ab, in einem Schritt mit Symbol, Gesamtkommentar und allen Zeilenkommentaren. Die Schüler:in sieht sie sofort und kann die Aufgabe nicht mehr abgeben. Das steht auch in einem gelben Hinweis im Formular.
+
+![Die gespeicherte Beurteilung mit „Von: dir · Lehrer-Web“](/images/abgabe-selbst-beurteilt.png)
+
+**Ändern.** Klicken Sie in der Karte „Beurteilung“ auf „Bearbeiten“. Sie können Symbol, Gesamtkommentar und Zeilenkommentare jederzeit ändern, auch bei einer Beurteilung, die von Grader kommt. Wer zuletzt speichert, gewinnt: Beurteilt danach Grader dieselbe Abgabe, ersetzt das Ihre Beurteilung (und umgekehrt). In der Karte steht bei „Von“ immer, woher die aktuelle Beurteilung stammt.
+
+**Zurückziehen.** „Zurückziehen …“ fragt zuerst nach. Danach sind Symbol, Gesamtkommentar und Zeilenkommentare **gelöscht**, die Schüler:in sieht keine Beurteilung mehr und kann die Aufgabe wieder abgeben. Auf dem Laptop der Schüler:in ist die Aufgabe nach dem nächsten Aktualisieren der Liste wieder offen und bearbeitbar.
+
+**Entwurf.** Solange Sie nicht gespeichert haben, ist nichts gesendet. Verlassen Sie die Seite mit einem ungespeicherten Entwurf (mit „← Name“ oder „Name →“, über den Pfad oben oder mit dem Zurück-Knopf des Browsers), fragt J;DE „Entwurf verwerfen?“. „Weiter bearbeiten“ bleibt im Formular. Schließen Sie den Tab, fragt der Browser selbst. Haben Sie nichts geändert, fragt J;DE nicht.
+
+**Ältere Abgaben.** Hat die Person nach der Abgabe, die Sie ansehen, noch einmal abgegeben, steht oben „ältere Abgabe“. Sie ist nur zum Ansehen: Es gibt keinen Knopf „Beurteilen“ und keine Zeilenkommentare. Ein Knopf führt zur neuesten Abgabe.
+
+**Die Person hat inzwischen neu abgegeben.** Gibt die Person ab, während Sie noch am Formular arbeiten, wird beim Speichern **nichts gespeichert**. Das Formular zeigt eine Meldung. Mit „Zur neuen Abgabe – Entwurf mitnehmen“ öffnet J;DE die neue Abgabe und nimmt **Symbol und Gesamtkommentar** mit. Die Zeilenkommentare gehen verloren, weil sich der Code geändert hat. Prüfen Sie dann den neuen Code und speichern Sie.
 
 ### API-Schlüssel für Grader
 
-Grader braucht einen API-Schlüssel von Ihnen.
+Grader braucht einen API-Schlüssel von Ihnen. Für das Beurteilen im Lehrer-Web brauchen Sie keinen.
 
 1. Öffnen Sie links unten „API-Schlüssel“.
 2. Geben Sie einen „Namen“ ein, zum Beispiel „Grader am Schul-Laptop“.
