@@ -246,8 +246,8 @@
 						{#each lines as line, n (n)}
 							<div class="line" class:active={editor !== null && editor.path === file.path && editor.line === n + 1}>
 								{#if h.canGrade}
-									<button class="gutter add" type="button" title={t('handin.lineTooltip', { n: n + 1 })} aria-label={t('handin.lineTooltip', { n: n + 1 })} onclick={() => startLine(n + 1)}>
-										<span class="num">{n + 1}</span><span class="plus" aria-hidden="true">+</span>
+									<button class="gutter add" type="button" aria-label={t('handin.lineTooltip', { n: n + 1 })} onclick={() => startLine(n + 1)}>
+										<span class="num">{n + 1}</span><span class="plus" aria-hidden="true">+</span><span class="tip" aria-hidden="true">{t('handin.lineTooltip', { n: n + 1 })}</span>
 									</button>
 								{:else}
 									<span class="gutter" aria-hidden="true">{n + 1}</span>
@@ -308,7 +308,7 @@
 					<span class="lcsum">💬 <b>{t('handin.lineCommentsInCode', { lineComments: lcText(draft.lineComments.length) })}</b></span>
 					{#if newer}
 						<div class="newer" role="alert">
-							<b>{t('handin.newerBox', { name: firstName, time: toLocalParts(newer.at).time })}</b>
+							<span>{t('handin.newerBox', { name: firstName, time: toLocalParts(newer.at).time })}</span>
 							<span class="newer-keep">
 								{draft.lineComments.length === 0
 									? t('handin.newerKeepNone')
@@ -316,7 +316,7 @@
 										? t('handin.newerKeepOne')
 										: t('handin.newerKeep', { n: draft.lineComments.length })}
 							</span>
-							<Button variant="primary" block onclick={takeDraftToNewer}>{t('handin.newerGo')}</Button>
+							<Button variant="primary" size="sm" block onclick={takeDraftToNewer}>{t('handin.newerGo')}</Button>
 						</div>
 					{:else}
 						<div class="lock-notice">{t('handin.lockNotice', { name: firstName })}</div>
@@ -337,7 +337,7 @@
 					<div class="kv"><span>{t('handin.gradedAt')}</span><span>{formatDateTime(grade.gradedAt)}</span></div>
 					<div class="kv"><span>{t('handin.gradedBy')}</span><span>{grade.source === 'web' ? t('handin.byWeb') : t('handin.byApi')}</span></div>
 					<div class="kv"><span>{t('handin.submission')}</span><span class="locked">{t('handin.locked')}</span></div>
-					{#if grade.comment.trim() !== ''}<div class="gcomment">„{grade.comment}“</div>{/if}
+					{#if grade.comment.trim() !== ''}<div class="gcomment">{t('handin.quote', { text: grade.comment })}</div>{/if}
 					<span class="small">
 						{t('handin.lockedHint', { name: firstName })}
 						{lineCommentsText(grade.lineComments.length)}
@@ -361,7 +361,7 @@
 					<span class="card-title">{t('handin.gradeTitle')}</span>
 					<span class="muted">{t('handin.olderText')}</span>
 					{#if newestItem}
-						<Button variant="primary" block href="/kurse/{course.id}/abgaben/{newestItem.id}">{t('handin.toNewest', { time: toLocalParts(newestItem.submittedAt).time })}</Button>
+						<Button block href="/kurse/{course.id}/abgaben/{newestItem.id}">{t('handin.toNewest', { time: toLocalParts(newestItem.submittedAt).time })}</Button>
 					{/if}
 				</div>
 			{/if}
@@ -506,9 +506,39 @@
 	.gutter.add .plus {
 		display: none;
 		position: absolute;
+		top: 1px;
 		right: 14px;
-		color: var(--primary);
+		width: 20px;
+		height: 20px;
+		align-items: center;
+		justify-content: center;
+		border-radius: 5px;
+		background: var(--primary);
+		color: var(--text-inverse);
 		font-weight: 700;
+		line-height: 1;
+	}
+	.gutter.add .tip {
+		display: none;
+		position: absolute;
+		top: 50%;
+		left: calc(100% + 4px);
+		transform: translateY(-50%);
+		z-index: 5;
+		padding: 4px 8px;
+		border-radius: 6px;
+		background: var(--text);
+		color: var(--text-inverse);
+		font-size: 12px;
+		font-weight: 500;
+		line-height: 1.4;
+		text-align: left;
+		white-space: nowrap;
+		pointer-events: none;
+	}
+	.gutter.add:hover .tip,
+	.gutter.add:focus-visible .tip {
+		display: block;
 	}
 	.gutter.add:hover .num,
 	.gutter.add:focus-visible .num {
@@ -516,7 +546,7 @@
 	}
 	.gutter.add:hover .plus,
 	.gutter.add:focus-visible .plus {
-		display: inline;
+		display: inline-flex;
 	}
 	.lc {
 		display: flex;
@@ -657,8 +687,16 @@
 		border-radius: 8px;
 		background: var(--danger-soft);
 		color: var(--danger);
-		font-size: 13px;
+		font-size: 12.5px;
+		font-weight: 400;
 		line-height: 1.4;
+	}
+	.newer :global(.btn) {
+		height: auto;
+		padding: 6px 12px;
+		border-radius: 6px;
+		font-size: 12.5px;
+		font-weight: 500;
 	}
 	.newer-keep {
 		color: var(--text-muted);
