@@ -233,8 +233,12 @@ export interface HandInDetail {
     symbol: GradeSymbol;
     comment: string;
     gradedAt: string;
+    /** 'api' = saved through the grading API (Gradeflow), 'web' = saved in the teacher web. */
+    source: 'api' | 'web';
     lineComments: { path: string; line: number; text: string }[];
   } | null;
+  /** True if this is the student's latest hand-in of the exercise (only that one can be graded). */
+  canGrade: boolean;
   /** Neighbouring students (by name) in the course who handed in this exercise, with their last hand-in. */
   previous: { studentId: number; handinId: number } | null;
   next: { studentId: number; handinId: number } | null;
@@ -265,8 +269,8 @@ export async function handInDetail(db: SQLInstance, teacherId: number, handinId:
     SELECT id, submitted_at AS submittedAt FROM handins
     WHERE student_id = ${h.studentId} AND exercise_id = ${h.exerciseRowId} ORDER BY id DESC
   `;
-  const gradeRows = await db<{ id: number; handinId: number; symbol: GradeSymbol; comment: string; gradedAt: Date }[]>`
-    SELECT id, handin_id AS handinId, symbol, comment, graded_at AS gradedAt FROM grades
+  const gradeRows = await db<{ id: number; handinId: number; symbol: GradeSymbol; comment: string; source: 'api' | 'web'; gradedAt: Date }[]>`
+    SELECT id, handin_id AS handinId, symbol, comment, source, graded_at AS gradedAt FROM grades
     WHERE student_id = ${h.studentId} AND exercise_id = ${h.exerciseRowId}
   `;
   const g = gradeRows[0];
@@ -299,9 +303,11 @@ export async function handInDetail(db: SQLInstance, teacherId: number, handinId:
             symbol: g.symbol,
             comment: g.comment,
             gradedAt: g.gradedAt.toISOString(),
+            source: g.source,
             lineComments: lineComments.map((l) => ({ path: l.path, line: Number(l.line), text: l.text })),
           }
         : null,
+    canGrade: history[0]?.id === h.id,
     previous: at > 0 ? pick(handedIn[at - 1]) : null,
     next: at >= 0 ? pick(handedIn[at + 1]) : null,
   };

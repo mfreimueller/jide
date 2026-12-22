@@ -1,3 +1,5 @@
+import { z } from 'zod';
+import { GRADE_SYMBOLS } from '@jide/shared';
 import type { ExerciseKind, GradeSymbol, HandInFile, StudentGradeResponse } from '@jide/shared';
 import type { SQLInstance } from '../db/sql.js';
 import { sql } from '../db/sql.js';
@@ -115,14 +117,32 @@ export async function v1HandIns(db: SQLInstance, courseId: number, exerciseId: n
 
 // ---- writing ----
 
+/** Body of a grade save (grading API and teacher web). */
+export const gradeSchema = z.object({
+  symbol: z.enum(GRADE_SYMBOLS, { message: 'symbol muss PLUS, PLUS_WELLE, WELLE, MINUS_WELLE oder MINUS sein.' }),
+  comment: z.string({ message: 'commentText' }).max(2000, 'commentTooLong'),
+  lineComments: z
+    .array(
+      z.object({
+        path: z.string({ message: 'pathText' }).max(255, 'pathTooLong'),
+        line: z.number({ message: 'lineNumber' }).int('lineInt').min(1, 'lineMin').max(1_000_000, 'lineTooBig'),
+        text: z.string({ message: 'textText' }).min(1, 'lineCommentEmpty').max(1000, 'lineCommentTooLong'),
+      }),
+      { message: 'lineComments muss eine Liste sein.' }
+    )
+    .max(200, 'lineCommentsTooMany'),
+});
+
 export interface GradeInput {
   symbol: GradeSymbol;
   comment: string;
   lineComments: { path: string; line: number; text: string }[];
 }
 
+export type GradeSource = 'api' | 'web';
+
 /** Saves (replaces) the grade of the hand-in's student + exercise. Returns the grading time. */
-export async function saveGrade(db: SQLInstance, teacherId: number, handinId: number, input: GradeInput): Promise<Date> {
+export async function saveGrade(db: SQLInstance, teacherId: number, handinId: number, input: GradeInput, source: GradeSource): Promise<Date> {
   const rows = await db<{ id: number; studentId: number; exerciseId: number }[]>`
     SELECT h.id, h.student_id AS studentId, h.exercise_id AS exerciseId
     FROM handins h
@@ -150,9 +170,9 @@ export async function saveGrade(db: SQLInstance, teacherId: number, handinId: nu
   const gradedAt = new Date();
   await db.begin(async (tx) => {
     await tx`
-      INSERT INTO grades (student_id, exercise_id, handin_id, symbol, comment, graded_at)
-      VALUES (${h.studentId}, ${h.exerciseId}, ${handinId}, ${input.symbol}, ${input.comment}, ${gradedAt})
-      ON DUPLICATE KEY UPDATE handin_id = VALUES(handin_id), symbol = VALUES(symbol), comment = VALUES(comment), graded_at = VALUES(graded_at)
+      INSERT INTO grades (student_id, exercise_id, handin_id, symbol, comment, source, graded_at)
+      VALUES (${h.studentId}, ${h.exerciseId}, ${handinId}, ${input.symbol}, ${input.comment}, ${source}, ${gradedAt})
+      ON DUPLICATE KEY UPDATE handin_id = VALUES(handin_id), symbol = VALUES(symbol), comment = VALUES(comment), source = VALUES(source), graded_at = VALUES(graded_at)
     `;
     const g = await tx<{ id: number }[]>`SELECT id FROM grades WHERE student_id = ${h.studentId} AND exercise_id = ${h.exerciseId} FOR UPDATE`;
     const gradeId = g[0]!.id;
@@ -162,6 +182,24 @@ export async function saveGrade(db: SQLInstance, teacherId: number, handinId: nu
     }
   });
   return gradedAt;
+}
+
+/**
+ * Withdraws the grade of the hand-in's student + exercise (teacher web). The line comments go with it (FK cascade).
+ * 404 if the hand-in is not the teacher's (or its student is archived) or there is no grade.
+ */
+export async function withdrawGrade(db: SQLInstance, teacherId: number, handinId: number): Promise<void> {
+  const rows = await db<{ studentId: number; exerciseId: number }[]>`
+    SELECT h.student_id AS studentId, h.exercise_id AS exerciseId
+    FROM handins h
+    JOIN students s ON s.id = h.student_id AND s.archived_at IS NULL
+    JOIN courses c ON c.id = s.course_id AND c.teacher_id = ${teacherId} AND c.archived = 0
+    WHERE h.id = ${handinId}
+  `;
+  const h = rows[0];
+  if (!h) throw new AppError(404, 'NOT_FOUND', 'err.handInNotFound');
+  const res = await db`DELETE FROM grades WHERE student_id = ${h.studentId} AND exercise_id = ${h.exerciseId}`;
+  if (!res.affectedRows) throw new AppError(404, 'NOT_FOUND', 'err.gradeNotFound');
 }
 
 // ---- student side ----

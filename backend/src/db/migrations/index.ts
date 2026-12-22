@@ -16,6 +16,7 @@ import { MIGRATION_0015_AUDIT_LOG } from './0015_audit_log.js';
 import { MIGRATION_0016_HANDIN_SEEN } from './0016_handin_seen.js';
 import { MIGRATION_0017_EXERCISE_SOURCE } from './0017_exercise_source.js';
 import { MIGRATION_0018_PREVIEW_LINKS } from './0018_preview_links.js';
+import { MIGRATION_0019_GRADE_SOURCE } from './0019_grade_source.js';
 
 export interface Migration {
   version: number;
@@ -42,4 +43,5 @@ export const MIGRATIONS: Migration[] = [
   MIGRATION_0016_HANDIN_SEEN,
   MIGRATION_0017_EXERCISE_SOURCE,
   MIGRATION_0018_PREVIEW_LINKS,
+  MIGRATION_0019_GRADE_SOURCE,
 ];

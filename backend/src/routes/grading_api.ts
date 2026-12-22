@@ -1,9 +1,8 @@
 import { Hono } from 'hono';
-import { z } from 'zod';
-import { EXERCISE_PACKAGE_CONTENT_TYPE, GRADE_SYMBOLS } from '@jide/shared';
+import { EXERCISE_PACKAGE_CONTENT_TYPE } from '@jide/shared';
 import { getDb } from '../db/connection.js';
 import { AppError } from '../errors.js';
-import { saveGrade, v1Courses, v1CourseOrThrow, v1Exercises, v1HandIns, v1Package } from '../lib/grading.js';
+import { gradeSchema, saveGrade, v1Courses, v1CourseOrThrow, v1Exercises, v1HandIns, v1Package } from '../lib/grading.js';
 import { parseJson } from '../lib/http.js';
 import { apiKeyAuth, type ApiKeyVariables } from '../middleware/api_key_auth.js';
 
@@ -49,24 +48,9 @@ gradingApiRoutes.get('/courses/:courseId/exercises/:exerciseId/handins', async (
   return c.json(await v1HandIns(db, courseId, exerciseId, rows[0].deadline));
 });
 
-const gradeSchema = z.object({
-  symbol: z.enum(GRADE_SYMBOLS, { message: 'symbol muss PLUS, PLUS_WELLE, WELLE, MINUS_WELLE oder MINUS sein.' }),
-  comment: z.string({ message: 'commentText' }).max(2000, 'commentTooLong'),
-  lineComments: z
-    .array(
-      z.object({
-        path: z.string({ message: 'pathText' }).max(255, 'pathTooLong'),
-        line: z.number({ message: 'lineNumber' }).int('lineInt').min(1, 'lineMin').max(1_000_000, 'lineTooBig'),
-        text: z.string({ message: 'textText' }).min(1, 'lineCommentEmpty').max(1000, 'lineCommentTooLong'),
-      }),
-      { message: 'lineComments muss eine Liste sein.' }
-    )
-    .max(200, 'lineCommentsTooMany'),
-});
-
 gradingApiRoutes.put('/handins/:handinId/grade', async (c) => {
   const handinId = parseId(c.req.param('handinId'));
   const body = await parseJson(c, gradeSchema);
-  const gradedAt = await saveGrade(getDb(), c.get('teacherId'), handinId, body);
+  const gradedAt = await saveGrade(getDb(), c.get('teacherId'), handinId, body, 'api');
   return c.json({ gradedAt: gradedAt.toISOString() });
 });
