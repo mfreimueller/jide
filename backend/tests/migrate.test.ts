@@ -23,6 +23,7 @@ describe('runMigrations', () => {
     await db.unsafe('DROP TABLE audit_log');
     await db.unsafe('ALTER TABLE handins DROP COLUMN seen_at');
     await db.unsafe('DROP TABLE preview_links');
+    await db.unsafe('ALTER TABLE grades DROP COLUMN source');
     await db.unsafe('ALTER TABLE exercises DROP COLUMN source');
     await db`DELETE FROM schema_migrations WHERE version >= 14`;
     await runMigrations(db);
@@ -43,6 +44,7 @@ describe('runMigrations', () => {
     await db.unsafe('DROP TABLE audit_log');
     await db.unsafe('ALTER TABLE handins DROP COLUMN seen_at');
     await db.unsafe('DROP TABLE preview_links');
+    await db.unsafe('ALTER TABLE grades DROP COLUMN source');
     await db.unsafe('ALTER TABLE exercises DROP COLUMN source');
     await db`DELETE FROM schema_migrations WHERE version >= 14`;
     await runMigrations(db);

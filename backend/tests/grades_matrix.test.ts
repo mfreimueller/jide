@@ -99,6 +99,7 @@ describe('graded', () => {
       symbol: 'MINUS_WELLE',
       comment: 'Gut.',
       gradedAt: expect.any(String),
+      source: 'api',
       lineComments: [{ path: 'Main.java', line: 1, text: 'Hier.' }],
     });
     expect(d.handin.history).toEqual([expect.objectContaining({ id: maxA, graded: true })]);
